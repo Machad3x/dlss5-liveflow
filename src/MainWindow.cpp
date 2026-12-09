@@ -251,6 +251,14 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(m_fg, &QCheckBox::toggled, this, [this](bool on) { m_s.fgEnabled = on; save(); restartIfOn(); });
     connect(m_mult, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.fgMultiplier = i + 2; save(); if (m_s.fgEnabled) restartIfOn(); });
 
+    // Resolution and SR model start at the same x whatever the language: their names as wide as the wider one
+    // (measured here, with the window's style and font applied)
+    QList<QLabel *> names;
+    for (QLabel *l : findChildren<QLabel *>())
+        if (l->buddy() && (l->buddy()->objectName() == "resScale" || l->buddy()->objectName() == "srModel")) { l->ensurePolished(); names << l; }
+    int nameWidth = 0;
+    for (QLabel *l : names) nameWidth = qMax(nameWidth, l->sizeHint().width());
+    for (QLabel *l : names) l->setFixedWidth(nameWidth);
     connect(m_lf, &LiveFlow::stateChanged, this, &MainWindow::showState);
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
     connect(m_lf, &LiveFlow::stats, this, [this](double fps, double ms, QSize size) {

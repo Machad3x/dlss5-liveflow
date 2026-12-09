@@ -42,6 +42,16 @@ private slots:
         about->close();
         Settings s = Settings::load(file()); s.language = "en"; s.save(file());
     }
+    void srChoicesAligned() { // Resolution and SR model start at the same x, in both languages
+        for (const char *code : {"en", "pt_BR"}) {
+            QVERIFY(applyLanguage(code));
+            LiveFlow lf; MainWindow w(&lf, file()); w.resize(860, 820); w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            auto *res = w.findChild<QComboBox *>("resScale"); auto *sr = w.findChild<QComboBox *>("srModel");
+            QCOMPARE(res->mapTo(&w, QPoint()).x(), sr->mapTo(&w, QPoint()).x());
+        }
+        applyLanguage("en");
+    }
     void portugueseTranslation() {
         QVERIFY(applyLanguage("pt_BR"));
         { LiveFlow lf; MainWindow w(&lf, file());
