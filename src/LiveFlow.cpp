@@ -293,14 +293,23 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         if (m_state != State::Starting) return;
         // Whole screen: KWin's own feed of the chosen monitor; the portal (its dialog picks) only without it
         if (mode == Settings::Mode::Screen && screen && m_direct) {
-            if (m_direct->streamOutput(screen)) { log("capture: KWin screencast of " + screen->name()); return; }
-            log("capture: KWin screencast not offered to this build, using the portal");
+            log("capture: KWin screencast of " + screen->name());
+            m_direct->streamOutput(screen);
+        } else {
+            m_cast->start(mode, tok);
         }
-        m_cast->start(mode, tok);
     });
     if (mode == Settings::Mode::Screen && !m_direct) m_direct = std::make_unique<KWinScreencast>();
     if (m_direct) {
         connect(m_direct.get(), &KWinScreencast::failed, this, [this](const QString &m) { finish(State::Error, m); });
+        connect(m_direct.get(), &KWinScreencast::unavailable, this, [this, mode, tok = s.restoreToken] {
+            if (m_state != State::Starting) return;
+            log("capture: KWin screencast not offered to this build, using the portal");
+            m_cast->start(mode, tok);
+        });
+        connect(m_direct.get(), &KWinScreencast::closed, this, [this] {
+            if (m_state == State::Running || m_state == State::Starting) finish(State::Off, QCoreApplication::translate("LiveFlow", "Screen sharing was interrupted."));
+        });
         connect(m_direct.get(), &KWinScreencast::ready, this, [this, screen](quint32 node) {
             if (m_state != State::Starting) return;
             log(QString("capture node=%1 (KWin)").arg(node));

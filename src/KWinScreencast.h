@@ -1,40 +1,31 @@
 #pragma once
 #include <QObject>
-#include <QTimer>
+#include <QProcess>
 
 class QScreen;
-struct wl_event_queue; struct wl_registry; struct zkde_screencast_unstable_v1; struct zkde_screencast_stream_unstable_v1;
 
 // KWin's own screencast (zkde_screencast_unstable_v1): a PipeWire feed of one chosen monitor, no portal
-// dialog. KWin offers it only to apps whose .desktop file asks for it (X-KDE-Wayland-Interfaces), so an
-// uninstalled build falls back to the portal.
+// dialog. KWin leaves the requesting client's own windows out of that feed, so the request comes from a
+// helper process (this executable with --kwin-cast); our window then shows in the capture like any other.
+// KWin offers the protocol only to apps whose .desktop file asks for it (X-KDE-Wayland-Interfaces).
 class KWinScreencast : public QObject {
     Q_OBJECT
 public:
     explicit KWinScreencast(QObject *parent = nullptr);
     ~KWinScreencast() override;
-    bool available() const { return m_manager; }
-    // Starts the feed; ready(node) or failed(message) follows, closed() when KWin ends it.
-    bool streamOutput(QScreen *screen);
+    // Starts the helper; then exactly one of ready / unavailable / failed, and closed() if KWin ends the feed.
+    void streamOutput(QScreen *screen);
     void stop();
 signals:
     void ready(quint32 node);
+    void unavailable(); // KWin does not offer the protocol to this build: use the portal
     void failed(const QString &message);
     void closed();
-public: // the C listeners Wayland calls back
-
-    static void onGlobal(void *self, wl_registry *r, uint32_t name, const char *iface, uint32_t version);
-    static void onGlobalRemove(void *, wl_registry *, uint32_t) {}
-    static void onClosed(void *self, zkde_screencast_stream_unstable_v1 *);
-    static void onCreated(void *self, zkde_screencast_stream_unstable_v1 *, uint32_t node);
-    static void onFailed(void *self, zkde_screencast_stream_unstable_v1 *, const char *error);
 private:
-    void dispatch();
-    struct wl_display *m_display = nullptr;
-    wl_event_queue *m_queue = nullptr;
-    void *m_displayWrapper = nullptr;
-    wl_registry *m_registry = nullptr;
-    zkde_screencast_unstable_v1 *m_manager = nullptr;
-    zkde_screencast_stream_unstable_v1 *m_stream = nullptr;
-    QTimer m_poll; // our queue's events: Qt's Wayland thread reads them in, we dispatch them here
+    QProcess m_helper;
+    bool m_started = false;
 };
+
+// The helper's main: streams the named screen, prints "node <id>", "unavailable" or "failed <why>",
+// and keeps the feed until stdin closes (the app ended or stopped it).
+int runKWinCastHelper(const QString &screenName);

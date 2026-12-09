@@ -1,4 +1,5 @@
 #include "LiveFlow.h"
+#include "KWinScreencast.h"
 #include <QCoreApplication>
 #include "MainWindow.h"
 #include "NgxDll.h"
@@ -16,6 +17,10 @@
 #include <cstdio>
 
 int main(int argc, char **argv) {
+    if (argc == 3 && qstrcmp(argv[1], "--kwin-cast") == 0) { // internal: see KWinScreencast
+        QGuiApplication app(argc, argv);
+        return runKWinCastHelper(QString::fromLocal8Bit(argv[2]));
+    }
     QApplication app(argc, argv);
     QApplication::setApplicationName("dlss5-liveflow");
     QApplication::setDesktopFileName("dlss5-liveflow");
