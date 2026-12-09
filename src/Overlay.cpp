@@ -56,12 +56,17 @@ Overlay::~Overlay() {
 
 // ------------------------------------------------------------------ GUI thread
 
+void Overlay::setFullScreen(QScreen *screen) {
+    m_fullScreen = screen;
+    setTarget({});
+}
+
 void Overlay::setTarget(QRect r) {
     qCDebug(lcOverlay) << "setTarget" << r;
     m_waiting = false;
     auto *ls = LayerShellQt::Window::get(this);
     using A = LayerShellQt::Window;
-    QScreen *scr = r.isEmpty() ? QGuiApplication::primaryScreen() : QGuiApplication::screenAt(r.center());
+    QScreen *scr = r.isEmpty() ? (m_fullScreen ? m_fullScreen.data() : QGuiApplication::primaryScreen()) : QGuiApplication::screenAt(r.center());
     if (!scr) scr = QGuiApplication::primaryScreen();
     ls->setScreen(scr);
     if (r.isEmpty()) {

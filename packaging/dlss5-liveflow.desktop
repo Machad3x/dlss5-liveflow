@@ -3,7 +3,9 @@ Type=Application
 Name=DLSS 5 Live Flow
 GenericName=Efeito DLSS 5 em tempo real
 Comment=Aplica a rede do DLSS 5 sobre uma janela ou a tela inteira
-Exec=dlss5-liveflow
+Exec=/usr/bin/dlss5-liveflow
+# KWin lets this app capture one chosen monitor directly (matched by the absolute Exec above)
+X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1
 Icon=dlss5-liveflow
 Terminal=false
 Categories=Graphics;Video;

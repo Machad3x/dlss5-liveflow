@@ -7,12 +7,24 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Gui Widgets Svg DBus Concurrent Network
 find_package(PkgConfig REQUIRED)
 find_package(LayerShellQt REQUIRED)
 pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3)
+pkg_check_modules(WAYLAND REQUIRED IMPORTED_TARGET wayland-client)
+find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 enable_testing()
 
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.h)
 list(FILTER CORE_SOURCES EXCLUDE REGEX "src/main\\.cpp$")
 add_library(liveflow_core STATIC ${CORE_SOURCES} worker/arch_scan.c)
 include(shaders/shaders.cmake)
+# KWin's screencast protocol (third_party/, LGPL-2.1-or-later): one chosen monitor without the portal dialog
+set(ZKDE ${CMAKE_SOURCE_DIR}/third_party/zkde-screencast-unstable-v1.xml)
+set(WL_GEN ${CMAKE_BINARY_DIR}/wayland)
+file(MAKE_DIRECTORY ${WL_GEN})
+add_custom_command(OUTPUT ${WL_GEN}/zkde-screencast-unstable-v1-client-protocol.h ${WL_GEN}/zkde-screencast-unstable-v1-protocol.c
+    COMMAND ${WAYLAND_SCANNER} client-header ${ZKDE} ${WL_GEN}/zkde-screencast-unstable-v1-client-protocol.h
+    COMMAND ${WAYLAND_SCANNER} private-code ${ZKDE} ${WL_GEN}/zkde-screencast-unstable-v1-protocol.c
+    DEPENDS ${ZKDE} VERBATIM)
+target_sources(liveflow_core PRIVATE ${WL_GEN}/zkde-screencast-unstable-v1-client-protocol.h ${WL_GEN}/zkde-screencast-unstable-v1-protocol.c)
+target_include_directories(liveflow_core PRIVATE ${WL_GEN})
 set_source_files_properties(${SPV_FILES} PROPERTIES GENERATED TRUE)
 qt_add_resources(liveflow_core spv PREFIX /spv BASE ${SPV_DIR} FILES ${SPV_FILES})
 qt_add_resources(liveflow_core icons PREFIX /icons BASE packaging/icons FILES packaging/icons/dlss5-liveflow.svg packaging/icons/check.svg packaging/icons/chevron-right.svg)
@@ -20,7 +32,7 @@ qt_add_resources(liveflow_core wallpaper PREFIX /wallpaper BASE assets/wallpaper
 qt_add_translations(liveflow_core TS_FILES i18n/liveflow_pt_BR.ts RESOURCE_PREFIX /i18n LUPDATE_OPTIONS -no-obsolete)
 target_compile_definitions(liveflow_core PUBLIC LF_VERSION="${PROJECT_VERSION}")
 target_include_directories(liveflow_core PUBLIC src common PRIVATE worker)
-target_link_libraries(liveflow_core PUBLIC Qt6::Gui Qt6::Widgets Qt6::Svg Qt6::DBus Qt6::Concurrent Qt6::Network PkgConfig::PIPEWIRE LayerShellQt::Interface)
+target_link_libraries(liveflow_core PUBLIC Qt6::Gui Qt6::Widgets Qt6::Svg Qt6::DBus Qt6::Concurrent Qt6::Network PkgConfig::PIPEWIRE PkgConfig::WAYLAND LayerShellQt::Interface)
 
 qt_add_executable(dlss5-liveflow src/main.cpp)
 target_link_libraries(dlss5-liveflow PRIVATE liveflow_core)

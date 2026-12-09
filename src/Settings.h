@@ -1,4 +1,5 @@
 #pragma once
+#include <QScreen>
 #include "Looks.h"
 #include <QByteArray>
 #include <QString>
@@ -20,6 +21,7 @@ public:
     int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)
     int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
     QString dllPath, winePath;
+    QString monitor; // Whole screen: a QScreen name, or "" = Auto (the primary monitor)
     QString language = "en"; // a code from languages(): "en" or "pt_BR"
     QByteArray restoreToken;
 
@@ -28,3 +30,6 @@ public:
 };
 
 QString settingsPath();
+
+// The monitor for Whole screen: the named one when it is connected, else the primary.
+QScreen *captureScreen(const QString &name);

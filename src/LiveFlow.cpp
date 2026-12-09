@@ -213,6 +213,7 @@ void LiveFlow::stop() {
     if (m_realWorker) { disconnect(m_realWorker.get(), nullptr, this, nullptr); m_realWorker->stop(); }
     if (m_realSource) { disconnect(m_realSource.get(), nullptr, this, nullptr); m_realSource->close(); }
     if (m_cast) { disconnect(m_cast.get(), nullptr, this, nullptr); m_cast->close(); }
+    if (m_direct) { disconnect(m_direct.get(), nullptr, this, nullptr); m_direct->stop(); }
     if (m_kwin) { m_kwin->unloadFollow(); m_kwin->unloadExclude(); }
     m_source = nullptr; m_worker = nullptr; m_overlay = nullptr; m_pending.reset();
     const bool wasActive = m_state == State::Running || m_state == State::Starting;
@@ -286,17 +287,37 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     log(QString("start mode=%1 dll=%2 (%3) wine=%4 arch=0x%5").arg(mode == Settings::Mode::Window ? "window" : "screen", s.dllPath, dll.version, wine.label).arg(arch, 0, 16));
 
     connect(m_realWorker.get(), &INetWorker::failed, this, [this](const QString &why) { if (m_state == State::Starting) finish(State::Error, why); });
-    connect(m_realWorker.get(), &WorkerClient::started, this, [this, mode, tok = s.restoreToken] {
-        if (m_state == State::Starting) m_cast->start(mode, tok);
+    QPointer<QScreen> screen = captureScreen(s.monitor);
+    if (screen) m_pacer.setRefreshNs(qint64(1e9 / qMax(30.0, screen->refreshRate())));
+    connect(m_realWorker.get(), &WorkerClient::started, this, [this, mode, tok = s.restoreToken, screen] {
+        if (m_state != State::Starting) return;
+        // Whole screen: KWin's own feed of the chosen monitor; the portal (its dialog picks) only without it
+        if (mode == Settings::Mode::Screen && screen && m_direct) {
+            if (m_direct->streamOutput(screen)) { log("capture: KWin screencast of " + screen->name()); return; }
+            log("capture: KWin screencast not offered to this build, using the portal");
+        }
+        m_cast->start(mode, tok);
     });
+    if (mode == Settings::Mode::Screen && !m_direct) m_direct = std::make_unique<KWinScreencast>();
+    if (m_direct) {
+        connect(m_direct.get(), &KWinScreencast::failed, this, [this](const QString &m) { finish(State::Error, m); });
+        connect(m_direct.get(), &KWinScreencast::ready, this, [this, screen](quint32 node) {
+            if (m_state != State::Starting) return;
+            log(QString("capture node=%1 (KWin)").arg(node));
+            if (!m_realSource->open(-1, node)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
+            m_realOverlay->setFullScreen(screen);
+            m_kwin->loadExclude(); // the overlay must not feed back into the capture
+            run(m_realSource.get(), m_realWorker.get(), m_realOverlay.get(), Settings::Mode::Screen);
+        });
+    }
     connect(m_cast.get(), &ScreenCast::failed, this, [this](CaptureError, const QString &m) { finish(State::Error, m); });
-    connect(m_cast.get(), &ScreenCast::ready, this, [this, mode](int fd, quint32 node, QSize size, QByteArray token) {
+    connect(m_cast.get(), &ScreenCast::ready, this, [this, mode, screen](int fd, quint32 node, QSize size, QByteArray token) {
         if (m_state != State::Starting) { ::close(fd); return; }
         emit restoreTokenChanged(token);
         log(QString("capture node=%1 size=%2x%3").arg(node).arg(size.width()).arg(size.height()));
         if (!m_realSource->open(fd, node)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
         if (mode == Settings::Mode::Screen) {
-            m_realOverlay->setTarget({});
+            m_realOverlay->setFullScreen(screen);
             m_kwin->loadExclude(); // full screen: the overlay must not feed back into the capture
         } else {
             m_realOverlay->waitForTarget();

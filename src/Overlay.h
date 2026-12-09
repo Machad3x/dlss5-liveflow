@@ -1,7 +1,9 @@
 #pragma once
 #include "Interfaces.h"
 #include "VkCompute.h"
+#include <QPointer>
 #include <QRect>
+#include <QScreen>
 #include <QWindow>
 #include <condition_variable>
 #include <deque>
@@ -18,6 +20,7 @@ public:
     explicit Overlay(VkCompute *vk);
     ~Overlay() override;
     void setTarget(QRect logicalRect) override;
+    void setFullScreen(QScreen *screen); // the whole of that monitor (the primary when null)
     void presentImage(const QImage &rgba) override; // newest image wins; returns immediately
     void presentFrames(const QList<QImage> &frames, const QList<qint64> &atNs) override;
     void hideOverlay() override;
@@ -32,6 +35,7 @@ private:
     bool releaseSurface(); // false: the present thread did not let go in time // stops presenting and drops the swapchain; blocks until done
     VkCompute *m_vk;
     bool m_waiting = false;
+    QPointer<QScreen> m_fullScreen;
     // --- shared with the present thread (guarded by m_mx)
     std::mutex m_mx;
     std::condition_variable m_cv, m_doneCv;

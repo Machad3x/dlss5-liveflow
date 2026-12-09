@@ -53,6 +53,9 @@ private:
     bool m_updating = false;
     QPushButton *m_onOff, *m_back;
     QRadioButton *m_window, *m_screen;
+    QWidget *m_changeWindow = nullptr, *m_monitorField = nullptr;
+    class QComboBox *m_monitor = nullptr;
+    void fillMonitors();
     QLabel *m_warning, *m_status, *m_error;
     QComboBox *m_look, *m_mult, *m_passes, *m_style;
     QSlider *m_intensity, *m_tone, *m_structure, *m_skin;

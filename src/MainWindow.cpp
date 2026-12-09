@@ -1,4 +1,5 @@
 #include "MainWindow.h"
+#include <QScreen>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include "Style.h"
@@ -107,7 +108,23 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     segL->addWidget(m_window); segL->addWidget(m_screen);
     auto *change = new QPushButton(tr("Change window")); change->setObjectName("changeWindow"); change->setCursor(Qt::PointingHandCursor);
     change->setToolTip(tr("Forgets the chosen window: KDE asks again on the next start."));
-    capRow->addWidget(segment); capRow->addStretch(); capRow->addWidget(change);
+    // Whole screen: which monitor (Auto = the primary, whichever it is at start)
+    m_monitor = new Combo; m_monitor->setObjectName("monitor");
+    m_monitor->setToolTip(tr("The monitor captured in whole-screen mode. Auto always takes the primary monitor."));
+    m_monitor->setMinimumWidth(260);
+    fillMonitors();
+    connect(m_monitor, &QComboBox::currentIndexChanged, this, [this] {
+        if (m_monitor->currentIndex() < 0) return;
+        m_s.monitor = m_monitor->currentData().toString(); save(); restartIfOn();
+    });
+    for (auto sig : {&QGuiApplication::screenAdded, &QGuiApplication::screenRemoved})
+        connect(qGuiApp, sig, this, [this] { fillMonitors(); });
+    connect(qGuiApp, &QGuiApplication::primaryScreenChanged, this, [this] { fillMonitors(); });
+    m_monitorField = new QWidget; m_monitorField->setObjectName("monitorField");
+    { auto *h = new QHBoxLayout(m_monitorField); h->setContentsMargins(0, 0, 0, 0); h->setSpacing(12);
+      h->addWidget(new QLabel(tr("Monitor"))); h->addWidget(m_monitor); }
+    m_changeWindow = change;
+    capRow->addWidget(segment); capRow->addStretch(); capRow->addWidget(change); capRow->addWidget(m_monitorField);
     connect(change, &QPushButton::clicked, this, [this] {
         m_s.restoreToken.clear(); save();
         restartIfOn(); // running: the portal's picker comes up right away
@@ -253,6 +270,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     // initial state from the settings
     m_updating = true;
     (m_s.mode == Settings::Mode::Screen ? m_screen : m_window)->setChecked(true);
+    m_changeWindow->setVisible(m_s.mode != Settings::Mode::Screen); m_monitorField->setVisible(m_s.mode == Settings::Mode::Screen);
     m_warning->setVisible(m_s.mode == Settings::Mode::Screen);
     const int li = m_look->findText(m_s.look);
     m_look->setCurrentIndex(li >= 0 ? li : m_look->count() - 1);
@@ -272,6 +290,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(m_back, &QPushButton::clicked, this, [this] { m_look->setCurrentText(m_presetName); applyLook(m_look->currentIndex()); });
     connect(m_screen, &QRadioButton::toggled, this, [this](bool screen) {
         m_warning->setVisible(screen);
+        m_changeWindow->setVisible(!screen); m_monitorField->setVisible(screen);
         m_s.mode = screen ? Settings::Mode::Screen : Settings::Mode::Window;
         save(); restartIfOn();
     });
@@ -356,6 +375,23 @@ QWidget *MainWindow::appMenuButton() {
     connect(about, &QAction::triggered, this, [this] { (new AboutDialog(this))->open(); });
     b->setMenu(menu); b->setPopupMode(QToolButton::InstantPopup);
     return b;
+}
+
+void MainWindow::fillMonitors() {
+    const QSignalBlocker b(m_monitor);
+    m_monitor->clear();
+    auto name = [](QScreen *s) {
+        const QSize px = s->geometry().size() * s->devicePixelRatio();
+        return QString("%1  ·  %2×%3").arg(s->name()).arg(px.width()).arg(px.height());
+    };
+    if (QScreen *p = QGuiApplication::primaryScreen()) m_monitor->addItem(tr("Auto (primary: %1)").arg(p->name()), QString());
+    for (QScreen *s : QGuiApplication::screens()) m_monitor->addItem(name(s), s->name());
+    int i = m_monitor->findData(m_s.monitor);
+    if (i < 0 && !m_s.monitor.isEmpty()) { // remembered, but not connected now: kept, Auto stands in
+        m_monitor->addItem(tr("%1 (not connected)").arg(m_s.monitor), m_s.monitor);
+        i = m_monitor->count() - 1;
+    }
+    m_monitor->setCurrentIndex(qMax(0, i));
 }
 
 void MainWindow::toggle() {

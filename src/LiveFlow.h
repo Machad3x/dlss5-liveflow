@@ -1,4 +1,5 @@
 #pragma once
+#include "KWinScreencast.h"
 #include "Interfaces.h"
 #include "Settings.h"
 #include "FrameGen.h"
@@ -92,5 +93,6 @@ private:
     std::unique_ptr<WorkerClient> m_realWorker;
     std::unique_ptr<PwStream> m_realSource;
     std::unique_ptr<ScreenCast> m_cast;
+    std::unique_ptr<KWinScreencast> m_direct; // Whole screen on the chosen monitor, when KWin offers it
     std::unique_ptr<KWinScripts> m_kwin;
 };

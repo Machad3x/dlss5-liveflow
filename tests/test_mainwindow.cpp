@@ -42,6 +42,24 @@ private slots:
         about->close();
         Settings s = Settings::load(file()); s.language = "en"; s.save(file());
     }
+    void monitorChoice() { // whole screen: a monitor, Auto (the primary) first; window mode shows Change window instead
+        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        auto *mon = w.findChild<QComboBox *>("monitor");
+        QVERIFY(mon);
+        QCOMPARE(mon->itemData(0).toString(), QString()); // Auto
+        QCOMPARE(mon->count(), 1 + int(QGuiApplication::screens().size()));
+        w.findChild<QRadioButton *>("modeScreen")->setChecked(true);
+        QVERIFY(w.findChild<QWidget *>("monitorField")->isVisible());
+        QVERIFY(!w.findChild<QPushButton *>("changeWindow")->isVisible());
+        mon->setCurrentIndex(1);
+        QCOMPARE(Settings::load(file()).monitor, QGuiApplication::screens()[0]->name());
+        QCOMPARE(captureScreen(Settings::load(file()).monitor), QGuiApplication::screens()[0]);
+        QCOMPARE(captureScreen(""), QGuiApplication::primaryScreen());
+        QCOMPARE(captureScreen("gone"), QGuiApplication::primaryScreen());
+        w.findChild<QRadioButton *>("modeWindow")->setChecked(true);
+        QVERIFY(!w.findChild<QWidget *>("monitorField")->isVisible());
+        Settings s = Settings::load(file()); s.monitor.clear(); s.mode = Settings::Mode::Window; s.save(file());
+    }
     void wineAndSrDownload() { // the Wine/Proton choice and DLSS SR's download are always at hand
         LiveFlow lf; MainWindow w(&lf, file());
         auto *wine = w.findChild<QComboBox *>("wine");

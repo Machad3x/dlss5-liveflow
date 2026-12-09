@@ -1,4 +1,5 @@
 #include "Settings.h"
+#include <QGuiApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -43,6 +44,7 @@ Settings Settings::load(const QString &path) {
     str("dllPath", s.dllPath);
     str("winePath", s.winePath);
     str("language", s.language);
+    str("monitor", s.monitor);
     s.restoreToken = QByteArray::fromBase64(o["restoreToken"].toString().toLatin1());
     return s;
 }
@@ -53,7 +55,7 @@ bool Settings::save(const QString &path) const {
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
                   {"fgEnabled", fgEnabled}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"dllPath", dllPath},
-                  {"winePath", winePath}, {"language", language}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
+                  {"winePath", winePath}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path); // atomic: never leaves a half-written settings file
     if (!f.open(QIODevice::WriteOnly)) return false;
@@ -63,4 +65,9 @@ bool Settings::save(const QString &path) const {
 
 QString settingsPath() {
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.json";
+}
+
+QScreen *captureScreen(const QString &name) {
+    for (QScreen *s : QGuiApplication::screens()) if (!name.isEmpty() && s->name() == name) return s;
+    return QGuiApplication::primaryScreen();
 }

@@ -31,9 +31,9 @@ bool PwStream::open(int fd, quint32 node) {
     m_ended = false;
     m_loop = pw_thread_loop_new("dlss5-liveflow-capture", nullptr);
     m_ctx = pw_context_new(pw_thread_loop_get_loop(m_loop), nullptr, 0);
-    if (pw_thread_loop_start(m_loop) < 0) { ::close(fd); close(); return false; }
+    if (pw_thread_loop_start(m_loop) < 0) { if (fd >= 0) ::close(fd); close(); return false; }
     pw_thread_loop_lock(m_loop);
-    m_core = pw_context_connect_fd(m_ctx, fd, nullptr, 0);
+    m_core = fd >= 0 ? pw_context_connect_fd(m_ctx, fd, nullptr, 0) : pw_context_connect(m_ctx, nullptr, 0); // < 0: the session daemon
     if (!m_core) { pw_thread_loop_unlock(m_loop); close(); return false; }
     m_stream = pw_stream_new(m_core, "dlss5-liveflow", pw_properties_new(PW_KEY_MEDIA_TYPE, "Video", PW_KEY_MEDIA_CATEGORY, "Capture",
                                                                        PW_KEY_MEDIA_ROLE, "Screen", nullptr));
