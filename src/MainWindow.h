@@ -17,7 +17,8 @@ public:
     MainWindow(LiveFlow *lf, const QString &settingsFile, const QString &ngxDir = {}, QWidget *parent = nullptr);
     bool useDll(const QString &fileOrDir); // validates, copies, saves; false shows why
 private:
-    void downloadSr(std::function<void()> done);
+    void downloadSr(std::function<void(bool ok)> done); // nvngx_dlss.dll into srDllDir()
+    void showSrInfo();
 public:
     void toggle();
 signals:
@@ -41,7 +42,8 @@ private:
     QWidget *appMenuButton();
     LiveFlow *m_lf;
     QString m_file, m_ngxDir;
-    QLabel *m_dllInfo = nullptr, *m_srWarning = nullptr;
+    QLabel *m_dllInfo = nullptr, *m_srWarning = nullptr, *m_srInfo = nullptr;
+    QPushButton *m_srDownload = nullptr;
     QCheckBox *m_upscaler = nullptr;
     class QNetworkAccessManager *m_net = nullptr;
     bool m_srBusy = false;

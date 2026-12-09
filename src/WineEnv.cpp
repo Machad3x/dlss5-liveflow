@@ -101,6 +101,10 @@ bool ensureCrashDialogOff(const WineInfo &wine, const QString &prefixDir, QStrin
 static const char *const kSrDlls[][2] = {{"nvapi", "nvapi64"}, {"dxvk", "d3d11"}, {"dxvk", "dxgi"},
                                          {"vkd3d-proton", "d3d12"}, {"vkd3d-proton", "d3d12core"}};
 
+bool hasDxvkNvapi(const WineInfo &wine) {
+    return QFileInfo::exists(QFileInfo(wine.wineBin).absoluteDir().absoluteFilePath("../lib/wine/nvapi/x86_64-windows/nvapi64.dll"));
+}
+
 bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *err) {
     const QString lib = QFileInfo(wine.wineBin).absoluteDir().absoluteFilePath("../lib/wine");
     const QString sys = prefixDir + "/drive_c/windows/system32/";

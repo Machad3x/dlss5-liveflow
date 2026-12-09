@@ -122,3 +122,16 @@ bool isSrDll(const QString &path) {
     f.seek(0);
     return f.readAll().contains("NVSDK_NGX_VULKAN_CreateFeature");
 }
+
+QString dllFileVersion(const QString &path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    const QByteArray d = f.readAll();
+    // VS_FIXEDFILEINFO: its signature, then its struct version 1.0 (the signature alone also turns up in code)
+    const QByteArray sig("\xBD\x04\xEF\xFE\x00\x00\x01\x00", 8);
+    const int at = d.lastIndexOf(sig);
+    if (at < 0 || at + 16 > d.size()) return {};
+    quint32 ms, ls;
+    std::memcpy(&ms, d.constData() + at + 8, 4); std::memcpy(&ls, d.constData() + at + 12, 4);
+    return QString("%1.%2.%3.%4").arg(ms >> 16).arg(ms & 0xFFFF).arg(ls >> 16).arg(ls & 0xFFFF);
+}

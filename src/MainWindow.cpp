@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 #include "Style.h"
 #include "NgxDll.h"
+#include "WineEnv.h"
 #include "AboutDialog.h"
 #include "Language.h"
 #include <QActionGroup>
@@ -171,6 +172,24 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(model, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.model = i; save(); restartIfOn(); });
 
     netCard->body()->addLayout(netRow);
+    // DLSS SR: NVIDIA's nvngx_dlss.dll, downloaded from its public SDK (first use of Upscaling, or here)
+    auto *srRow = new QHBoxLayout;
+    m_srInfo = new QLabel; m_srInfo->setObjectName("srInfo");
+    m_srDownload = new QPushButton; m_srDownload->setObjectName("srDownload"); m_srDownload->setCursor(Qt::PointingHandCursor);
+    m_srDownload->setToolTip(tr("Downloads nvngx_dlss.dll (~60 MB) from NVIDIA's public DLSS SDK on GitHub."));
+    srRow->addWidget(m_srInfo); srRow->addStretch(); srRow->addWidget(m_srDownload);
+    netCard->body()->addLayout(srRow);
+    showSrInfo();
+    connect(m_srDownload, &QPushButton::clicked, this, [this] { downloadSr([this](bool ok) { if (ok && m_s.upscaler) restartIfOn(); }); });
+    // Wine / Proton: where the network runs; DLSS SR needs a Proton (its DXVK-NVAPI)
+    auto *wine = new Combo; wine->setObjectName("wine");
+    wine->setToolTip(tr("The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton."));
+    for (const WineInfo &w : findWines())
+        wine->addItem(hasDxvkNvapi(w) ? w.label + "  ·  " + tr("DLSS SR ok") : w.label, w.wineBin);
+    if (const int i = wine->findData(m_s.winePath); i >= 0) wine->setCurrentIndex(i);
+    else if (!m_s.winePath.isEmpty()) wine->insertItem(0, m_s.winePath, m_s.winePath), wine->setCurrentIndex(0);
+    connect(wine, &QComboBox::currentIndexChanged, this, [this, wine] { m_s.winePath = wine->currentData().toString(); save(); restartIfOn(); });
+    netCard->body()->addLayout(field(tr("Wine / Proton"), wine, true));
     auto *netGrid = twoColumns();
     netGrid->addLayout(field(tr("Model"), model), 0, 0); netGrid->addLayout(field(tr("Passes"), m_passes), 0, 1);
     // Upscaling: off runs the network at the window's size; on runs it at the chosen share and DLSS SR
@@ -204,10 +223,17 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         for (QLabel *l : netCard->findChildren<QLabel *>()) // their names grey out with them (the card may not be in the window yet)
             if (l->buddy() == res || l->buddy() == srModel) l->setEnabled(m_s.upscaler);
         m_lf->setResScale(m_s.netScale());
-        if (!m_srBusy && m_srWarning->text().startsWith("Baixando")) m_srWarning->hide();
     };
     connect(m_upscaler, &QCheckBox::toggled, this, [this, applyUp](bool on) {
-        if (on && !isSrDll(srDllDir() + "/nvngx_dlss.dll")) { downloadSr(applyUp); return; }
+        if (on && !isSrDll(srDllDir() + "/nvngx_dlss.dll")) { // first use: download, then turn on
+            const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(false);
+            downloadSr([this, applyUp](bool ok) {
+                if (!ok) return;
+                const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(true);
+                m_s.upscaler = true; save(); applyUp(); restartIfOn();
+            });
+            return;
+        }
         m_srWarning->hide();
         m_s.upscaler = on; save(); applyUp(); restartIfOn(); // the worker loads DLSS SR at start
     });
@@ -415,9 +441,16 @@ bool MainWindow::useDll(const QString &fileOrDir) {
     return true;
 }
 
-void MainWindow::downloadSr(std::function<void()> done) {
-    // nvngx_dlss.dll from NVIDIA's public DLSS SDK, into the app's ngx folder; the toggle turns on once it's there.
-    m_srBusy = true; m_upscaler->setEnabled(false);
+void MainWindow::showSrInfo() {
+    const QString path = srDllDir() + "/nvngx_dlss.dll";
+    const bool have = isSrDll(path);
+    m_srInfo->setText(have ? tr("DLSS Super Resolution  ·  version %1").arg(dllFileVersion(path)) : tr("DLSS Super Resolution  ·  not downloaded"));
+    m_srDownload->setText(have ? tr("Update") : tr("Download"));
+}
+
+void MainWindow::downloadSr(std::function<void(bool ok)> done) {
+    // nvngx_dlss.dll from NVIDIA's public DLSS SDK, into the app's ngx folder; a failed download keeps the one there.
+    m_srBusy = true; m_upscaler->setEnabled(false); m_srDownload->setEnabled(false);
     m_srWarning->setText(tr("Downloading NVIDIA DLSS Super Resolution (~60 MB)…")); m_srWarning->show();
     if (!m_net) m_net = new QNetworkAccessManager(this);
     QDir().mkpath(srDllDir());
@@ -426,7 +459,7 @@ void MainWindow::downloadSr(std::function<void()> done) {
     QNetworkReply *r = m_net->get(QNetworkRequest(QUrl(kSrDllUrl)));
     connect(r, &QNetworkReply::readyRead, this, [r, file] { file->write(r->readAll()); });
     connect(r, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        if (total > 0) m_srWarning->setText(QString(tr("Downloading NVIDIA DLSS Super Resolution… %1%")).arg(got * 100 / total));
+        if (total > 0) m_srWarning->setText(tr("Downloading NVIDIA DLSS Super Resolution… %1%").arg(got * 100 / total));
     });
     connect(r, &QNetworkReply::finished, this, [this, r, file, done] {
         r->deleteLater();
@@ -434,12 +467,10 @@ void MainWindow::downloadSr(std::function<void()> done) {
         const bool ok = r->error() == QNetworkReply::NoError && file->commit() && isSrDll(srDllDir() + "/nvngx_dlss.dll");
         if (!ok) file->cancelWriting();
         file->deleteLater();
-        m_srBusy = false; m_upscaler->setEnabled(true);
-        const QSignalBlocker b(m_upscaler);
-        m_upscaler->setChecked(ok);
-        m_s.upscaler = ok; save();
-        done();
-        if (!ok) { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + r->errorString()); m_srWarning->show(); }
-        else restartIfOn();
+        m_srBusy = false; m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
+        showSrInfo();
+        if (ok) m_srWarning->hide();
+        else { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + r->errorString()); m_srWarning->show(); }
+        done(ok);
     });
 }

@@ -42,6 +42,19 @@ private slots:
         about->close();
         Settings s = Settings::load(file()); s.language = "en"; s.save(file());
     }
+    void wineAndSrDownload() { // the Wine/Proton choice and DLSS SR's download are always at hand
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *wine = w.findChild<QComboBox *>("wine");
+        QVERIFY(wine);
+        if (wine->count() > 1) {
+            wine->setCurrentIndex(1);
+            QCOMPARE(Settings::load(file()).winePath, wine->itemData(1).toString());
+        }
+        auto *dl = w.findChild<QPushButton *>("srDownload");
+        QVERIFY(dl && dl->isEnabled());
+        QVERIFY(dl->text() == "Download" || dl->text() == "Update");
+        QVERIFY(w.findChild<QLabel *>("srInfo")->text().startsWith("DLSS Super Resolution"));
+    }
     void srChoicesAligned() { // Resolution and SR model start at the same x, in both languages
         for (const char *code : {"en", "pt_BR"}) {
             QVERIFY(applyLanguage(code));

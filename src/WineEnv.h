@@ -9,6 +9,8 @@ struct WineInfo { QString wineBin; QString label; };
 QStringList defaultWineRoots(); // Steam compatibility tools and Proton installs
 // <root>/<name>/files/bin/wine, Proton-CachyOS first, then other Protons, then the system wine.
 QList<WineInfo> findWines(const QStringList &roots = defaultWineRoots());
+// The Wine brings DXVK-NVAPI (a Proton does), which DLSS Super Resolution needs.
+bool hasDxvkNvapi(const WineInfo &wine);
 // Creates the prefix if needed, copies NVIDIA's Wine NGX runtime into system32 and sets the
 // NGXCore registry key the network looks for. Safe to run again.
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);

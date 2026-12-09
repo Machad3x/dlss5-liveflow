@@ -10,6 +10,8 @@ QString findNgxDllIn(const QString &dirOrFile);
 
 // nvngx_dlss.dll (DLSS Super Resolution): a PE that exports NGX's Vulkan entry points.
 bool isSrDll(const QString &path);
+// A DLL's file version (a.b.c.d from its VS_FIXEDFILEINFO); "" when it has none or is missing.
+QString dllFileVersion(const QString &path);
 // NVIDIA's public DLSS SDK release of it (the one Streamline ships), ~60 MB.
 inline constexpr const char *kSrDllUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/main/lib/Windows_x86_64/rel/nvngx_dlss.dll";
 
