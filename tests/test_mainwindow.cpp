@@ -1,0 +1,203 @@
+#include <QtTest>
+#include "MainWindow.h"
+#include "SetupWizard.h"
+#include "Style.h"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLabel>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSlider>
+#include <QStyleHints>
+#include <QTemporaryDir>
+
+class TestMainWindow : public QObject {
+    Q_OBJECT
+    QTemporaryDir dir;
+    QString file() const { return dir.filePath("settings.json"); }
+private slots:
+    void lookAppliesParams() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *look = w.findChild<QComboBox *>("look");
+        look->setCurrentIndex(look->findText("Strong / Cinematic"));
+        QCOMPARE(w.findChild<QSlider *>("intensity")->value(), 100);
+        QCOMPARE(w.findChild<QSlider *>("localTone")->value(), 90);
+        QCOMPARE(w.findChild<QSlider *>("localStructure")->value(), 150);
+        QCOMPARE(w.findChild<QSlider *>("skinStructure")->value(), 100);
+        QCOMPARE(lf.params().style, 2);
+    }
+    void sliderMakesCustom() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        w.findChild<QSlider *>("intensity")->setValue(150);
+        QCOMPARE(w.findChild<QComboBox *>("look")->currentText(), QString("Personalizado"));
+        QCOMPARE(lf.params().intensity, 1.5f);
+    }
+    void screenModeWarns() {
+        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        auto *warn = w.findChild<QLabel *>("screenWarning");
+        QVERIFY(!warn->isVisible());
+        w.findChild<QRadioButton *>("modeScreen")->setChecked(true);
+        QVERIFY(warn->isVisible());
+        QVERIFY(warn->text().contains("Sunshine/OBS"));
+    }
+    void persists() {
+        { LiveFlow lf; MainWindow w(&lf, file()); w.findChild<QComboBox *>("fgMultiplier")->setCurrentText("x4"); }
+        QFile f(file()); QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(f.readAll().contains("\"fgMultiplier\": 4"));
+    }
+    void passesLive() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *passes = w.findChild<QComboBox *>("passes");
+        QCOMPARE(passes->count(), 3);
+        passes->setCurrentText("2x");
+        QCOMPARE(lf.passes(), 2);
+        QFile f(file()); QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(f.readAll().contains("\"passes\": 2"));
+    }
+    void upscalingChoice() {
+        { Settings s; s.upscaler = true; s.resScale = 50; s.save(file()); }
+        LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-up"));
+        auto *up = w.findChild<QCheckBox *>("upscaler");
+        auto *res = w.findChild<QComboBox *>("resScale");
+        QVERIFY(up && res);
+        QCOMPARE(res->count(), 5);
+        { Settings off; off.upscaler = false; off.save(dir.filePath("off.json"));
+          LiveFlow lf2; MainWindow w2(&lf2, dir.filePath("off.json"), dir.filePath("ngx-up"));
+          auto *r2 = w2.findChild<QComboBox *>("resScale");
+          for (QLabel *l : w2.findChildren<QLabel *>()) if (l->buddy() == r2) QVERIFY(!l->isEnabled()); } // greyed from the start // Ultra Performance, Performance, Equilibrado, Qualidade, DLAA
+        QVERIFY(up->isChecked()); QVERIFY(res->isEnabled());
+        QCOMPARE(res->currentData().toInt(), 50);
+        res->setCurrentIndex(4);
+        QCOMPARE(Settings::load(file()).resScale, 100); // DLAA through DLSS SR
+        res->setCurrentIndex(0);
+        QCOMPARE(Settings::load(file()).resScale, 33);
+        auto *sm = w.findChild<QComboBox *>("srModel");
+        QVERIFY(sm); QCOMPARE(sm->count(), 5); QVERIFY(sm->isEnabled());
+        QCOMPARE(sm->itemData(4).toInt(), 13); // preset M
+        QVERIFY(w.findChild<QComboBox *>("model")->width() >= 132); // "Qualidade" fits
+        sm->setCurrentIndex(4);
+        QCOMPARE(Settings::load(file()).srPreset, 13);
+        up->setChecked(false);
+        QVERIFY(!res->isEnabled()); QVERIFY(!sm->isEnabled());
+        QCOMPARE(res->currentData().toInt(), 100); // off shows DLAA (100%)
+        bool labelled = false;
+        for (QLabel *l : w.findChildren<QLabel *>()) if (l->buddy() == res) { QVERIFY(!l->isEnabled()); labelled = true; }
+        QVERIFY(labelled);
+        QCOMPARE(Settings::load(file()).resScale, 33); // the choice for when it comes back on
+        const Settings s = Settings::load(file());
+        QVERIFY(!s.upscaler); QCOMPARE(s.netScale(), 100);
+    }
+    void modelSaved() {
+        { LiveFlow lf; MainWindow w(&lf, file());
+          auto *m = w.findChild<QComboBox *>("model");
+          QVERIFY(m); QCOMPARE(m->count(), 2); QCOMPARE(m->currentIndex(), 0);
+          m->setCurrentIndex(1); }
+        QCOMPARE(Settings::load(file()).model, 1);
+        LiveFlow lf; MainWindow w(&lf, file());
+        QCOMPARE(w.findChild<QComboBox *>("model")->currentIndex(), 1);
+    }
+    void styleChoice() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *st = w.findChild<QComboBox *>("style");
+        QVERIFY(st); QCOMPARE(st->count(), 3);
+        QCOMPARE(st->itemText(0), QString("Padrão")); QCOMPARE(st->itemText(2), QString("Cinematic"));
+        w.findChild<QComboBox *>("look")->setCurrentText("Faithful");
+        QCOMPARE(st->currentIndex(), 0); // a look brings its style
+        st->setCurrentIndex(2);
+        const Settings s = Settings::load(file());
+        QCOMPARE(s.params.style, 2);
+        QVERIFY(s.look != "Faithful"); // edited: no longer the preset
+    }
+    void cardCollapses() {
+        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        auto *card = w.findChild<Card *>("effectCard");
+        QVERIFY(card);
+        QVERIFY(w.findChild<QSlider *>("intensity")->isVisible());
+        card->setCollapsed(true);
+        QVERIFY(!w.findChild<QSlider *>("intensity")->isVisible());
+    }
+    void valueBesideName() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        w.findChild<QSlider *>("intensity")->setValue(150);
+        QCOMPARE(w.findChild<QLabel *>("intensityValue")->text(), QString("1.50"));
+        w.findChild<QSlider *>("skinStructure")->setValue(-100);
+        QCOMPARE(w.findChild<QLabel *>("skinStructureValue")->text(), QString("-1.00"));
+    }
+    void fgToggle() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *fg = w.findChild<Toggle *>("fg");
+        QVERIFY(fg);
+        fg->click();
+        QFile f(file()); QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(f.readAll().contains("\"fgEnabled\": true"));
+    }
+    void backgroundFollowsScheme() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        QCOMPARE(w.darkBackground(), systemIsDark());
+        QVERIFY(!w.backgroundAnimating());
+        const bool dark = w.darkBackground();
+        w.setDarkBackground(!dark);
+        QCOMPARE(w.darkBackground(), !dark);
+        QVERIFY(w.backgroundAnimating());
+        QTRY_VERIFY(!w.backgroundAnimating()); // and it ends: nothing runs while idle
+        w.setDarkBackground(!dark);
+        QVERIFY(!w.backgroundAnimating()); // the same scheme again: no fade
+    }
+    void schemeChangeFades() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        const bool dark = w.darkBackground();
+        QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Light : Qt::ColorScheme::Dark);
+        const bool switched = systemIsDark() != dark, follows = w.darkBackground() != dark, fading = w.backgroundAnimating();
+        QGuiApplication::styleHints()->unsetColorScheme();
+        if (!switched) QSKIP("this platform does not switch its colour scheme");
+        QVERIFY(follows); QVERIFY(fading);
+    }
+    void backgroundsDiffer() {
+        const QImage dark = renderBackground(true, {860, 820}).toImage(), light = renderBackground(false, {860, 820}).toImage();
+        QCOMPARE(dark.size(), QSize(860, 820));
+        QVERIFY(dark.pixelColor(430, 410).lightness() < 60);   // calm and dark behind the cards
+        QVERIFY(light.pixelColor(430, 410).lightness() > 180);
+    }
+    void changeWindowForgetsChoice() {
+        { Settings s; s.restoreToken = "abc"; s.save(file()); }
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *b = w.findChild<QPushButton *>("changeWindow");
+        QVERIFY(b);
+        b->click();
+        QCOMPARE(Settings::load(file()).restoreToken, QByteArray()); // the portal asks again on the next Ligar
+    }
+    void sliderClickJumps() {
+        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        auto *s = w.findChild<QSlider *>("intensity"); // 0..300
+        QTest::mouseClick(s, Qt::LeftButton, {}, s->rect().center());
+        QVERIFY(qAbs(s->value() - 150) <= 3);
+        QTest::mouseClick(s, Qt::LeftButton, {}, QPoint(s->width() - 1, s->height() / 2));
+        QCOMPARE(s->value(), 300);
+    }
+    void appIcon() {
+        const QIcon i = appIconFallback(); // the embedded SVG, used when the theme has no dlss5-liveflow icon
+        QVERIFY(!i.isNull());
+        QVERIFY(!i.pixmap(48, 48).isNull());
+    }
+    void changeDllRejectsBad() {
+        { Settings s; s.dllPath = "/old/nvngx_dlssnr.dll"; s.save(file()); }
+        LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-mw"));
+        QVERIFY(w.findChild<QPushButton *>("changeDll"));
+        const QString bad = dir.filePath("bad/nvngx_dlssnr.dll");
+        QDir().mkpath(dir.filePath("bad")); { QFile f(bad); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("x"); }
+        QVERIFY(!w.useDll(bad));
+        QCOMPARE(Settings::load(file()).dllPath, QString("/old/nvngx_dlssnr.dll")); // unchanged
+        QVERIFY(!w.findChild<QLabel *>("error")->isHidden());
+    }
+    void wizardRejectsBadDll() {
+        const QString bad = dir.filePath("nvngx_dlssnr.dll");
+        { QFile f(bad); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("not a dll"); }
+        const QString dest = dir.filePath("ngx");
+        SetupWizard wiz(dest);
+        QVERIFY(!wiz.chooseDll(bad));
+        QVERIFY(!wiz.findChild<QLabel *>("dllStatus")->text().isEmpty());
+        QVERIFY(!QFileInfo::exists(dest + "/nvngx_dlssnr.dll"));
+    }
+};
+QTEST_MAIN(TestMainWindow)
+#include "test_mainwindow.moc"

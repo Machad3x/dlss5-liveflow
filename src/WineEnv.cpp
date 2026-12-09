@@ -1,0 +1,123 @@
+#include "WineEnv.h"
+#include <QDir>
+#include <QFileInfo>
+#include <QProcess>
+#include <QStandardPaths>
+
+QStringList defaultWineRoots() {
+    const QString h = QDir::homePath();
+    return {h + "/.local/share/Steam/compatibilitytools.d", h + "/.steam/root/compatibilitytools.d",
+            h + "/.local/share/Steam/steamapps/common"};
+}
+
+QList<WineInfo> findWines(const QStringList &roots) {
+    QList<WineInfo> found;
+    for (const QString &root : roots)
+        for (const QFileInfo &d : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+            const QString bin = d.absoluteFilePath() + "/files/bin/wine";
+            if (QFileInfo(bin).isExecutable() && !std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.label == d.fileName(); }))
+                found << WineInfo{bin, d.fileName()};
+        }
+    std::stable_sort(found.begin(), found.end(), [](const WineInfo &a, const WineInfo &b) {
+        return a.label.contains("CachyOS", Qt::CaseInsensitive) > b.label.contains("CachyOS", Qt::CaseInsensitive);
+    });
+    const QString sys = QStandardPaths::findExecutable("wine");
+    if (!sys.isEmpty()) found << WineInfo{sys, "Wine do sistema"};
+    return found;
+}
+
+static bool runWine(const WineInfo &wine, const QString &prefix, const QStringList &args, QString *err) {
+    QProcess p;
+    QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
+    e.insert("WINEPREFIX", prefix); e.insert("WINEDEBUG", "-all"); e.insert("WINEDLLOVERRIDES", "mscoree,mshtml=");
+    p.setProcessEnvironment(e);
+    p.start(wine.wineBin, args);
+    if (!p.waitForFinished(180000) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
+        if (err) *err = QString("Falha ao executar o Wine (%1): %2").arg(args.join(' '), QString::fromLocal8Bit(p.readAllStandardError()).right(300));
+        return false;
+    }
+    return true;
+}
+
+bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err) {
+    if (!QFileInfo::exists(prefixDir + "/system.reg")) {
+        QDir().mkpath(prefixDir);
+        if (!runWine(wine, prefixDir, {"wineboot", "-u"}, err)) return false;
+    }
+    const QString sys32 = prefixDir + "/drive_c/windows/system32";
+    for (const char *name : {"_nvngx.dll", "nvngx.dll"}) {
+        const QString src = nvidiaWineDir + "/" + name, dst = sys32 + "/" + name;
+        if (!QFileInfo::exists(src)) { if (err) *err = QString("Não encontrei %1 (instale o driver NVIDIA com suporte a Wine).").arg(src); return false; }
+        QFile::remove(dst);
+        if (!QFile::copy(src, dst)) { if (err) *err = "Não foi possível copiar o runtime NGX para o prefixo."; return false; }
+    }
+    return ensureCrashDialogOff(wine, prefixDir, err) &&
+           runWine(wine, prefixDir, {"reg", "add", R"(HKLM\SOFTWARE\NVIDIA Corporation\Global\NGXCore)", "/v", "FullPath",
+                                     "/t", "REG_SZ", "/d", R"(C:\Windows\System32)", "/f"}, err);
+}
+
+unsigned archFromComputeCap(const QString &cc) {
+    const int major = cc.section('.', 0, 0).trimmed().toInt(), minor = cc.section('.', 1, 1).trimmed().toInt();
+    if (major == 7 && minor == 5) return 0x160;          // Turing
+    if (major == 8 && minor == 9) return 0x190;          // Ada
+    if (major == 8) return 0x170;                        // Ampere
+    if (major == 9) return 0x180;                        // Hopper
+    if (major == 10 || major == 12) return 0x1B0;        // Blackwell
+    return 0;
+}
+
+unsigned detectGpuArch(QString *err) {
+    QProcess p;
+    p.start("nvidia-smi", {"--query-gpu=compute_cap", "--format=csv,noheader"});
+    if (!p.waitForFinished(10000) || p.exitCode() != 0) { if (err) *err = "Não foi possível consultar a GPU NVIDIA (nvidia-smi)."; return 0; }
+    const unsigned a = archFromComputeCap(QString::fromLatin1(p.readAllStandardOutput()).section('\n', 0, 0));
+    if (!a && err) *err = "Esta GPU não é suportada pela rede do DLSS 5 (precisa de uma RTX 20 ou mais nova).";
+    return a;
+}
+
+QProcessEnvironment workerEnvironment(const QString &prefixDir, unsigned arch) {
+    QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
+    e.insert("WINEPREFIX", prefixDir);
+    e.insert("WINEDEBUG", "-all");
+    e.insert("LF_GPU_ARCH", "0x" + QString::number(arch, 16));
+    e.insert("NVIDIA_WINE_DLL_DIR", "/usr/lib/nvidia/wine");
+    return e;
+}
+
+QString defaultPrefixPath() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/prefix"; }
+
+bool crashDialogOff(const QString &prefixDir) {
+    QFile f(prefixDir + "/user.reg");
+    return f.open(QIODevice::ReadOnly) && f.readAll().contains("\"ShowCrashDialog\"=dword:00000000");
+}
+
+bool ensureCrashDialogOff(const WineInfo &wine, const QString &prefixDir, QString *err) {
+    // a crashing worker must exit, not wait behind winedbg's dialog
+    if (crashDialogOff(prefixDir)) return true;
+    return runWine(wine, prefixDir, {"reg", "add", R"(HKCU\Software\Wine\WineDbg)", "/v", "ShowCrashDialog", "/t", "REG_DWORD", "/d", "0", "/f"}, err);
+}
+
+static const char *const kSrDlls[][2] = {{"nvapi", "nvapi64"}, {"dxvk", "d3d11"}, {"dxvk", "dxgi"},
+                                         {"vkd3d-proton", "d3d12"}, {"vkd3d-proton", "d3d12core"}};
+
+bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *err) {
+    const QString lib = QFileInfo(wine.wineBin).absoluteDir().absoluteFilePath("../lib/wine");
+    const QString sys = prefixDir + "/drive_c/windows/system32/";
+    for (const auto &d : kSrDlls) {
+        const QString src = QString("%1/%2/x86_64-windows/%3.dll").arg(lib, d[0], d[1]), dst = sys + d[1] + ".dll";
+        if (!QFileInfo::exists(src)) {
+            if (err) *err = "O DLSS Super Resolution precisa de um Proton (com DXVK-NVAPI); o Wine escolhido não tem.";
+            return false;
+        }
+        if (QFileInfo::exists(dst) && QFileInfo(dst).size() == QFileInfo(src).size()) continue;
+        QFile::remove(dst);
+        if (!QFile::copy(src, dst)) { if (err) *err = "Não foi possível copiar o DXVK-NVAPI para o prefixo."; return false; }
+    }
+    return true;
+}
+
+void addSrEnvironment(QProcessEnvironment &env) {
+    env.insert("DXVK_ENABLE_NVAPI", "1");
+    QString o = env.value("WINEDLLOVERRIDES");
+    env.insert("WINEDLLOVERRIDES", (o.isEmpty() ? QString() : o + ";") + "nvapi64,d3d11,dxgi,d3d12,d3d12core=n");
+}

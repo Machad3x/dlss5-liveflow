@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DLSS 5 Live Flow
+GenericName=Efeito DLSS 5 em tempo real
+Comment=Aplica a rede do DLSS 5 sobre uma janela ou a tela inteira
+Exec=dlss5-liveflow
+Icon=dlss5-liveflow
+Terminal=false
+Categories=Graphics;Video;
+Keywords=DLSS;NVIDIA;Live Flow;

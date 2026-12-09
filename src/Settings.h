@@ -1,0 +1,29 @@
+#pragma once
+#include "Looks.h"
+#include <QByteArray>
+#include <QString>
+
+LookParams defaultParams(); // Natural with the original's starting intensity 1.8
+
+class Settings {
+public:
+    enum class Mode { Window, Screen };
+    QString look = "Natural";
+    LookParams params = defaultParams();
+    Mode mode = Mode::Window;
+    bool fgEnabled = false;
+    int fgMultiplier = 2;
+    int passes = 1; // network runs per frame, 1-3
+    bool upscaler = false; // Upscaling: the network runs at resScale and DLSS SR (nvngx_dlss.dll) brings it back
+    int resScale = 67;     // with upscaler: % of the capture's size, 33, 50, 58, 67 or 100 (DLAA)
+    int srPreset = 0;      // DLSS SR model: 0 DLSS's pick per mode, 10-13 presets J, K, L, M
+    int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)
+    int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
+    QString dllPath, winePath;
+    QByteArray restoreToken;
+
+    static Settings load(const QString &path); // missing or corrupt file -> defaults
+    bool save(const QString &path) const;
+};
+
+QString settingsPath();

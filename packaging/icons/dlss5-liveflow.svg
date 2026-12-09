@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26303b"/>
+      <stop offset="1" stop-color="#0d1116"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#c8ff4d"/>
+      <stop offset="0.5" stop-color="#76e01f"/>
+      <stop offset="1" stop-color="#2f9a0c"/>
+    </linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#c9d2dc"/>
+      <stop offset="1" stop-color="#8a96a3"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- tile -->
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#tile)"/>
+  <rect x="16.5" y="16.5" width="223" height="223" rx="51.5" fill="url(#shine)" stroke="#ffffff" stroke-opacity="0.12"/>
+  <!-- flow streaks: silver, slanted, trailing the 5 -->
+  <g transform="skewX(-14)" fill="url(#chrome)">
+    <rect x="68" y="72" width="44" height="14" rx="7"/>
+    <rect x="60" y="112" width="52" height="14" rx="7"/>
+    <rect x="76" y="152" width="34" height="14" rx="7"/>
+  </g>
+  <!-- the 5 -->
+  <g transform="translate(104 50) skewX(-14) translate(14 0)">
+    <path d="M0,0 H96 V28 H30 V52 H70 Q96,52 96,78 V112 Q96,138 70,138 H0 V110 H66 V80 H0 Z"
+          fill="#06140a" stroke="#06140a" stroke-width="14" stroke-linejoin="round"/>
+    <path d="M0,0 H96 V28 H30 V52 H70 Q96,52 96,78 V112 Q96,138 70,138 H0 V110 H66 V80 H0 Z"
+          fill="url(#green)" stroke="#e9ffc4" stroke-opacity="0.55" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+  <!-- the logo's green rule -->
+  <g transform="skewX(-14)">
+    <rect x="84" y="200" width="128" height="10" rx="5" fill="#5fd014"/>
+  </g>
+</svg>

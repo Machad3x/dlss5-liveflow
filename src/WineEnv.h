@@ -1,0 +1,25 @@
+#pragma once
+#include <QList>
+#include <QProcessEnvironment>
+#include <QString>
+#include <QStringList>
+
+struct WineInfo { QString wineBin; QString label; };
+
+QStringList defaultWineRoots(); // Steam compatibility tools and Proton installs
+// <root>/<name>/files/bin/wine, Proton-CachyOS first, then other Protons, then the system wine.
+QList<WineInfo> findWines(const QStringList &roots = defaultWineRoots());
+// Creates the prefix if needed, copies NVIDIA's Wine NGX runtime into system32 and sets the
+// NGXCore registry key the network looks for. Safe to run again.
+bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
+unsigned archFromComputeCap(const QString &cc); // NVIDIA architecture id the DLL expects, 0 = unsupported
+unsigned detectGpuArch(QString *err);
+QString defaultPrefixPath();
+// DLSS Super Resolution goes through the driver's NGX core, which needs NVAPI: copies DXVK-NVAPI and the
+// DXVK/vkd3d-proton it links against from wine's Proton into the prefix. Fails for a wine without them.
+bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *err);
+void addSrEnvironment(QProcessEnvironment &env); // the overrides and DXVK_ENABLE_NVAPI those need
+bool crashDialogOff(const QString &prefixDir); // WineDbg ShowCrashDialog=0 already in user.reg
+// Turns winedbg's crash dialog off in a prefix made before prepareWinePrefix did it (one wine run, once).
+bool ensureCrashDialogOff(const WineInfo &wine, const QString &prefixDir, QString *err); // AppDataLocation/prefix: the app's own Wine prefix
+QProcessEnvironment workerEnvironment(const QString &prefixDir, unsigned arch);

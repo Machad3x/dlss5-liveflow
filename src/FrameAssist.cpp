@@ -1,0 +1,72 @@
+#include "FrameAssist.h"
+#include <cstring>
+
+bool SceneCut::feed(const QImage &frame) {
+    // 160x90 area-averaged Rec.709 luma
+    const QImage small = frame.scaled(160, 90, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888);
+    QByteArray luma(160 * 90, 0);
+    for (int y = 0; y < 90; y++) {
+        const uchar *s = small.constScanLine(y);
+        for (int x = 0; x < 160; x++, s += 4) luma[y * 160 + x] = char(qRound(0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]));
+    }
+    const bool first = m_last.size() != luma.size();
+    quint64 sum = 0;
+    if (!first)
+        for (int i = 0; i < luma.size(); i++) sum += quint64(qAbs(int(uchar(luma[i])) - int(uchar(m_last[i]))));
+    m_last = luma;
+    return !first && double(sum) / (255.0 * luma.size()) > 0.24;
+}
+
+FrameAssist::~FrameAssist() {
+    if (!m_vk) return;
+    m_vk->df()->vkDeviceWaitIdle(m_vk->device());
+    for (VkTexture *t : {&m_full, &m_prev, &m_cur, &m_jit, &m_mv, &m_net, &m_out}) m_vk->destroyTexture(*t);
+    m_vk->destroyHostBuffer(m_imageBack);
+}
+
+bool FrameAssist::init(VkCompute &vk) {
+    m_vk = &vk;
+    return m_est.init(vk);
+}
+
+bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec) {
+    mvec.clear();
+    if (net != m_cur.size) reset = true;
+    std::swap(m_prev, m_cur); // the last frame becomes prev
+    const bool havePrev = m_hasPrev && !reset;
+    m_hasPrev = false;
+    auto ensure = [this](VkTexture &t, QSize s, VkFormat f) {
+        if (t.size == s && t.format == f) return true;
+        m_vk->destroyTexture(t);
+        return m_vk->createTexture(t, s, f);
+    };
+    if (!m_vk->stageUpload(capture, m_full) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
+    if (jitter && !ensure(m_jit, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
+    const bool estimate = havePrev && m_prev.size == net;
+    if (estimate && (!ensure(m_mv, net, VK_FORMAT_R16G16_SFLOAT) || !m_est.resize(net))) return false;
+    const bool readImage = jitter || net != capture.size();
+    bool readMv = false, readImg = false;
+    if (!m_vk->runOnce([&](VkCommandBuffer cb) {
+            m_vk->recordUpload(cb, m_full);
+            m_vk->downscale(cb, m_full, m_cur, jitter ? &m_jit : nullptr, jitter.value_or(QPointF()));
+            if (estimate) { m_est.run(cb, m_prev, m_cur, m_mv); readMv = m_vk->recordDownload(cb, m_mv); }
+            if (readImage) readImg = m_vk->recordDownload(cb, jitter ? m_jit : m_cur, &m_imageBack);
+        }) || (readImage && !readImg))
+        return false;
+    m_hasPrev = true;
+    if (readMv) mvec = m_vk->readback(m_mv);
+    toNet = readImage ? m_vk->readbackImage(jitter ? m_jit : m_cur, &m_imageBack) : capture;
+    return true;
+}
+
+QImage FrameAssist::gain(const QImage &net, float g) {
+    if (!m_hasPrev || net.size() != m_cur.size || g <= 1.0f) return net;
+    if (!m_vk->upload(net.convertToFormat(QImage::Format_RGBA8888), m_net)) return net;
+    if (m_out.size != net.size()) {
+        m_vk->destroyTexture(m_out);
+        if (!m_vk->createTexture(m_out, net.size(), VK_FORMAT_R8G8B8A8_UNORM)) return net;
+    }
+    if (!m_vk->runOnce([&](VkCommandBuffer cb) { m_vk->applyGain(cb, m_cur, m_net, m_out, qBound(1.0f, g, 3.0f)); })) return net;
+    const QImage out = m_vk->download(m_out);
+    return out.isNull() ? net : out;
+}

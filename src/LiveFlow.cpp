@@ -1,0 +1,348 @@
+#include "LiveFlow.h"
+#include <QFutureWatcher>
+#include <QtConcurrent/QtConcurrentRun>
+#include <chrono>
+#include <unistd.h>
+#include "KWinScripts.h"
+#include "NgxDll.h"
+#include "Overlay.h"
+#include "PwStream.h"
+#include "ScreenCast.h"
+#include "VkCompute.h"
+#include "WineEnv.h"
+#include "WorkerClient.h"
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QStandardPaths>
+
+// The worker creates the network once at the largest screen's size; any window up to it costs no
+// re-creation, and a smaller frame only costs its own size (the network runs on a subrect).
+static QSize maxNetSize() {
+    QSize m(1, 1);
+    for (QScreen *s : QGuiApplication::screens()) m = m.expandedTo(s->geometry().size() * s->devicePixelRatio());
+    return m.boundedTo({8192, 8192}); // the worker's protocol limit
+}
+
+QString srDllDir() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx"; }
+
+static double halton(int i, int base) {
+    double f = 1, r = 0;
+    for (; i > 0; i /= base) { f /= base; r += f * (i % base); }
+    return r;
+}
+int jitterPhases(int scalePercent) { const double r = 100.0 / qBound(1, scalePercent, 100); return qRound(8 * r * r / 8) * 8; }
+QPointF haltonJitter(int i) { return {halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5}; }
+
+QImage jitteredDownscale(const QImage &fullIn, QSize out, QPointF j) {
+    const QImage full = fullIn.format() == QImage::Format_RGBA8888 ? fullIn : fullIn.convertToFormat(QImage::Format_RGBA8888);
+    QImage o(out, QImage::Format_RGBA8888);
+    const double sx = double(full.width()) / out.width(), sy = double(full.height()) / out.height();
+    const int W = full.width(), H = full.height();
+    // per column: the two source columns and the weight, shared by every row
+    QVector<int> x0(out.width()), x1(out.width()); QVector<int> wx(out.width());
+    for (int x = 0; x < out.width(); x++) {
+        const double fx = qBound(0.0, (x + 0.5 + j.x()) * sx - 0.5, double(W - 1));
+        x0[x] = int(fx); x1[x] = qMin(x0[x] + 1, W - 1); wx[x] = int((fx - x0[x]) * 256);
+    }
+    for (int y = 0; y < out.height(); y++) {
+        const double fy = qBound(0.0, (y + 0.5 + j.y()) * sy - 0.5, double(H - 1));
+        const int y0 = int(fy), y1 = qMin(y0 + 1, H - 1), wy = int((fy - y0) * 256);
+        const uchar *r0 = full.constScanLine(y0), *r1 = full.constScanLine(y1);
+        uchar *d = o.scanLine(y);
+        for (int x = 0; x < out.width(); x++) {
+            const uchar *a = r0 + x0[x] * 4, *b = r0 + x1[x] * 4, *c = r1 + x0[x] * 4, *e = r1 + x1[x] * 4;
+            for (int k = 0; k < 4; k++) {
+                const int top = a[k] * (256 - wx[x]) + b[k] * wx[x], bot = c[k] * (256 - wx[x]) + e[k] * wx[x];
+                d[x * 4 + k] = uchar((top * (256 - wy) + bot * wy + 32768) >> 16);
+            }
+        }
+    }
+    return o;
+}
+
+QSize netInputSize(QSize capture, int scalePercent, QSize cap) {
+    auto even = [](double v) { return qMax(2, 2 * qRound(v / 2)); };
+    QSize s(even(capture.width() * scalePercent / 100.0), even(capture.height() * scalePercent / 100.0));
+    if (s.width() > cap.width() || s.height() > cap.height()) s = s.scaled(cap, Qt::KeepAspectRatio);
+    return s;
+}
+
+LfNetParams toNetParams(const LookParams &p) {
+    return {qMin(p.intensity, 1.0f), p.localTone, p.localStructure, p.skinStructure, uint32_t(p.style), p.autoMask ? 1u : 0u, 0u};
+}
+
+QString workerExePath() {
+    const QString dir = QCoreApplication::applicationDirPath();
+    for (const QString &p : {dir + "/worker/nvngx.dll.exe", dir + "/../lib/dlss5-liveflow/nvngx.dll.exe"})
+        if (QFileInfo::exists(p)) return QFileInfo(p).canonicalFilePath();
+    return {};
+}
+
+LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
+    qRegisterMetaType<QSharedPointer<QImage>>();
+    m_hideTimer.setSingleShot(true);
+    m_hideTimer.setInterval(500);
+    connect(&m_hideTimer, &QTimer::timeout, this, [this] { log("network stalled: hiding overlay"); if (m_overlay) m_overlay->hideOverlay(); });
+    // a worker that never answers (hung, or Wine stuck on a crash) is a failure, not a pause
+    m_stallTimer.setSingleShot(true);
+    m_stallTimer.setInterval(5000);
+    connect(&m_stallTimer, &QTimer::timeout, this, [this] { finish(State::Error, "A rede parou de responder."); });
+    m_statsTimer.setInterval(1000);
+    connect(&m_statsTimer, &QTimer::timeout, this, [this] {
+        emit stats(m_frames, m_netMs, m_size);
+        if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
+                              .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames));
+        m_frames = 0; m_shownFrames = 0;
+    });
+    m_clock.start();
+}
+
+
+void LiveFlow::setState(State s, const QString &msg) {
+    m_state = s;
+    emit stateChanged(s, msg);
+}
+
+void LiveFlow::log(const QString &line) {
+    if (!m_log.isOpen()) {
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        QDir().mkpath(dir);
+        m_log.setFileName(dir + "/liveflow.log");
+        if (!m_log.open(QIODevice::Append | QIODevice::Text)) return;
+    }
+    m_log.write((QDateTime::currentDateTime().toString(Qt::ISODateWithMs) + " " + line + "\n").toUtf8());
+    m_log.flush();
+}
+
+void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, Settings::Mode mode) {
+    m_source = source; m_worker = worker; m_overlay = overlay;
+    m_pending.reset(); m_lastSize = {}; m_sceneCut.reset();
+    connect(source, &IFrameSource::frame, this, &LiveFlow::onFrame);
+    const QString endMsg = mode == Settings::Mode::Screen ? "O compartilhamento da tela foi interrompido." : "A janela capturada foi fechada.";
+    connect(source, &IFrameSource::ended, this, [this, endMsg] { finish(State::Off, endMsg); });
+    connect(worker, &INetWorker::result, this, &LiveFlow::onResult);
+    connect(worker, &INetWorker::failed, this, [this](const QString &why) { finish(State::Error, why); });
+    m_statsTimer.start();
+    setState(State::Running);
+}
+
+void LiveFlow::onFrame(QSharedPointer<QImage> img) {
+    if (m_state != State::Running || !img || img->isNull()) return;
+    m_pending = img; // newest wins; older unsent frames are dropped
+    submitPending();
+}
+
+void LiveFlow::submitPending() {
+    if (!m_pending || !m_worker || m_worker->busy()) return;
+    const QImage captured = *m_pending;
+    const QSize net = netInputSize(captured.size(), m_resScale, m_maxNet);
+    const QSize full = netInputSize(captured.size(), 100, m_maxNet);
+    const QSize out = m_upscaler ? full : QSize(); // at 100% DLSS SR runs as DLAA (anti-aliasing only)
+    // DLSS SR rebuilds the full size from frames sampled at a different sub-pixel spot each (a Halton
+    // sequence, as a game's camera jitter); motion and scene cuts still see the steady frame.
+    std::optional<QPointF> jitter;
+    if (out.isValid()) jitter = haltonJitter(m_jitterIndex++ % jitterPhases(m_resScale));
+    bool reset = net != m_lastSize;
+    const qint64 t0 = m_clock.nsecsElapsed();
+    QImage toNet;
+    QByteArray mvec;
+    if (!m_assist || !m_assist->prepare(captured, net, jitter, reset, toNet, mvec)) { // no Vulkan: the same on the CPU, without motion
+        mvec.clear();
+        toNet = jitter ? jitteredDownscale(captured, net, *jitter)
+                       : net != captured.size() ? captured.scaled(net, Qt::IgnoreAspectRatio, Qt::SmoothTransformation) : captured;
+    }
+    m_assistMs = (m_clock.nsecsElapsed() - t0) / 1e6;
+    // on the small frame (scaling the capture costs up to 8 ms at 4K); fed every submitted frame so the next compares against this one
+    if (m_sceneCut.feed(toNet)) { reset = true; mvec.clear(); }
+    LfNetParams np = toNetParams(m_params);
+    np.passes = uint32_t(m_passes);
+    if (m_worker->submit(toNet, mvec, np, reset, out, jitter.value_or(QPointF()))) {
+        m_lastSize = net;
+        m_inFlightReset = reset;
+        m_pending.reset();
+        m_submittedAt = m_clock.elapsed();
+        m_hideTimer.start(); // the network stalled if no result comes back in time
+        m_stallTimer.start();
+    }
+}
+
+void LiveFlow::onResult(const QImage &img, float gpuMs) {
+    if (m_state != State::Running) return;
+    m_hideTimer.stop(); m_stallTimer.stop();
+    const qint64 t0 = m_clock.nsecsElapsed();
+    const QImage shown = m_assist ? m_assist->gain(img, m_params.intensity) : img;
+    QList<QImage> frames;
+    QList<qint64> at;
+    if (m_gen && m_fgMult > 1) {
+        // FLOW MFG: the frames between the last real frame and this one, paced over one real interval
+        m_pacer.onRealFrame(std::chrono::steady_clock::now().time_since_epoch().count());
+        at = m_pacer.schedule(m_fgMult);
+        frames = m_gen->generate(shown, int(at.size()) - 1, m_pacer.intervalNs() / 1e9, m_inFlightReset);
+        if (frames.size() != at.size() - 1) frames.clear();
+    }
+    m_assistMs += (m_clock.nsecsElapsed() - t0) / 1e6;
+    if (frames.isEmpty()) at.clear();
+    frames << shown;
+    if (at.size() != frames.size()) at = QList<qint64>(frames.size(), 0);
+    m_shownFrames += int(frames.size());
+    if (m_overlay) m_overlay->presentFrames(frames, at);
+    m_frames++; m_netMs = gpuMs; m_size = img.size();
+    m_latencyMs = double(m_clock.elapsed() - m_submittedAt);
+    submitPending();
+}
+
+void LiveFlow::finish(State s, const QString &msg) {
+    if (m_state == State::Off && s == State::Off) return;
+    if (!msg.isEmpty()) log(msg);
+    stop();
+    setState(s, msg);
+}
+
+void LiveFlow::stop() {
+    ++m_startGen; // a start still preparing in the background is dropped
+    m_hideTimer.stop(); m_statsTimer.stop(); m_stallTimer.stop();
+    if (m_overlay) m_overlay->hideOverlay();
+    if (m_source) { disconnect(m_source, nullptr, this, nullptr); m_source->close(); }
+    if (m_worker) { disconnect(m_worker, nullptr, this, nullptr); m_worker->stop(); }
+    // start() may still be waiting for the worker or the portal: its objects are not in run() yet.
+    // Disconnected, not destroyed: stop() can run inside their own failed() signal.
+    if (m_realWorker) { disconnect(m_realWorker.get(), nullptr, this, nullptr); m_realWorker->stop(); }
+    if (m_realSource) { disconnect(m_realSource.get(), nullptr, this, nullptr); m_realSource->close(); }
+    if (m_cast) { disconnect(m_cast.get(), nullptr, this, nullptr); m_cast->close(); }
+    if (m_kwin) { m_kwin->unloadFollow(); m_kwin->unloadExclude(); }
+    m_source = nullptr; m_worker = nullptr; m_overlay = nullptr; m_pending.reset();
+    const bool wasActive = m_state == State::Running || m_state == State::Starting;
+    m_state = State::Off;
+    if (wasActive) emit stateChanged(State::Off, {});
+}
+
+void LiveFlow::start(const Settings &s) {
+    stop();
+    setState(State::Starting);
+    auto fail = [this](const QString &m) { finish(State::Error, m); };
+    m_params = s.params;
+    setFrameGen(s.fgEnabled, s.fgMultiplier);
+    setPasses(s.passes);
+    setResScale(s.netScale());
+    setUpscaler(s.upscaler);
+
+    const NgxDllInfo dll = validateNgxDll(s.dllPath);
+    if (!dll.ok) return fail("DLL do DLSS 5: " + dll.error);
+    const QList<WineInfo> wines = findWines();
+    WineInfo wine = wines.value(0);
+    for (const WineInfo &w : wines) if (w.wineBin == s.winePath) wine = w;
+    if (wine.wineBin.isEmpty()) return fail("Nenhum Wine/Proton encontrado.");
+    const QString exe = workerExePath();
+    if (exe.isEmpty()) return fail("O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.");
+    const QString prefix = defaultPrefixPath();
+    // Prefix creation (about a minute the first time) and nvidia-smi run off the GUI thread; the rest
+    // goes on here only if this start is still the current one (stop() bumps m_startGen).
+    struct Prep { unsigned arch = 0; QString err; };
+    auto *watch = new QFutureWatcher<Prep>(this);
+    connect(watch, &QFutureWatcher<Prep>::finished, this, [this, watch, s, dll, wine, exe, prefix, gen = m_startGen] {
+        watch->deleteLater();
+        const Prep r = watch->result();
+        if (gen != m_startGen || m_state != State::Starting) return;
+        if (!r.arch) return finish(State::Error, r.err);
+        startPrepared(s, dll, wine, exe, prefix, r.arch);
+    });
+    watch->setFuture(QtConcurrent::run([wine, prefix] {
+        Prep r;
+        if (!QFileInfo::exists(prefix + "/drive_c/windows/system32/nvngx.dll") &&
+            !prepareWinePrefix(wine, prefix, "/usr/lib/nvidia/wine", &r.err)) return r;
+        QString ignored;
+        ensureCrashDialogOff(wine, prefix, &ignored); // older prefixes; the stall watchdog covers a failure here
+        r.arch = detectGpuArch(&r.err);
+        return r;
+    }));
+}
+
+void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const WineInfo &wine, const QString &exe, const QString &prefix, unsigned arch) {
+    auto fail = [this](const QString &m) { finish(State::Error, m); };
+    QString err;
+
+    if (!m_vk) {
+        m_vk = std::make_unique<VkCompute>();
+        if (!m_vk->init(&err)) { m_vk.reset(); return fail(err); }
+    }
+    if (!m_realOverlay) m_realOverlay = std::make_unique<Overlay>(m_vk.get());
+    attachGpu(*m_vk);
+    m_realWorker = std::make_unique<WorkerClient>();
+    m_realSource = std::make_unique<PwStream>();
+    m_cast = std::make_unique<ScreenCast>();
+    if (!m_kwin) {
+        m_kwin = std::make_unique<KWinScripts>();
+        connect(m_kwin.get(), &KWinScripts::targetGeometry, this, [this](QRect r, bool visible) {
+            log(QString("target %1,%2 %3x%4 visible=%5").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(visible));
+            if (!m_realOverlay || m_state != State::Running) return;
+            if (visible && !r.isEmpty()) m_realOverlay->setTarget(r); else m_realOverlay->waitForTarget();
+        });
+    }
+    const Settings::Mode mode = s.mode;
+    log(QString("start mode=%1 dll=%2 (%3) wine=%4 arch=0x%5").arg(mode == Settings::Mode::Window ? "window" : "screen", s.dllPath, dll.version, wine.label).arg(arch, 0, 16));
+
+    connect(m_realWorker.get(), &INetWorker::failed, this, [this](const QString &why) { if (m_state == State::Starting) finish(State::Error, why); });
+    connect(m_realWorker.get(), &WorkerClient::started, this, [this, mode, tok = s.restoreToken] {
+        if (m_state == State::Starting) m_cast->start(mode, tok);
+    });
+    connect(m_cast.get(), &ScreenCast::failed, this, [this](CaptureError, const QString &m) { finish(State::Error, m); });
+    connect(m_cast.get(), &ScreenCast::ready, this, [this, mode](int fd, quint32 node, QSize size, QByteArray token) {
+        if (m_state != State::Starting) { ::close(fd); return; }
+        emit restoreTokenChanged(token);
+        log(QString("capture node=%1 size=%2x%3").arg(node).arg(size.width()).arg(size.height()));
+        if (!m_realSource->open(fd, node)) return finish(State::Error, "Não foi possível abrir o PipeWire.");
+        if (mode == Settings::Mode::Screen) {
+            m_realOverlay->setTarget({});
+            m_kwin->loadExclude(); // full screen: the overlay must not feed back into the capture
+        } else {
+            m_realOverlay->waitForTarget();
+            // KDE's portal leaves the stream size out; the first frame has the window's real size.
+            auto once = std::make_shared<QMetaObject::Connection>();
+            *once = connect(m_realSource.get(), &IFrameSource::frame, this, [this, once](QSharedPointer<QImage> img) {
+                disconnect(*once);
+                if (m_kwin && img) m_kwin->loadFollow({}, img->size());
+            });
+        }
+        run(m_realSource.get(), m_realWorker.get(), m_realOverlay.get(), mode);
+    });
+    QProcessEnvironment env = workerEnvironment(prefix, arch);
+    env.insert("LF_NR_PRESET", QString::number(s.model)); // read when the worker creates the network
+    env.insert("LF_SR_PRESET", QString::number(s.srPreset));
+    QString workerExe = exe;
+    if (s.upscaler) {
+        // The driver's NGX core loads nvngx_dlss.dll from the worker's own folder: run a copy that sits beside it.
+        const QString dir = srDllDir();
+        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail("A nvngx_dlss.dll do DLSS Super Resolution não foi baixada. Ligue-o de novo em Rede do DLSS 5.");
+        if (!prepareSrRuntime(wine, prefix, &err)) return fail(err);
+        workerExe = dir + "/nvngx.dll.exe";
+        if (QFileInfo(workerExe).size() != QFileInfo(exe).size() || QFileInfo(workerExe).lastModified() < QFileInfo(exe).lastModified()) {
+            QFile::remove(workerExe);
+            if (!QFile::copy(exe, workerExe)) return fail("Não foi possível preparar o processo da rede para o DLSS Super Resolution.");
+        }
+        addSrEnvironment(env);
+    }
+    if (!m_realWorker->start(wine, env, workerExe, s.dllPath, m_maxNet = maxNetSize(), s.upscaler))
+        return fail("Não foi possível iniciar o processo da rede.");
+}
+
+void LiveFlow::attachGpu(VkCompute &vk) {
+    if (!m_assist) {
+        m_assist = std::make_unique<FrameAssist>();
+        if (!m_assist->init(vk)) { m_assist.reset(); log("motion estimate unavailable - running without it"); }
+    }
+    if (!m_gen && m_fgMult > 1) {
+        m_gen = std::make_unique<FrameGen>();
+        if (!m_gen->init(vk)) { m_gen.reset(); log("FLOW MFG unavailable - running without frame generation"); }
+    }
+    if (QScreen *sc = QGuiApplication::primaryScreen()) m_pacer.setRefreshNs(qint64(1e9 / qMax(30.0, sc->refreshRate())));
+}
+
+LiveFlow::~LiveFlow() {
+    stop();
+    // in this order: everything holding Vulkan objects goes before the device itself
+    m_gen.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset();
+}

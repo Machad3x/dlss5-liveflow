@@ -1,0 +1,96 @@
+#pragma once
+#include "Interfaces.h"
+#include "Settings.h"
+#include "FrameGen.h"
+#include "FrameAssist.h"
+#include "FramePacer.h"
+#include "NgxDll.h"
+#include "WineEnv.h"
+#include <QElapsedTimer>
+#include <QFile>
+#include <QPointer>
+#include <QTimer>
+#include <memory>
+
+class KWinScripts; class Overlay; class PwStream; class ScreenCast; class VkCompute; class WorkerClient;
+
+// The size the network runs at: scalePercent of the capture (even sides), within cap (the largest screen).
+QSize netInputSize(QSize capture, int scalePercent, QSize cap);
+QString srDllDir();
+// Halton(2,3) sub-pixel offset in [-0.5, 0.5) for frame index i (DLSS's recommended jitter pattern).
+QPointF haltonJitter(int i);
+// How many jitter offsets before repeating, for a network at scalePercent of the output (DLSS guide 3.7.1.1).
+int jitterPhases(int scalePercent);
+// Point-samples full at out's pixel centers moved by jitter (bilinear between full's pixels), the way a
+// renderer with that sub-pixel jitter would have drawn the frame at out's size.
+QImage jitteredDownscale(const QImage &full, QSize out, QPointF jitter); // where nvngx_dlss.dll is downloaded (the app data ngx folder)
+LfNetParams toNetParams(const LookParams &p); // the network takes intensity <= 1; above that is app-side gain
+QString workerExePath(); // the Wine worker next to the app binary, or empty
+
+class LiveFlow : public QObject {
+    Q_OBJECT
+public:
+    enum class State { Off, Starting, Running, Error };
+    Q_ENUM(State)
+    explicit LiveFlow(QObject *parent = nullptr);
+    ~LiveFlow() override;
+    // Real wiring: Wine worker + portal capture + overlay (+ KWin follow/exclude scripts).
+    void start(const Settings &s);
+    // The loop itself, over any source/worker/overlay. Does not take ownership.
+    void run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, Settings::Mode mode = Settings::Mode::Window);
+    void stop();
+    void setParams(const LookParams &p) { m_params = p; }
+    LookParams params() const { return m_params; }
+    void setPasses(int n) { m_passes = qBound(1, n, 3); } // live: goes with every frame
+    void setResScale(int percent) { m_resScale = qBound(25, percent, 100); } // live; the overlay scales the result back up
+    void setUpscaler(bool on) { m_upscaler = on; } // DLSS SR takes the result back to the capture size; the worker must have it
+    int passes() const { return m_passes; }
+    // Motion, gain and FLOW MFG on this device (start() does it; tools running run() directly may too).
+    void attachGpu(VkCompute &vk);
+    void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
+    State state() const { return m_state; }
+signals:
+    void stateChanged(LiveFlow::State state, QString message);
+    void stats(double fps, double netMs, QSize size);
+    void restoreTokenChanged(QByteArray token);
+private:
+    void setState(State s, const QString &msg = {});
+    void onFrame(QSharedPointer<QImage> img);
+    void onResult(const QImage &img, float gpuMs);
+    void submitPending();
+    void finish(State s, const QString &msg);
+    void startPrepared(const Settings &s, const NgxDllInfo &dll, const WineInfo &wine, const QString &exe, const QString &prefix, unsigned arch);
+    void log(const QString &line);
+
+    State m_state = State::Off;
+    quint64 m_startGen = 0;
+    LookParams m_params = defaultParams();
+    QPointer<IFrameSource> m_source;
+    QPointer<INetWorker> m_worker;
+    IOverlay *m_overlay = nullptr;
+    QSharedPointer<QImage> m_pending;
+    QSize m_lastSize;
+    SceneCut m_sceneCut;
+    // the GPU helpers below use m_vk: ~LiveFlow releases them first
+    std::unique_ptr<FrameAssist> m_assist;
+    std::unique_ptr<FrameGen> m_gen; // FLOW MFG; absent without a GPU
+    FramePacer m_pacer;
+    int m_fgMult = 1, m_shownFrames = 0, m_passes = 1;
+    bool m_inFlightReset = false; // motion + gain; absent without a GPU (tests)
+    int m_resScale = 100;
+    bool m_upscaler = false;
+    int m_jitterIndex = 0;
+    QSize m_maxNet{2560, 1440};
+    QTimer m_hideTimer, m_statsTimer, m_stallTimer;
+    QElapsedTimer m_clock;
+    qint64 m_submittedAt = 0;
+    int m_frames = 0; double m_netMs = 0, m_latencyMs = 0, m_assistMs = 0; QSize m_size;
+    QFile m_log;
+    // owned by start()
+    std::unique_ptr<VkCompute> m_vk;
+    std::unique_ptr<Overlay> m_realOverlay;
+    std::unique_ptr<WorkerClient> m_realWorker;
+    std::unique_ptr<PwStream> m_realSource;
+    std::unique_ptr<ScreenCast> m_cast;
+    std::unique_ptr<KWinScripts> m_kwin;
+};

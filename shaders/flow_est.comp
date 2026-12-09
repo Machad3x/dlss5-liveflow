@@ -1,0 +1,220 @@
+#version 450
+// LiveFlow motion estimation, one compute stage per PASS. Motion both ways between two frames:
+// back (current pixel -> where it was in the previous frame) and fwd (previous -> where it went),
+// found coarse to fine on an image pyramid by recursive candidate search: each texel tries the
+// motion of its neighbours, their median, last pair's motion, zero and small nudges, and keeps the
+// one that matches best. Flow textures hold back in .xy and fwd in .zw, in texels of their level.
+//
+// PASS_DOWN0   the frames area-averaged into level 0 (ratio 1, 2 or 4)
+// PASS_DOWN    level L -> L+1, 2x2 average
+// PASS_SEARCH  coarsest level: every motion within the radius
+// PASS_UP      a finer level starts from twice its parent's motion
+// PASS_REFINE  candidates (neighbours at p.step, median, history, zero, nudges); sub-pixel at level 0
+// PASS_FILL    level 0: a texel whose motion fails the round trip (no partner: being covered or
+//              uncovered) takes the motion of the most alike consistent texel found outward in 8
+//              directions, the same surface by its colour, which keeps moving as it did
+// PASS_OUT     level 0 to the frame size, each pixel choosing among the 4 nearest motions the one that
+//              matches best there (motion edges follow image edges); keeps level 0 for the next pair
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, rgba8) uniform readonly image2D uFramePrev;
+layout(binding = 1, rgba8) uniform readonly image2D uFrameCur;
+layout(binding = 2, rgba16f) uniform image2D uPrevIn;
+layout(binding = 3, rgba16f) uniform image2D uCurIn;
+layout(binding = 4, rgba16f) uniform image2D uPrevOut;
+layout(binding = 5, rgba16f) uniform image2D uCurOut;
+layout(binding = 6, rgba16f) uniform image2D uFlowIn;
+layout(binding = 7, rgba16f) uniform image2D uFlowOut;
+layout(binding = 8, rgba16f) uniform image2D uHistory;   // level 0 motion of the last pair
+layout(binding = 9, rg16f) uniform image2D uOutBack;
+layout(binding = 10, rg16f) uniform image2D uOutFwd;
+
+layout(push_constant) uniform P {
+    ivec2 size;      // the level worked on (PASS_OUT: the frame)
+    int radius;      // PASS_SEARCH
+    int step;        // PASS_REFINE: neighbour distance
+    int ratio;       // frame / level 0
+    int flags;       // 1: sub-pixel nudges, 2: history valid
+} p;
+
+const float kCap = 0.25;      // a sample's miss counts at most this much (occlusions, specular)
+const float kNudge = 0.003;   // a nudge or zero must win by this: no drift in flat areas
+const float kLength = 0.002;  // full search: per texel of motion, so ties go to the smaller motion
+
+// The frames at this level (dir 0: back, from cur into prev; dir 1: fwd, from prev into cur)
+vec3 src(int dir, ivec2 q) {
+    q = clamp(q, ivec2(0), p.size - 1);
+    return (dir == 0 ? imageLoad(uCurIn, q) : imageLoad(uPrevIn, q)).rgb;
+}
+vec3 dst(int dir, vec2 q) {
+    q = clamp(q, vec2(0.0), vec2(p.size - 1));
+    ivec2 i = ivec2(floor(q)); vec2 f = q - vec2(i); ivec2 j = min(i + 1, p.size - 1);
+    if (dir == 0)
+        return mix(mix(imageLoad(uPrevIn, i), imageLoad(uPrevIn, ivec2(j.x, i.y)), f.x),
+                   mix(imageLoad(uPrevIn, ivec2(i.x, j.y)), imageLoad(uPrevIn, j), f.x), f.y).rgb;
+    return mix(mix(imageLoad(uCurIn, i), imageLoad(uCurIn, ivec2(j.x, i.y)), f.x),
+               mix(imageLoad(uCurIn, ivec2(i.x, j.y)), imageLoad(uCurIn, j), f.x), f.y).rgb;
+}
+// 13 samples: the 3x3 around x and four at distance 2 along the axes
+const ivec2 kTaps[13] = ivec2[13](ivec2(0, 0), ivec2(-1, -1), ivec2(0, -1), ivec2(1, -1), ivec2(-1, 0), ivec2(1, 0),
+                                  ivec2(-1, 1), ivec2(0, 1), ivec2(1, 1), ivec2(-2, 0), ivec2(2, 0), ivec2(0, -2), ivec2(0, 2));
+float cost(int dir, ivec2 x, vec2 v) {
+    float sum = 0.0;
+    for (int i = 0; i < 13; i++) {
+        vec3 d = abs(src(dir, x + kTaps[i]) - dst(dir, vec2(x + kTaps[i]) + v));
+        sum += min((d.r + d.g + d.b) / 3.0, kCap);
+    }
+    vec2 e = vec2(x) + v;
+    float outside = any(lessThan(e, vec2(-0.5))) || any(greaterThan(e, vec2(p.size) - 0.5)) ? 0.1 : 0.0;
+    return sum / 13.0 + outside;
+}
+vec2 pick(vec4 f, int dir) { return dir == 0 ? f.xy : f.zw; }
+// how far the round trip x -> x + v -> back misses x, in units of its tolerance
+float roundTrip(int dir, ivec2 x, vec2 v) {
+    vec2 e = clamp(vec2(x) + v, vec2(0.0), vec2(p.size - 1));
+    ivec2 i = ivec2(floor(e)); vec2 f = e - vec2(i); ivec2 j = min(i + 1, p.size - 1);
+    vec4 o = mix(mix(imageLoad(uFlowIn, i), imageLoad(uFlowIn, ivec2(j.x, i.y)), f.x), mix(imageLoad(uFlowIn, ivec2(i.x, j.y)), imageLoad(uFlowIn, j), f.x), f.y);
+    return length(v + pick(o, 1 - dir)) / (1.0 + 0.1 * length(v));
+}
+
+void main() {
+    ivec2 x = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(x, p.size))) return;
+
+#if defined(PASS_DOWN0)
+    vec4 a = vec4(0.0), b = vec4(0.0);
+    ivec2 fs = imageSize(uFramePrev);
+    int n = 0;
+    for (int dy = 0; dy < p.ratio; dy++)
+        for (int dx = 0; dx < p.ratio; dx++) {
+            ivec2 q = min(x * p.ratio + ivec2(dx, dy), fs - 1);
+            a += imageLoad(uFramePrev, q); b += imageLoad(uFrameCur, q); n++;
+        }
+    imageStore(uPrevOut, x, a / float(n)); imageStore(uCurOut, x, b / float(n));
+
+#elif defined(PASS_DOWN)
+    ivec2 is = imageSize(uPrevIn);
+    vec4 a = vec4(0.0), b = vec4(0.0);
+    for (int i = 0; i < 4; i++) {
+        ivec2 q = min(2 * x + ivec2(i & 1, i >> 1), is - 1);
+        a += imageLoad(uPrevIn, q); b += imageLoad(uCurIn, q);
+    }
+    imageStore(uPrevOut, x, a * 0.25); imageStore(uCurOut, x, b * 0.25);
+
+#elif defined(PASS_SEARCH)
+    vec4 outv;
+    for (int dir = 0; dir < 2; dir++) {
+        vec2 best = vec2(0.0); float bc = cost(dir, x, best);
+        for (int dy = -p.radius; dy <= p.radius; dy++)
+            for (int dx = -p.radius; dx <= p.radius; dx++) {
+                vec2 v = vec2(dx, dy);
+                float c = cost(dir, x, v) + kLength * length(v);
+                if (c < bc) { bc = c; best = v; }
+            }
+        if (dir == 0) outv.xy = best; else outv.zw = best;
+    }
+    imageStore(uFlowOut, x, outv);
+
+#elif defined(PASS_UP)
+    ivec2 ps = imageSize(uFlowIn);
+    imageStore(uFlowOut, x, 2.0 * imageLoad(uFlowIn, min(x / 2, ps - 1)));
+
+#elif defined(PASS_REFINE)
+    vec4 own = imageLoad(uFlowIn, x), outv;
+    const ivec2 ring[8] = ivec2[8](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1), ivec2(-1, -1), ivec2(1, -1), ivec2(-1, 1), ivec2(1, 1));
+    for (int dir = 0; dir < 2; dir++) {
+        vec2 best = pick(own, dir); float bc = cost(dir, x, best);
+        // neighbours: a motion that fits better here spreads (ties keep our own)
+        float mx[9], my[9];
+        mx[0] = best.x; my[0] = best.y;
+        for (int i = 0; i < 8; i++) {
+            vec2 v = pick(imageLoad(uFlowIn, clamp(x + ring[i] * p.step, ivec2(0), p.size - 1)), dir);
+            mx[i + 1] = v.x; my[i + 1] = v.y;
+            float c = cost(dir, x, v);
+            if (c < bc) { bc = c; best = v; }
+        }
+        // their per-axis median (sorting networks are overkill for 9: partial selection)
+        for (int i = 0; i < 5; i++)
+            for (int j = i + 1; j < 9; j++) {
+                if (mx[j] < mx[i]) { float s = mx[i]; mx[i] = mx[j]; mx[j] = s; }
+                if (my[j] < my[i]) { float s = my[i]; my[i] = my[j]; my[j] = s; }
+            }
+        { vec2 v = vec2(mx[4], my[4]); float c = cost(dir, x, v); if (c < bc) { bc = c; best = v; } }
+        if ((p.flags & 2) != 0) { vec2 v = pick(imageLoad(uHistory, x), dir); float c = cost(dir, x, v) + kNudge; if (c < bc) { bc = c; best = v; } }
+        { float c = cost(dir, x, vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
+        // nudges around the winner: whole texels, then (level 0) half and quarter texels
+        vec2 centre = best;
+        for (int i = 0; i < 8; i++) {
+            vec2 v = centre + vec2(ring[i]);
+            float c = cost(dir, x, v) + kNudge;
+            if (c < bc) { bc = c; best = v; }
+        }
+        if ((p.flags & 1) != 0)
+            for (float s = 0.5; s >= 0.25; s *= 0.5) {
+                centre = best;
+                for (int i = 0; i < 8; i++) {
+                    vec2 v = centre + s * vec2(ring[i]);
+                    float c = cost(dir, x, v) + kNudge * 0.5;
+                    if (c < bc) { bc = c; best = v; }
+                }
+            }
+        if (dir == 0) outv.xy = best; else outv.zw = best;
+    }
+    imageStore(uFlowOut, x, outv);
+
+#elif defined(PASS_FILL)
+    vec4 own = imageLoad(uFlowIn, x), outv = own;
+    const ivec2 dirs[8] = ivec2[8](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1), ivec2(-1, -1), ivec2(1, -1), ivec2(-1, 1), ivec2(1, 1));
+    for (int dir = 0; dir < 2; dir++) {
+        if (roundTrip(dir, x, pick(own, dir)) <= 1.0) continue;
+        vec3 me = src(dir, x);
+        float bestD = 1e9; vec2 best = pick(own, dir);
+        for (int k = 0; k < 8; k++)
+            for (int r = 2; r <= 48; r = r * 3 / 2 + 1) {
+                ivec2 n = x + dirs[k] * r;
+                if (any(lessThan(n, ivec2(0))) || any(greaterThanEqual(n, p.size))) break;
+                vec2 v = pick(imageLoad(uFlowIn, n), dir);
+                if (roundTrip(dir, n, v) > 1.0) continue;
+                vec3 d = abs(src(dir, n) - me);
+                float score = (d.r + d.g + d.b) / 3.0 + 0.002 * float(r);
+                if (score < bestD) bestD = score; else break;
+                best = v;
+                break;
+            }
+        if (dir == 0) outv.xy = best; else outv.zw = best;
+    }
+    imageStore(uFlowOut, x, outv);
+
+#elif defined(PASS_OUT)
+    // x: a frame pixel. Level 0 is p.ratio times smaller; its size is imageSize(uFlowIn).
+    ivec2 ls = imageSize(uFlowIn);
+    if (all(lessThan(x, ls))) imageStore(uHistory, x, imageLoad(uFlowIn, x));
+    if (p.ratio == 1) {
+        vec4 f = imageLoad(uFlowIn, x);
+        imageStore(uOutBack, x, vec4(f.xy, 0.0, 0.0)); imageStore(uOutFwd, x, vec4(f.zw, 0.0, 0.0));
+        return;
+    }
+    vec2 lq = (vec2(x) + 0.5) / float(p.ratio) - 0.5;
+    ivec2 i0 = clamp(ivec2(floor(lq)), ivec2(0), ls - 1), i1 = min(i0 + 1, ls - 1);
+    ivec2 cands[4] = ivec2[4](i0, ivec2(i1.x, i0.y), ivec2(i0.x, i1.y), i1);
+    for (int dir = 0; dir < 2; dir++) {
+        vec2 best = vec2(0.0); float bc = 1e9;
+        for (int k = 0; k < 4; k++) {
+            vec2 v = pick(imageLoad(uFlowIn, cands[k]), dir) * float(p.ratio);
+            float c = 0.0;
+            for (int dy = -1; dy <= 1; dy++)
+                for (int dx = -1; dx <= 1; dx++) {
+                    ivec2 s = clamp(x + ivec2(dx, dy), ivec2(0), p.size - 1);
+                    vec2 t = clamp(vec2(s) + v, vec2(0.0), vec2(p.size - 1));
+                    ivec2 ti = ivec2(round(t)); // whole pixels at the frame size: close enough to choose
+                    vec3 a = (dir == 0 ? imageLoad(uFrameCur, s) : imageLoad(uFramePrev, s)).rgb;
+                    vec3 b = (dir == 0 ? imageLoad(uFramePrev, ti) : imageLoad(uFrameCur, ti)).rgb;
+                    vec3 d = abs(a - b);
+                    c += min((d.r + d.g + d.b) / 3.0, kCap);
+                }
+            if (c < bc - 1e-4) { bc = c; best = v; }
+        }
+        if (dir == 0) imageStore(uOutBack, x, vec4(best, 0.0, 0.0)); else imageStore(uOutFwd, x, vec4(best, 0.0, 0.0));
+    }
+#endif
+}

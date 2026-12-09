@@ -1,0 +1,145 @@
+#version 450
+// LiveFlow frame synthesis, one compute stage per PASS (compiled once per stage).
+// Motion convention: back(x) = where the current frame's pixel x was in the previous frame (offset),
+// fwd(x) = where the previous frame's pixel x went in the current frame.
+//
+// PASS_PREPARE  per pair: forward/backward consistency and match error of every pixel, both frames;
+//               the stillness history (overlays such as a HUD stay put while the scene moves).
+// PASS_KEY      per frame, per real frame: splat each pixel to where it is at t, keeping per target
+//               the best key (lowest match error, consistent pixels first): a z-buffer for 2-D motion.
+// PASS_FLOW     the pixels that won their target write their motion there.
+// PASS_COMPOSE  per output pixel: the motion of the surface there at t (from either real frame,
+//               holes filled from the background side), both ends sampled, weighted by visibility.
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0, rgba8) uniform image2D uPrev;
+layout(binding = 1, rgba8) uniform image2D uCur;
+layout(binding = 2, rg16f) uniform image2D uBack;
+layout(binding = 3, rg16f) uniform image2D uFwd;
+layout(binding = 4, rgba16f) uniform image2D uInfo;   // prev: (round-trip err, match err), cur: (same)
+layout(binding = 5, rg16f) uniform image2D uStill;    // x: pairs in a row the pixel stayed unchanged
+layout(binding = 6, r32ui) uniform uimage2D uKeyP;
+layout(binding = 7, r32ui) uniform uimage2D uKeyC;
+layout(binding = 8, rg16f) uniform image2D uFlowP;    // motion prev -> cur of the surface splatted from prev
+layout(binding = 9, rg16f) uniform image2D uFlowC;    // same, from cur
+layout(binding = 10, rgba8) uniform image2D uOut;
+
+layout(push_constant) uniform P { float t; int fromCur; float accumulate; float pad; } p;
+
+const uint kEmpty = 0xffffffffu;
+const float kStillChange = 0.012; // a pixel this close to its previous value did not change
+const float kStillPairs = 3.0;    // unchanged this many pairs in a row: an overlay, shown as is
+
+ivec2 size() { return imageSize(uCur); }
+bool inside(vec2 q) { return all(greaterThanEqual(q, vec2(-0.5))) && all(lessThan(q, vec2(size()) - 0.5)); }
+
+// bilinear reads of storage images (pixel centres at integer coordinates)
+#define BILINEAR(name, img) \
+vec4 name(vec2 q) { \
+    q = clamp(q, vec2(0.0), vec2(size() - 1)); \
+    ivec2 i = ivec2(floor(q)); vec2 f = q - vec2(i); ivec2 j = min(i + 1, size() - 1); \
+    return mix(mix(imageLoad(img, i), imageLoad(img, ivec2(j.x, i.y)), f.x), \
+               mix(imageLoad(img, ivec2(i.x, j.y)), imageLoad(img, j), f.x), f.y); \
+}
+BILINEAR(prevAt, uPrev)
+BILINEAR(curAt, uCur)
+BILINEAR(backAt, uBack)
+BILINEAR(fwdAt, uFwd)
+
+float miss(vec3 a, vec3 b) { vec3 d = abs(a - b); return max(d.r, max(d.g, d.b)); }
+float tolerance(vec2 v) { return 1.5 + 0.1 * length(v); } // round trip allowed to miss by this many pixels
+
+void main() {
+    ivec2 x = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(x, size()))) return;
+    vec2 xf = vec2(x);
+
+#if defined(PASS_PREPARE)
+    vec2 f = imageLoad(uFwd, x).xy, b = imageLoad(uBack, x).xy;
+    // prev pixel x goes to x + f in cur; coming back from there should land on x again
+    float errP = length(f + backAt(xf + f).xy), errC = length(b + fwdAt(xf + b).xy);
+    float matchP = inside(xf + f) ? miss(imageLoad(uPrev, x).rgb, curAt(xf + f).rgb) : 1.0;
+    float matchC = inside(xf + b) ? miss(imageLoad(uCur, x).rgb, prevAt(xf + b).rgb) : 1.0;
+    imageStore(uInfo, x, vec4(errP / tolerance(f), matchP, errC / tolerance(b), matchC));
+    float still = p.accumulate < 0.0 ? 0.0 : imageLoad(uStill, x).x;
+    still = miss(imageLoad(uPrev, x).rgb, imageLoad(uCur, x).rgb) <= kStillChange ? min(still + 1.0, 8.0) : 0.0;
+    imageStore(uStill, x, vec4(still, 0.0, 0.0, 0.0));
+
+#elif defined(PASS_KEY) || defined(PASS_FLOW)
+    // the source pixel x of one real frame and where its surface is at t
+    vec4 info = imageLoad(uInfo, x);
+    vec2 u;     // its motion prev -> cur
+    vec2 at;
+    float err, match;
+    if (p.fromCur != 0) { u = -imageLoad(uBack, x).xy; at = xf - (1.0 - p.t) * u; err = info.z; match = info.w; }
+    else                { u = imageLoad(uFwd, x).xy;   at = xf + p.t * u;         err = info.x; match = info.y; }
+    ivec2 q = ivec2(round(at));
+    if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size()))) return;
+    // lower wins: a pixel that survives the round trip beats one that is about to be covered (or was uncovered)
+    uint key = uint(clamp(match, 0.0, 1.0) * 32767.0) + (err <= 1.0 ? 0u : 32768u);
+    key = (key << 15) | uint(min(err, 1.0) * 32767.0); // ties: the tighter round trip
+#if defined(PASS_KEY)
+    if (p.fromCur != 0) imageAtomicMin(uKeyC, q, key); else imageAtomicMin(uKeyP, q, key);
+#else
+    if (p.fromCur != 0) { if (imageLoad(uKeyC, q).x == key) imageStore(uFlowC, q, vec4(u, 0.0, 0.0)); }
+    else                { if (imageLoad(uKeyP, q).x == key) imageStore(uFlowP, q, vec4(u, 0.0, 0.0)); }
+#endif
+
+#elif defined(PASS_COMPOSE)
+    float t = p.t;
+    vec4 cHere = imageLoad(uCur, x), pHere = imageLoad(uPrev, x);
+    // an overlay that has not moved for a while is shown as it is: no motion of the scene below drags it
+    if (imageLoad(uStill, x).x >= kStillPairs) { imageStore(uOut, x, vec4(cHere.rgb, 1.0)); return; }
+
+    // The surfaces at x at time t: the one splatted there from prev and the one from cur.
+    // A surface that survived the round trip is seen in both frames (in front of whatever the other
+    // frame splatted here); one that did not is seen only in the frame it came from, and is drawn
+    // from that frame alone: being covered (prev only) or uncovered (cur only). Never a blend of two.
+    uint key[2] = uint[2](imageLoad(uKeyP, x).x, imageLoad(uKeyC, x).x);
+    vec2 flow[2] = vec2[2](imageLoad(uFlowP, x).xy, imageLoad(uFlowC, x).xy);
+    bool direct = key[0] != kEmpty || key[1] != kEmpty;
+    if (!direct) {
+        // a hole in both (motion pulling apart): the motion of the neighbour behind (the worst key
+        // nearby, the background side, which is what an opening shows)
+        uint worst = 0u; ivec2 from = x; int src = -1;
+        for (int r = 1; r <= 4 && src < 0; r++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++) {
+                    if (max(abs(dx), abs(dy)) != r) continue;
+                    ivec2 n = clamp(x + ivec2(dx, dy), ivec2(0), size() - 1);
+                    for (int s = 0; s < 2; s++) {
+                        uint kn = s == 0 ? imageLoad(uKeyP, n).x : imageLoad(uKeyC, n).x;
+                        if (kn != kEmpty && kn >= worst) { worst = kn; from = n; src = s; }
+                    }
+                }
+        if (src >= 0) { key[src] = worst; flow[src] = src == 0 ? imageLoad(uFlowP, from).xy : imageLoad(uFlowC, from).xy; }
+    }
+
+    vec3 colour = t < 0.5 ? pHere.rgb : cHere.rgb;
+    float best = 1e9;
+    for (int s = 0; s < 2; s++) {
+        if (key[s] == kEmpty) continue;
+        vec2 u = flow[s];
+        vec2 qp = xf - t * u, qc = xf + (1.0 - t) * u;
+        bool inP = inside(qp), inC = inside(qc);
+        vec3 a = prevAt(qp).rgb, c = curAt(qc).rgb;
+        bool both = (key[s] >> 30) == 0u && inP && inC; // seen in both frames
+        float m = miss(a, c);
+        vec3 col;
+        if (both) {
+            // the two ends should show the same thing; where they do not, lean to the nearer frame
+            float agree = 1.0 - smoothstep(0.04, 0.18, m);
+            float wP = (1.0 - t) * mix(t < 0.5 ? 1.0 : 0.0, 1.0, agree), wC = t * mix(t < 0.5 ? 0.0 : 1.0, 1.0, agree);
+            col = (wP * a + wC * c) / max(wP + wC, 1e-6);
+        } else {
+            bool fromP = s == 0 ? inP : !inC;
+            if (!(fromP ? inP : inC)) continue;
+            col = fromP ? a : c;
+        }
+        // in front: seen in both frames; then the closer two-ended match (the key's match error)
+        float score = (both ? 0.0 : 2.0) + float((key[s] >> 15) & 0x7fffu) / 32767.0;
+        if (score < best) { best = score; colour = col; }
+    }
+    imageStore(uOut, x, vec4(colour, 1.0));
+#endif
+}

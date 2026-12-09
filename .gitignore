@@ -1,0 +1,10 @@
+*.dll
+*.exe
+build*/
+.claude/
+.superpowers/
+
+# makepkg output
+packaging/pkg/
+packaging/src/
+packaging/*.pkg.tar.*

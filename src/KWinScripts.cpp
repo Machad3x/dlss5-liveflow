@@ -1,0 +1,121 @@
+#include "KWinScripts.h"
+#include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
+#include <QDir>
+#include <QSaveFile>
+#include <QStandardPaths>
+
+static const char *kExclude = "dlss5-lf-exclude";
+static const char *kFollow = "dlss5-lf-follow";
+
+static QString jsString(const QString &s) {
+    QString o = "\"";
+    for (const QChar c : s) {
+        if (c == '"' || c == '\\') o += '\\', o += c;
+        else if (c == '\n') o += "\\n";
+        else if (c == '\r') o += "\\r";
+        else if (c.unicode() < 0x20) o += QString("\\u%1").arg(int(c.unicode()), 4, 16, QChar('0'));
+        else o += c;
+    }
+    return o + "\"";
+}
+
+QString excludeScript(qint64 pid) {
+    return QString(R"(// DLSS 5 Live Flow: keep the overlay out of every capture so it never feeds back into itself.
+// Layer-shell surfaces report normalWindow=true; they are the only unmovable, switcher-less windows we create.
+function mark(w) { if (w.pid == %1 && !w.moveable && w.skipSwitcher) w.excludeFromCapture = true; }
+workspace.windowList().forEach(mark);
+workspace.windowAdded.connect(mark);
+)").arg(pid);
+}
+
+QString followScript(const QString &title, QSize size) {
+    return QString(R"(// DLSS 5 Live Flow: report the captured window's geometry so the overlay can sit on top of it.
+const TITLE = %1, W = %2, H = %3;
+function sameSize(r) { return W <= 0 || (Math.abs(r.width - W) <= 1 && Math.abs(r.height - H) <= 1); } // no size: any window
+function pick() {
+    const c = workspace.windowList().filter(w => w.normalWindow && (TITLE === "" || w.caption === TITLE) &&
+                                                 (sameSize(w.clientGeometry) || sameSize(w.frameGeometry)));
+    if (c.indexOf(workspace.activeWindow) >= 0) return workspace.activeWindow;
+    return c.length ? c[c.length - 1] : null;
+}
+const target = pick();
+// The overlay stays above everything, so it shows only while the captured window has focus.
+function focused() { return workspace.activeWindow === target; }
+function report() {
+    if (!target) { callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry", 0, 0, 0, 0, false); return; }
+    const g = sameSize(target.frameGeometry) && !sameSize(target.clientGeometry) ? target.frameGeometry : target.clientGeometry;
+    callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry",
+             Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height), !target.minimized && focused());
+}
+if (target) {
+    target.frameGeometryChanged.connect(report);
+    target.minimizedChanged.connect(report);
+    workspace.windowActivated.connect(report);
+    target.closed.connect(() => callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry", 0, 0, 0, 0, false));
+}
+report();
+)").arg(jsString(title)).arg(size.width()).arg(size.height());
+}
+
+namespace {
+class Receiver : public QObject {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.dlss5.LiveFlow")
+public:
+    explicit Receiver(KWinScripts *owner) : QObject(owner), m_owner(owner) {}
+public slots:
+    Q_SCRIPTABLE void targetGeometry(int x, int y, int w, int h, bool visible) { emit m_owner->targetGeometry(QRect(x, y, w, h), visible); }
+    Q_SCRIPTABLE void targetGeometry(double x, double y, double w, double h, bool visible) {
+        targetGeometry(qRound(x), qRound(y), qRound(w), qRound(h), visible);
+    }
+private:
+    KWinScripts *m_owner;
+};
+} // namespace
+
+KWinScripts::KWinScripts(QObject *parent) : QObject(parent) {
+    m_receiver = new Receiver(this);
+    auto bus = QDBusConnection::sessionBus();
+    bus.registerService("org.dlss5.LiveFlow");
+    bus.registerObject("/LiveFlow", m_receiver, QDBusConnection::ExportScriptableSlots);
+}
+
+KWinScripts::~KWinScripts() {
+    unloadFollow();
+    unloadExclude();
+    QDBusConnection::sessionBus().unregisterObject("/LiveFlow");
+    QDBusConnection::sessionBus().unregisterService("org.dlss5.LiveFlow");
+}
+
+bool KWinScripts::load(const QString &name, const QString &source) {
+    unload(name);
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/kwin";
+    QDir().mkpath(dir);
+    QSaveFile f(dir + "/" + name + ".js");
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    f.write(source.toUtf8());
+    if (!f.commit()) return false;
+    auto bus = QDBusConnection::sessionBus();
+    QDBusMessage m = QDBusMessage::createMethodCall("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "loadScript");
+    m.setArguments({f.fileName(), name});
+    const QDBusReply<int> id = bus.call(m);
+    if (!id.isValid() || id.value() < 0) return false;
+    const QDBusMessage run = bus.call(QDBusMessage::createMethodCall("org.kde.KWin", QString("/Scripting/Script%1").arg(id.value()), "org.kde.kwin.Script", "run"));
+    return run.type() != QDBusMessage::ErrorMessage;
+}
+
+void KWinScripts::unload(const QString &name) {
+    QDBusMessage m = QDBusMessage::createMethodCall("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "unloadScript");
+    m.setArguments({name});
+    QDBusConnection::sessionBus().call(m);
+}
+
+bool KWinScripts::loadExclude() { return load(kExclude, excludeScript(QCoreApplication::applicationPid())); }
+void KWinScripts::unloadExclude() { unload(kExclude); }
+bool KWinScripts::loadFollow(const QString &title, QSize size) { return load(kFollow, followScript(title, size)); }
+void KWinScripts::unloadFollow() { unload(kFollow); }
+
+#include "KWinScripts.moc"

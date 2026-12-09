@@ -1,0 +1,57 @@
+#pragma once
+#include <QCheckBox>
+#include <functional>
+#include "LiveFlow.h"
+#include "Settings.h"
+#include <QPixmap>
+#include <QWidget>
+
+class QCheckBox; class QComboBox; class QLabel; class QPushButton; class QRadioButton; class QSlider; class QSystemTrayIcon;
+
+// The app's window: on/off, capture mode, look and its parameters, frame generation, status.
+// Every change is saved at once; parameters reach a running Live Flow live, mode/FG restart it.
+class MainWindow : public QWidget {
+    Q_OBJECT
+public:
+    // ngxDir: where a chosen DLL is copied (default: the app's data folder /ngx)
+    MainWindow(LiveFlow *lf, const QString &settingsFile, const QString &ngxDir = {}, QWidget *parent = nullptr);
+    bool useDll(const QString &fileOrDir); // validates, copies, saves; false shows why
+private:
+    void downloadSr(std::function<void()> done);
+public:
+    void toggle();
+    // The background follows the system's colour scheme; a change cross-fades.
+    void setDarkBackground(bool dark, bool animate = true);
+    bool darkBackground() const { return m_dark; }
+    bool backgroundAnimating() const;
+protected:
+    void closeEvent(QCloseEvent *e) override;
+    void paintEvent(QPaintEvent *e) override;
+private:
+    void applyLook(int index);
+    void onSlider();
+    void showParams(const LookParams &p);
+    void save();
+    void restartIfOn();
+    LiveFlow *m_lf;
+    QString m_file, m_ngxDir;
+    QLabel *m_dllInfo = nullptr, *m_srWarning = nullptr;
+    QCheckBox *m_upscaler = nullptr;
+    class QNetworkAccessManager *m_net = nullptr;
+    bool m_srBusy = false;
+    Settings m_s;
+    QString m_presetName; // the look "Voltar ao visual" returns to
+    bool m_updating = false;
+    QPushButton *m_onOff, *m_back;
+    QRadioButton *m_window, *m_screen;
+    QLabel *m_warning, *m_status, *m_error;
+    QComboBox *m_look, *m_mult, *m_passes, *m_style;
+    QSlider *m_intensity, *m_tone, *m_structure, *m_skin;
+    QCheckBox *m_fg;
+    QSystemTrayIcon *m_tray = nullptr;
+    const QPixmap &background(bool dark);
+    bool m_dark = true;
+    qreal m_darkness = 1; // 0 the light background, 1 the dark one, between them while it fades
+    QPixmap m_bg[2];      // light, dark: at the window's size, drawn again when it changes
+    class QVariantAnimation *m_fade;
+};

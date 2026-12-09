@@ -1,0 +1,18 @@
+#pragma once
+#include <QString>
+
+struct NgxDllInfo { bool ok = false; QString error; QString version; };
+
+// Checks that `path` is NVIDIA's DLSS 5 network DLL: a 64-bit PE exporting NVSDK_NGX_VULKAN_Init_Ext.
+NgxDllInfo validateNgxDll(const QString &path);
+// Accepts the DLL itself or a folder (e.g. the original pack's "mod files"); "" when none found.
+QString findNgxDllIn(const QString &dirOrFile);
+
+// nvngx_dlss.dll (DLSS Super Resolution): a PE that exports NGX's Vulkan entry points.
+bool isSrDll(const QString &path);
+// NVIDIA's public DLSS SDK release of it (the one Streamline ships), ~60 MB.
+inline constexpr const char *kSrDllUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/main/lib/Windows_x86_64/rel/nvngx_dlss.dll";
+
+// Finds, validates and copies the DLL into ngxDir/nvngx_dlssnr.dll; a failed copy keeps the DLL already there.
+struct NgxInstall { bool ok = false; QString path, message; }; // message: pt-BR, for the user either way
+NgxInstall installNgxDll(const QString &fileOrDir, const QString &ngxDir);

@@ -1,0 +1,195 @@
+#include <QtTest>
+#include "LiveFlow.h"
+
+namespace {
+struct FakeSource : IFrameSource {
+    bool closed = false;
+    void close() override { closed = true; }
+    void push(QSize s, QColor c = Qt::black) {
+        auto img = QSharedPointer<QImage>::create(s, QImage::Format_RGBA8888); img->fill(c); emit frame(img, 0);
+    }
+};
+struct FakeWorker : INetWorker {
+    bool inFlight = false, stopped = false; QList<bool> resets; QImage last; QSize out;
+    bool busy() const override { return inFlight; }
+    LfNetParams params{};
+    QPointF jitter;
+    bool submit(const QImage &img, const QByteArray &, const LfNetParams &p, bool reset, QSize outSize, QPointF j) override {
+        jitter = j;
+        if (inFlight) return false;
+        inFlight = true; resets << reset; last = img; params = p; out = outSize; return true;
+    }
+    void stop() override { stopped = true; }
+    void respond() { inFlight = false; emit result(last, 2.0f); }
+};
+struct FakeOverlay : IOverlay {
+    int presents = 0, hides = 0;
+    void presentImage(const QImage &) override { presents++; }
+    void hideOverlay() override { hides++; }
+    void setTarget(QRect) override {}
+};
+} // namespace
+
+class TestLiveFlow : public QObject {
+    Q_OBJECT
+private slots:
+    void toNet() {
+        LookParams l = looks()[3].second; l.intensity = 1.8f;
+        const LfNetParams n = toNetParams(l);
+        QCOMPARE(n.intensity, 1.0f);
+        QCOMPARE(n.style, 2u);
+        QCOMPARE(n.local_tone, 1.5f);
+        QCOMPARE(n.skin_structure, 1.5f);
+        QCOMPARE(n.auto_mask, 1u);
+    }
+    void netInput() {
+        QCOMPARE(netInputSize({1600, 860}, 100, {2560, 1440}), QSize(1600, 860)); // DLAA
+        QCOMPARE(netInputSize({1600, 860}, 50, {2560, 1440}), QSize(800, 430));   // Performance
+        QCOMPARE(netInputSize({1920, 1080}, 67, {2560, 1440}), QSize(1286, 724)); // Qualidade, rounded to even
+        QCOMPARE(netInputSize({3840, 2160}, 100, {2560, 1440}), QSize(2560, 1440)); // still capped
+    }
+    void scalesBeforeNet() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.setResScale(58);
+        lf.run(&src, &w, &ov);
+        src.push({1000, 500}); QCoreApplication::processEvents();
+        QCOMPARE(w.last.size(), QSize(580, 290));
+    }
+    void upscalerAsksFullSize() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.setResScale(50); lf.setUpscaler(true);
+        lf.run(&src, &w, &ov);
+        src.push({1000, 500}); QCoreApplication::processEvents();
+        QCOMPARE(w.last.size(), QSize(500, 250));
+        QCOMPARE(w.out, QSize(1000, 500)); // DLSS SR takes it back to the capture's size
+        w.respond(); lf.setResScale(100);
+        src.push({1000, 500}); QCoreApplication::processEvents();
+        QCOMPARE(w.out, QSize(1000, 500)); // DLAA: DLSS SR at 1:1, as anti-aliasing
+    }
+    void jitterWithUpscaler() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.setResScale(50); lf.setUpscaler(true);
+        lf.run(&src, &w, &ov);
+        QSet<QPair<int, int>> seen;
+        for (int i = 0; i < 8; i++) {
+            src.push({1000, 500}); QCoreApplication::processEvents();
+            QVERIFY(qAbs(w.jitter.x()) < 0.5 && qAbs(w.jitter.y()) < 0.5);
+            seen.insert({qRound(w.jitter.x() * 1000), qRound(w.jitter.y() * 1000)});
+            w.respond();
+        }
+        QCOMPARE(seen.size(), 8); // a new sub-pixel offset every frame
+        QCOMPARE(jitterPhases(50), 32); QCOMPARE(jitterPhases(33), 72); // DLSS guide: 8 x (out/in)^2
+        lf.setUpscaler(false);
+        src.push({1000, 500}); QCoreApplication::processEvents();
+        QCOMPARE(w.jitter, QPointF()); // only DLSS SR knows how to use it
+    }
+    void jitteredSampling() {
+        QImage full(4, 2, QImage::Format_RGBA8888);
+        for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) full.setPixel(x, y, qRgba(x * 80, 0, 0, 255));
+        QCOMPARE(qRed(jitteredDownscale(full, {2, 1}, {0, 0}).pixel(0, 0)), 40);  // centre of pixels 0-1
+        QCOMPARE(qRed(jitteredDownscale(full, {2, 1}, {-0.25, 0}).pixel(0, 0)), 0); // moved to pixel 0's centre
+        QCOMPARE(qRed(jitteredDownscale(full, {2, 1}, {0.25, 0}).pixel(0, 0)), 80); // and to pixel 1's
+    }
+    void presentsResult() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        src.push({100, 100}); QCoreApplication::processEvents();
+        w.respond(); QCoreApplication::processEvents();
+        QCOMPARE(ov.presents, 1);
+        QCOMPARE(lf.state(), LiveFlow::State::Running);
+    }
+    void hidesOnTimeout() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        src.push({100, 100});
+        QTest::qWait(600);
+        QVERIFY(ov.hides >= 1);
+    }
+    void idleSourceKeepsOverlay() {
+        // KDE only sends frames on damage: a still window must keep its last processed frame on screen.
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        src.push({100, 100}); QCoreApplication::processEvents();
+        w.respond(); QCoreApplication::processEvents();
+        QTest::qWait(700);
+        QCOMPARE(ov.hides, 0);
+    }
+    void workerFailureStops() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        QSignalSpy st(&lf, &LiveFlow::stateChanged);
+        lf.run(&src, &w, &ov);
+        emit w.failed("A rede falhou.");
+        QCOMPARE(lf.state(), LiveFlow::State::Error);
+        QVERIFY(ov.hides >= 1);
+        QVERIFY(src.closed);
+        QCOMPARE(st.last()[1].toString(), QString("A rede falhou."));
+    }
+    void screenStreamEndMessage() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        QSignalSpy st(&lf, &LiveFlow::stateChanged);
+        lf.run(&src, &w, &ov, Settings::Mode::Screen);
+        emit src.ended();
+        QCOMPARE(st.last()[1].toString(), QString("O compartilhamento da tela foi interrompido."));
+    }
+    void streamEndStops() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        QSignalSpy st(&lf, &LiveFlow::stateChanged);
+        lf.run(&src, &w, &ov);
+        emit src.ended();
+        QCOMPARE(lf.state(), LiveFlow::State::Off);
+        QCOMPARE(st.last()[1].toString(), QString("A janela capturada foi fechada."));
+        QVERIFY(w.stopped);
+    }
+    void resetOnResize() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        for (QSize s : {QSize(100, 100), QSize(100, 100), QSize(200, 100)}) {
+            src.push(s); QCoreApplication::processEvents();
+            w.respond(); QCoreApplication::processEvents();
+        }
+        QCOMPARE(w.resets, (QList<bool>{true, false, true}));
+    }
+    void hungWorkerFails() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        QSignalSpy spy(&lf, &LiveFlow::stateChanged);
+        lf.run(&src, &w, &ov);
+        src.push({64, 64}); QCoreApplication::processEvents(); // in flight, never answered
+        QTRY_COMPARE_WITH_TIMEOUT(lf.state(), LiveFlow::State::Error, 7000);
+        QCOMPARE(spy.last().at(1).toString(), QString("A rede parou de responder."));
+        QVERIFY(w.stopped);
+    }
+    void passesReachWorker() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        src.push({64, 64}); QCoreApplication::processEvents();
+        QCOMPARE(w.params.passes, 1u); // default: one run of the network
+        w.respond(); QCoreApplication::processEvents();
+        lf.setPasses(3);
+        src.push({64, 64}); QCoreApplication::processEvents();
+        QCOMPARE(w.params.passes, 3u); // live, no restart
+        w.respond(); QCoreApplication::processEvents();
+        lf.setPasses(7);
+        src.push({64, 64}); QCoreApplication::processEvents();
+        QCOMPARE(w.params.passes, 3u); // at most 3
+    }
+    void resetOnSceneCut() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        for (QColor c : {QColor(Qt::black), QColor(Qt::black), QColor(Qt::white), QColor(Qt::white)}) {
+            src.push({160, 90}, c); QCoreApplication::processEvents();
+            w.respond(); QCoreApplication::processEvents();
+        }
+        QCOMPARE(w.resets, (QList<bool>{true, false, true, false}));
+    }
+    void newestFrameAfterBusy() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        src.push({100, 100}); src.push({100, 100}); src.push({120, 100}); QCoreApplication::processEvents();
+        QCOMPARE(w.resets.size(), 1);
+        w.respond(); QCoreApplication::processEvents();
+        QCOMPARE(w.resets.size(), 2);          // the pending newest frame goes next
+        QCOMPARE(w.last.size(), QSize(120, 100));
+    }
+};
+QTEST_MAIN(TestLiveFlow)
+#include "test_liveflow.moc"

@@ -1,0 +1,85 @@
+#include <QtTest>
+#include <QDir>
+#include "NgxDll.h"
+
+class TestNgxDll : public QObject {
+    Q_OBJECT
+    static void touch(const QString &p, const QByteArray &data = "x") {
+        QDir().mkpath(QFileInfo(p).absolutePath());
+        QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly)); f.write(data);
+    }
+private slots:
+    void missingFile() {
+        const NgxDllInfo i = validateNgxDll("/nonexistent/nvngx_dlssnr.dll");
+        QVERIFY(!i.ok); QVERIFY(i.error.contains("não existe"));
+    }
+    void notPe() {
+        QTemporaryDir d; touch(d.filePath("a.dll"), "hello, not a dll");
+        const NgxDllInfo i = validateNgxDll(d.filePath("a.dll"));
+        QVERIFY(!i.ok); QVERIFY(i.error.contains("não é uma DLL"));
+    }
+    void wrongExports() {
+        const QString exe = QStringLiteral(LF_BUILD_DIR) + "/worker/nvngx.dll.exe";
+        if (!QFile::exists(exe)) QSKIP("worker not built");
+        const NgxDllInfo i = validateNgxDll(exe);
+        QVERIFY(!i.ok); QVERIFY(i.error.contains("NVSDK_NGX_VULKAN_Init_Ext"));
+    }
+    void realDll() {
+        const QString p = QDir::homePath() + "/Downloads/nvngx_dlssnr.dll";
+        if (!QFile::exists(p)) QSKIP("no real DLL");
+        const NgxDllInfo i = validateNgxDll(p);
+        QVERIFY2(i.ok, qPrintable(i.error)); QCOMPARE(i.version, QString("310.9.16.0"));
+    }
+    void installKeepsOldOnBadFile() {
+        QTemporaryDir dir; const QString ngx = dir.filePath("ngx");
+        QDir().mkpath(ngx); touch(ngx + "/nvngx_dlssnr.dll", "previous");
+        touch(dir.filePath("nvngx_dlssnr.dll"), "not a dll");
+        const NgxInstall r = installNgxDll(dir.filePath("nvngx_dlssnr.dll"), ngx);
+        QVERIFY(!r.ok); QVERIFY(!r.message.isEmpty());
+        QFile f(ngx + "/nvngx_dlssnr.dll"); QVERIFY(f.open(QIODevice::ReadOnly)); QCOMPARE(f.readAll(), QByteArray("previous"));
+    }
+    void installRealDll() {
+        const QString real = QDir::homePath() + "/Downloads/nvngx_dlssnr.dll";
+        if (!QFile::exists(real)) QSKIP("no real DLL");
+        QTemporaryDir dir; const QString ngx = dir.filePath("ngx");
+        const NgxInstall r = installNgxDll(real, ngx);
+        QVERIFY2(r.ok, qPrintable(r.message));
+        QCOMPARE(r.path, ngx + "/nvngx_dlssnr.dll");
+        QVERIFY(r.message.contains("310.9.16.0"));
+        QCOMPARE(QFileInfo(r.path).size(), QFileInfo(real).size());
+    }
+    void srDllCheck() {
+        QTemporaryDir dir;
+        QVERIFY(!isSrDll(dir.filePath("none.dll")));
+        touch(dir.filePath("x.dll"), "MZ not dlss");
+        QVERIFY(!isSrDll(dir.filePath("x.dll")));
+        touch(dir.filePath("y.dll"), "MZ....NVSDK_NGX_VULKAN_CreateFeature....");
+        QVERIFY(isSrDll(dir.filePath("y.dll")));
+    }
+    void noArchPattern() {
+        // the real DLL with its architecture check altered: a newer build the worker could not patch
+        const QString real = QDir::homePath() + "/Downloads/nvngx_dlssnr.dll";
+        if (!QFile::exists(real)) QSKIP("no real DLL");
+        QFile f(real); QVERIFY(f.open(QIODevice::ReadOnly));
+        QByteArray bytes = f.readAll();
+        const QByteArray pattern = QByteArray::fromHex("8D88C0FEFFFF83F970");
+        const qsizetype at = bytes.indexOf(pattern);
+        QVERIFY(at > 0);
+        bytes[at + 2] = char(0xC1); // lea ecx,[rax-0x13F]: no longer the known switch
+        QTemporaryDir dir; const QString p = dir.filePath("nvngx_dlssnr.dll");
+        touch(p, bytes);
+        const NgxDllInfo info = validateNgxDll(p);
+        QVERIFY(!info.ok);
+        QVERIFY2(info.error.contains("não é suportada"), qPrintable(info.error));
+    }
+    void findInModFiles() {
+        QTemporaryDir d;
+        touch(d.filePath("mod files/dlss 5/new/nvngx_dlssnr.dll"));
+        touch(d.filePath("mod files/dlss 5/old/nvngx_dlssnr.dll"));
+        QCOMPARE(findNgxDllIn(d.filePath("mod files")), d.filePath("mod files/dlss 5/new/nvngx_dlssnr.dll"));
+        QCOMPARE(findNgxDllIn(d.filePath("mod files/dlss 5/old/nvngx_dlssnr.dll")), d.filePath("mod files/dlss 5/old/nvngx_dlssnr.dll"));
+        QCOMPARE(findNgxDllIn(d.filePath("nowhere")), QString());
+    }
+};
+QTEST_APPLESS_MAIN(TestNgxDll)
+#include "test_ngxdll.moc"

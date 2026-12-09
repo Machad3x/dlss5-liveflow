@@ -1,0 +1,71 @@
+#pragma once
+#include "Interfaces.h"
+#include "VkCompute.h"
+#include <QRect>
+#include <QWindow>
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#include <thread>
+
+// Click-through wlr-layer-shell surface on the overlay layer, drawn with Vulkan.
+// Full screen when the target is empty; otherwise sized and placed over `logicalRect` with margins.
+// Frames are presented on a dedicated thread: on Wayland vkQueuePresentKHR can block until the
+// compositor gets our configure ack, which is dispatched on the GUI thread (deadlock otherwise).
+class Overlay : public QWindow, public IOverlay {
+    Q_OBJECT
+public:
+    explicit Overlay(VkCompute *vk);
+    ~Overlay() override;
+    void setTarget(QRect logicalRect) override;
+    void presentImage(const QImage &rgba) override; // newest image wins; returns immediately
+    void presentFrames(const QList<QImage> &frames, const QList<qint64> &atNs) override;
+    void hideOverlay() override;
+    // Window mode: draw nothing until setTarget() gets a window rect (also after it is minimized).
+    void waitForTarget() { m_waiting = true; hideOverlay(); }
+protected:
+    bool event(QEvent *e) override;
+    void resizeEvent(QResizeEvent *) override;
+private:
+    // --- GUI thread
+    void ensureShown();
+    bool releaseSurface(); // false: the present thread did not let go in time // stops presenting and drops the swapchain; blocks until done
+    VkCompute *m_vk;
+    bool m_waiting = false;
+    // --- shared with the present thread (guarded by m_mx)
+    std::mutex m_mx;
+    std::condition_variable m_cv, m_doneCv;
+    struct Timed { QImage img; qint64 at; };
+    std::deque<Timed> m_queue; // guarded by m_mx
+    bool m_hideWhenReleased = false; // guarded by m_mx
+    quint64 m_batch = 0;       // guarded by m_mx: bumped by every presentFrames()
+    quint64 m_presentId = 0;   // present thread only
+    bool m_hasImage = false, m_represent = false, m_release = false, m_released = false, m_quit = false;
+    VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+    QSize m_pixelSize;
+    // --- present thread only
+    void threadMain();
+    bool ensureSwapchain(QSize px);
+    void destroySwapchain();
+    void idle();
+    bool draw(const QImage *img);
+    std::thread m_thread;
+    PFN_vkCreateSwapchainKHR m_createSwapchain = nullptr;
+    PFN_vkDestroySwapchainKHR m_destroySwapchain = nullptr;
+    PFN_vkGetSwapchainImagesKHR m_getImages = nullptr;
+    PFN_vkAcquireNextImageKHR m_acquire = nullptr;
+    PFN_vkQueuePresentKHR m_present = nullptr;
+    VkSurfaceKHR m_tSurface = VK_NULL_HANDLE; // surface the swapchain belongs to
+    VkSwapchainKHR m_swapchain = VK_NULL_HANDLE;
+    QList<VkImage> m_images;
+    QList<VkSemaphore> m_rendered; // one per swapchain image
+    VkExtent2D m_extent{};
+    VkCommandPool m_pool = VK_NULL_HANDLE;
+    static constexpr int kFrames = 2;
+    VkCommandBuffer m_cb[kFrames]{};
+    VkFence m_fence[kFrames]{};
+    VkSemaphore m_acquired[kFrames]{};
+    int m_frame = 0;
+    VkTexture m_tex;       // last uploaded frame (re-presented on moves/resizes)
+    VkHostBuffer m_staging;
+};

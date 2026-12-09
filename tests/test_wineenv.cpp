@@ -1,0 +1,63 @@
+#include <QtTest>
+#include "WineEnv.h"
+#include "LiveFlow.h"
+
+class TestWineEnv : public QObject {
+    Q_OBJECT
+    static void exe(const QString &p) {
+        QDir().mkpath(QFileInfo(p).absolutePath());
+        QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly)); f.close();
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+    }
+private slots:
+    void crashDialogSetting() {
+        QTemporaryDir d;
+        QVERIFY(!crashDialogOff(d.path()));
+        QFile f(d.filePath("user.reg")); QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("[Software\\\\Wine\\\\WineDbg] 1796832629\n#time=1dd87f7cf3b4416\n\"ShowCrashDialog\"=dword:00000000\n"); f.close();
+        QVERIFY(crashDialogOff(d.path()));
+    }
+    void workerInBuildTree() {
+        QCOMPARE(workerExePath(), QFileInfo(QCoreApplication::applicationDirPath() + "/worker/nvngx.dll.exe").canonicalFilePath());
+        QVERIFY(!workerExePath().isEmpty());
+    }
+    void srRuntimeFromProton() {
+        QTemporaryDir d;
+        const QString files = d.filePath("Proton/files");
+        exe(files + "/bin/wine");
+        for (const char *f : {"nvapi/x86_64-windows/nvapi64.dll", "dxvk/x86_64-windows/d3d11.dll", "dxvk/x86_64-windows/dxgi.dll",
+                              "vkd3d-proton/x86_64-windows/d3d12.dll", "vkd3d-proton/x86_64-windows/d3d12core.dll"})
+            exe(files + "/lib/wine/" + f);
+        const QString prefix = d.filePath("prefix"); QDir().mkpath(prefix + "/drive_c/windows/system32");
+        QString err;
+        QVERIFY2(prepareSrRuntime({files + "/bin/wine", "Proton"}, prefix, &err), qPrintable(err));
+        for (const char *f : {"nvapi64", "d3d11", "dxgi", "d3d12", "d3d12core"})
+            QVERIFY(QFile::exists(prefix + "/drive_c/windows/system32/" + f + ".dll"));
+        QVERIFY(!prepareSrRuntime({"/usr/bin/wine", "wine"}, prefix, &err)); // the system wine has no DXVK-NVAPI
+        QVERIFY(!err.isEmpty());
+    }
+    void orderWines() {
+        QTemporaryDir d;
+        exe(d.filePath("compat/GE-Proton10/files/bin/wine"));
+        exe(d.filePath("compat/Proton-CachyOS Latest/files/bin/wine"));
+        const QList<WineInfo> w = findWines({d.filePath("compat")});
+        QVERIFY(w.size() >= 2);
+        QVERIFY(w[0].wineBin.contains("Proton-CachyOS"));
+        QVERIFY(w[1].wineBin.contains("GE-Proton10"));
+    }
+    void archMap() {
+        QCOMPARE(archFromComputeCap("8.6"), 0x170u);
+        QCOMPARE(archFromComputeCap("8.9"), 0x190u);
+        QCOMPARE(archFromComputeCap("12.0"), 0x1B0u);
+        QCOMPARE(archFromComputeCap("7.5"), 0x160u);
+        QCOMPARE(archFromComputeCap("6.1"), 0u);
+    }
+    void environment() {
+        const QProcessEnvironment e = workerEnvironment("/p", 0x170);
+        QCOMPARE(e.value("WINEPREFIX"), QString("/p"));
+        QCOMPARE(e.value("LF_GPU_ARCH"), QString("0x170"));
+        QCOMPARE(e.value("WINEDEBUG"), QString("-all"));
+    }
+};
+QTEST_GUILESS_MAIN(TestWineEnv)
+#include "test_wineenv.moc"

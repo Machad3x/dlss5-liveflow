@@ -1,0 +1,28 @@
+#version 450
+// The network's input from the capture. uSteady: area average (motion is measured on it);
+// uJit, when p.jittered: bilinear at each pixel centre moved by p.jitter (DLSS SR's sub-pixel samples).
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0, rgba8) uniform readonly image2D uIn;
+layout(binding = 1, rgba8) uniform writeonly image2D uSteady;
+layout(binding = 2, rgba8) uniform writeonly image2D uJit;
+layout(push_constant) uniform P { vec2 jitter; int jittered; } p;
+vec4 texel(ivec2 q, ivec2 s) { return imageLoad(uIn, clamp(q, ivec2(0), s - 1)); }
+void main() {
+    ivec2 o = ivec2(gl_GlobalInvocationID.xy), os = imageSize(uSteady), is = imageSize(uIn);
+    if (any(greaterThanEqual(o, os))) return;
+    vec2 sc = vec2(is) / vec2(os), a = vec2(o) * sc, b = a + sc;
+    vec4 sum = vec4(0.0); float wsum = 0.0; // every source texel weighted by how much of it this pixel covers
+    for (int y = int(a.y); y < min(int(ceil(b.y)), is.y); y++) {
+        float wy = min(b.y, y + 1.0) - max(a.y, float(y));
+        for (int x = int(a.x); x < min(int(ceil(b.x)), is.x); x++) {
+            float w = wy * (min(b.x, x + 1.0) - max(a.x, float(x)));
+            sum += w * imageLoad(uIn, ivec2(x, y)); wsum += w;
+        }
+    }
+    imageStore(uSteady, o, sum / wsum);
+    if (p.jittered == 0) return;
+    vec2 f = clamp((vec2(o) + 0.5 + p.jitter) * sc - 0.5, vec2(0.0), vec2(is - 1));
+    ivec2 i = ivec2(f); vec2 t = f - vec2(i);
+    vec4 top = mix(texel(i, is), texel(i + ivec2(1, 0), is), t.x), bot = mix(texel(i + ivec2(0, 1), is), texel(i + ivec2(1, 1), is), t.x);
+    imageStore(uJit, o, mix(top, bot, t.y));
+}
