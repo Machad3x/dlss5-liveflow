@@ -10,13 +10,13 @@
 
 WorkerClient::WorkerClient(QObject *parent) : INetWorker(parent) {
     m_helloTimeout.setSingleShot(true);
-    connect(&m_helloTimeout, &QTimer::timeout, this, [this] { fail("O processo da rede não iniciou a tempo."); });
+    connect(&m_helloTimeout, &QTimer::timeout, this, [this] { fail(QCoreApplication::translate("WorkerClient", "The network process did not start in time.")); });
     connect(&m_proc, &QProcess::readyReadStandardOutput, this, &WorkerClient::onOutput);
     connect(&m_proc, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
-        if (!m_stopping) fail(QString("O processo da rede terminou inesperadamente (código %1).").arg(code));
+        if (!m_stopping) fail(QString(QCoreApplication::translate("WorkerClient", "The network process ended unexpectedly (code %1).")).arg(code));
     });
     connect(&m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
-        if (e == QProcess::FailedToStart) fail("Não foi possível iniciar o Wine.");
+        if (e == QProcess::FailedToStart) fail(QCoreApplication::translate("WorkerClient", "Could not start Wine."));
     });
 }
 
@@ -99,21 +99,21 @@ void WorkerClient::onOutput() {
 
 QString WorkerClient::describeError(const QString &code) {
     static const QHash<QString, QString> msg = {
-        {"sr-load-dll", "O runtime NGX do driver (_nvngx.dll) não está no prefixo do Wine."},
-        {"sr-exports", "O runtime NGX do driver é incompatível com o DLSS Super Resolution."},
-        {"sr-init", "O DLSS Super Resolution não iniciou (o prefixo precisa do DXVK-NVAPI de um Proton)."},
-        {"sr-create", "O DLSS Super Resolution não conseguiu criar o upscaler. Desligue-o em Rede do DLSS 5."},
-        {"no-vulkan", "O Vulkan não está disponível no Wine."},
-        {"load-dll", "Não foi possível carregar a DLL do DLSS 5."},
-        {"exports", "A DLL escolhida não é a rede do DLSS 5."},
-        {"arch-pattern", "Esta versão da DLL do DLSS 5 não é suportada (o ajuste de arquitetura não foi encontrado)."},
-        {"init", "A NVIDIA recusou iniciar a rede (NGX). Verifique o driver."},
-        {"create", "A rede do DLSS 5 recusou este tamanho de imagem."},
-        {"evaluate", "A rede do DLSS 5 falhou ao processar um quadro."},
-        {"shm", "O processo da rede não conseguiu abrir a memória compartilhada."},
-        {"proto", "Erro de comunicação com o processo da rede."},
+        {"sr-load-dll", QCoreApplication::translate("WorkerClient", "The driver's NGX runtime (_nvngx.dll) is not in the Wine prefix.")},
+        {"sr-exports", QCoreApplication::translate("WorkerClient", "The driver's NGX runtime is incompatible with DLSS Super Resolution.")},
+        {"sr-init", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).")},
+        {"sr-create", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution could not create the upscaler. Turn it off under DLSS 5 network.")},
+        {"no-vulkan", QCoreApplication::translate("WorkerClient", "Vulkan is not available in Wine.")},
+        {"load-dll", QCoreApplication::translate("WorkerClient", "Could not load the DLSS 5 DLL.")},
+        {"exports", QCoreApplication::translate("WorkerClient", "The chosen DLL is not the DLSS 5 network.")},
+        {"arch-pattern", QCoreApplication::translate("WorkerClient", "This DLSS 5 DLL version is not supported (the architecture patch was not found).")},
+        {"init", QCoreApplication::translate("WorkerClient", "NVIDIA refused to start the network (NGX). Check the driver.")},
+        {"create", QCoreApplication::translate("WorkerClient", "The DLSS 5 network refused this image size.")},
+        {"evaluate", QCoreApplication::translate("WorkerClient", "The DLSS 5 network failed on a frame.")},
+        {"shm", QCoreApplication::translate("WorkerClient", "The network process could not open the shared memory.")},
+        {"proto", QCoreApplication::translate("WorkerClient", "Error talking to the network process.")},
     };
-    return msg.value(code, "Erro no processo da rede: " + code);
+    return msg.value(code, QCoreApplication::translate("WorkerClient", "Network process error: ") + code);
 }
 
 void WorkerClient::fail(const QString &reason) {

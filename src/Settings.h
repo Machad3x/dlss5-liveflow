@@ -20,6 +20,7 @@ public:
     int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)
     int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
     QString dllPath, winePath;
+    QString language = "en"; // a code from languages(): "en" or "pt_BR"
     QByteArray restoreToken;
 
     static Settings load(const QString &path); // missing or corrupt file -> defaults

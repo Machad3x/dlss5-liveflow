@@ -1,4 +1,5 @@
 #include "ScreenCast.h"
+#include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusInterface>
@@ -60,7 +61,7 @@ bool ScreenCast::call(const QString &method, const QVariantList &args, const QSt
     const QDBusMessage reply = QDBusConnection::sessionBus().call(msg);
     if (reply.type() == QDBusMessage::ErrorMessage) {
         m_step = Step::Idle;
-        emit failed(CaptureError::PortalMissing, "O portal de captura do KDE não respondeu: " + reply.errorMessage());
+        emit failed(CaptureError::PortalMissing, QCoreApplication::translate("ScreenCast", "KDE's capture portal did not answer: ") + reply.errorMessage());
         return false;
     }
     return true;
@@ -77,7 +78,7 @@ void ScreenCast::onResponse(uint code, const QVariantMap &raw) {
     const QString t = QString("dlss5lf%1").arg(++m_counter);
     switch (m_step) {
     case Step::Create:
-        if (code != 0) { m_step = Step::Idle; emit failed(CaptureError::Denied, "A captura foi cancelada."); return; }
+        if (code != 0) { m_step = Step::Idle; emit failed(CaptureError::Denied, QCoreApplication::translate("ScreenCast", "The capture was cancelled.")); return; }
         m_session = raw.value("session_handle").toString();
         m_step = Step::Select;
         {
@@ -88,19 +89,19 @@ void ScreenCast::onResponse(uint code, const QVariantMap &raw) {
         }
         return;
     case Step::Select:
-        if (code != 0) { m_step = Step::Idle; emit failed(CaptureError::Denied, "A captura foi cancelada."); return; }
+        if (code != 0) { m_step = Step::Idle; emit failed(CaptureError::Denied, QCoreApplication::translate("ScreenCast", "The capture was cancelled.")); return; }
         m_step = Step::Start;
         call("Start", {QVariant::fromValue(QDBusObjectPath(m_session)), QString(), QVariantMap{{"handle_token", t}}}, t);
         return;
     case Step::Start: {
         m_step = Step::Idle;
         const ScreenCastReply r = parseStartResponse(code, normalize(raw));
-        if (r.error == CaptureError::Denied) { emit failed(r.error, "Você não permitiu a captura."); return; }
-        if (r.error != CaptureError::None) { emit failed(r.error, "O portal não entregou nenhuma imagem."); return; }
+        if (r.error == CaptureError::Denied) { emit failed(r.error, QCoreApplication::translate("ScreenCast", "You did not allow the capture.")); return; }
+        if (r.error != CaptureError::None) { emit failed(r.error, QCoreApplication::translate("ScreenCast", "The portal delivered no image.")); return; }
         QDBusMessage msg = QDBusMessage::createMethodCall(kService, kPath, kIface, "OpenPipeWireRemote");
         msg.setArguments({QVariant::fromValue(QDBusObjectPath(m_session)), QVariantMap{}});
         const QDBusReply<QDBusUnixFileDescriptor> fd = QDBusConnection::sessionBus().call(msg);
-        if (!fd.isValid() || !fd.value().isValid()) { emit failed(CaptureError::PipeWire, "Não foi possível abrir o PipeWire."); return; }
+        if (!fd.isValid() || !fd.value().isValid()) { emit failed(CaptureError::PipeWire, QCoreApplication::translate("ScreenCast", "Could not open PipeWire.")); return; }
         emit ready(::dup(fd.value().fileDescriptor()), r.node, r.size, r.restoreToken.isEmpty() ? m_restore : r.restoreToken);
         return;
     }

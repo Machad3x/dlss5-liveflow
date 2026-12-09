@@ -11,12 +11,12 @@ class TestNgxDll : public QObject {
 private slots:
     void missingFile() {
         const NgxDllInfo i = validateNgxDll("/nonexistent/nvngx_dlssnr.dll");
-        QVERIFY(!i.ok); QVERIFY(i.error.contains("não existe"));
+        QVERIFY(!i.ok); QVERIFY(i.error.contains("does not exist"));
     }
     void notPe() {
         QTemporaryDir d; touch(d.filePath("a.dll"), "hello, not a dll");
         const NgxDllInfo i = validateNgxDll(d.filePath("a.dll"));
-        QVERIFY(!i.ok); QVERIFY(i.error.contains("não é uma DLL"));
+        QVERIFY(!i.ok); QVERIFY(i.error.contains("not a valid Windows DLL"));
     }
     void wrongExports() {
         const QString exe = QStringLiteral(LF_BUILD_DIR) + "/worker/nvngx.dll.exe";
@@ -70,7 +70,7 @@ private slots:
         touch(p, bytes);
         const NgxDllInfo info = validateNgxDll(p);
         QVERIFY(!info.ok);
-        QVERIFY2(info.error.contains("não é suportada"), qPrintable(info.error));
+        QVERIFY2(info.error.contains("not supported"), qPrintable(info.error));
     }
     void findInModFiles() {
         QTemporaryDir d;

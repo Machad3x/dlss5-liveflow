@@ -90,7 +90,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     // a worker that never answers (hung, or Wine stuck on a crash) is a failure, not a pause
     m_stallTimer.setSingleShot(true);
     m_stallTimer.setInterval(5000);
-    connect(&m_stallTimer, &QTimer::timeout, this, [this] { finish(State::Error, "A rede parou de responder."); });
+    connect(&m_stallTimer, &QTimer::timeout, this, [this] { finish(State::Error, QCoreApplication::translate("LiveFlow", "The network stopped responding.")); });
     m_statsTimer.setInterval(1000);
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
         emit stats(m_frames, m_netMs, m_size);
@@ -122,7 +122,7 @@ void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, 
     m_source = source; m_worker = worker; m_overlay = overlay;
     m_pending.reset(); m_lastSize = {}; m_sceneCut.reset();
     connect(source, &IFrameSource::frame, this, &LiveFlow::onFrame);
-    const QString endMsg = mode == Settings::Mode::Screen ? "O compartilhamento da tela foi interrompido." : "A janela capturada foi fechada.";
+    const QString endMsg = mode == Settings::Mode::Screen ? QCoreApplication::translate("LiveFlow", "Screen sharing was interrupted.") : QCoreApplication::translate("LiveFlow", "The captured window was closed.");
     connect(source, &IFrameSource::ended, this, [this, endMsg] { finish(State::Off, endMsg); });
     connect(worker, &INetWorker::result, this, &LiveFlow::onResult);
     connect(worker, &INetWorker::failed, this, [this](const QString &why) { finish(State::Error, why); });
@@ -231,13 +231,13 @@ void LiveFlow::start(const Settings &s) {
     setUpscaler(s.upscaler);
 
     const NgxDllInfo dll = validateNgxDll(s.dllPath);
-    if (!dll.ok) return fail("DLL do DLSS 5: " + dll.error);
+    if (!dll.ok) return fail(QCoreApplication::translate("LiveFlow", "DLSS 5 DLL: ") + dll.error);
     const QList<WineInfo> wines = findWines();
     WineInfo wine = wines.value(0);
     for (const WineInfo &w : wines) if (w.wineBin == s.winePath) wine = w;
-    if (wine.wineBin.isEmpty()) return fail("Nenhum Wine/Proton encontrado.");
+    if (wine.wineBin.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "No Wine/Proton found."));
     const QString exe = workerExePath();
-    if (exe.isEmpty()) return fail("O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.");
+    if (exe.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "The network process (nvngx.dll.exe) was not found next to the app."));
     const QString prefix = defaultPrefixPath();
     // Prefix creation (about a minute the first time) and nvidia-smi run off the GUI thread; the rest
     // goes on here only if this start is still the current one (stop() bumps m_startGen).
@@ -294,7 +294,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         if (m_state != State::Starting) { ::close(fd); return; }
         emit restoreTokenChanged(token);
         log(QString("capture node=%1 size=%2x%3").arg(node).arg(size.width()).arg(size.height()));
-        if (!m_realSource->open(fd, node)) return finish(State::Error, "Não foi possível abrir o PipeWire.");
+        if (!m_realSource->open(fd, node)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
         if (mode == Settings::Mode::Screen) {
             m_realOverlay->setTarget({});
             m_kwin->loadExclude(); // full screen: the overlay must not feed back into the capture
@@ -316,17 +316,17 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     if (s.upscaler) {
         // The driver's NGX core loads nvngx_dlss.dll from the worker's own folder: run a copy that sits beside it.
         const QString dir = srDllDir();
-        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail("A nvngx_dlss.dll do DLSS Super Resolution não foi baixada. Ligue-o de novo em Rede do DLSS 5.");
+        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution's nvngx_dlss.dll was not downloaded. Turn it on again under DLSS 5 network."));
         if (!prepareSrRuntime(wine, prefix, &err)) return fail(err);
         workerExe = dir + "/nvngx.dll.exe";
         if (QFileInfo(workerExe).size() != QFileInfo(exe).size() || QFileInfo(workerExe).lastModified() < QFileInfo(exe).lastModified()) {
             QFile::remove(workerExe);
-            if (!QFile::copy(exe, workerExe)) return fail("Não foi possível preparar o processo da rede para o DLSS Super Resolution.");
+            if (!QFile::copy(exe, workerExe)) return fail(QCoreApplication::translate("LiveFlow", "Could not prepare the network process for DLSS Super Resolution."));
         }
         addSrEnvironment(env);
     }
     if (!m_realWorker->start(wine, env, workerExe, s.dllPath, m_maxNet = maxNetSize(), s.upscaler))
-        return fail("Não foi possível iniciar o processo da rede.");
+        return fail(QCoreApplication::translate("LiveFlow", "Could not start the network process."));
 }
 
 void LiveFlow::attachGpu(VkCompute &vk) {

@@ -1,4 +1,5 @@
 #include "WineEnv.h"
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
@@ -22,7 +23,7 @@ QList<WineInfo> findWines(const QStringList &roots) {
         return a.label.contains("CachyOS", Qt::CaseInsensitive) > b.label.contains("CachyOS", Qt::CaseInsensitive);
     });
     const QString sys = QStandardPaths::findExecutable("wine");
-    if (!sys.isEmpty()) found << WineInfo{sys, "Wine do sistema"};
+    if (!sys.isEmpty()) found << WineInfo{sys, QCoreApplication::translate("WineEnv", "System Wine")};
     return found;
 }
 
@@ -33,7 +34,7 @@ static bool runWine(const WineInfo &wine, const QString &prefix, const QStringLi
     p.setProcessEnvironment(e);
     p.start(wine.wineBin, args);
     if (!p.waitForFinished(180000) || p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
-        if (err) *err = QString("Falha ao executar o Wine (%1): %2").arg(args.join(' '), QString::fromLocal8Bit(p.readAllStandardError()).right(300));
+        if (err) *err = QString(QCoreApplication::translate("WineEnv", "Running Wine failed (%1): %2")).arg(args.join(' '), QString::fromLocal8Bit(p.readAllStandardError()).right(300));
         return false;
     }
     return true;
@@ -47,9 +48,9 @@ bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QSt
     const QString sys32 = prefixDir + "/drive_c/windows/system32";
     for (const char *name : {"_nvngx.dll", "nvngx.dll"}) {
         const QString src = nvidiaWineDir + "/" + name, dst = sys32 + "/" + name;
-        if (!QFileInfo::exists(src)) { if (err) *err = QString("Não encontrei %1 (instale o driver NVIDIA com suporte a Wine).").arg(src); return false; }
+        if (!QFileInfo::exists(src)) { if (err) *err = QString(QCoreApplication::translate("WineEnv", "%1 not found (install the NVIDIA driver with Wine support).")).arg(src); return false; }
         QFile::remove(dst);
-        if (!QFile::copy(src, dst)) { if (err) *err = "Não foi possível copiar o runtime NGX para o prefixo."; return false; }
+        if (!QFile::copy(src, dst)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy the NGX runtime into the prefix."); return false; }
     }
     return ensureCrashDialogOff(wine, prefixDir, err) &&
            runWine(wine, prefixDir, {"reg", "add", R"(HKLM\SOFTWARE\NVIDIA Corporation\Global\NGXCore)", "/v", "FullPath",
@@ -69,9 +70,9 @@ unsigned archFromComputeCap(const QString &cc) {
 unsigned detectGpuArch(QString *err) {
     QProcess p;
     p.start("nvidia-smi", {"--query-gpu=compute_cap", "--format=csv,noheader"});
-    if (!p.waitForFinished(10000) || p.exitCode() != 0) { if (err) *err = "Não foi possível consultar a GPU NVIDIA (nvidia-smi)."; return 0; }
+    if (!p.waitForFinished(10000) || p.exitCode() != 0) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not query the NVIDIA GPU (nvidia-smi)."); return 0; }
     const unsigned a = archFromComputeCap(QString::fromLatin1(p.readAllStandardOutput()).section('\n', 0, 0));
-    if (!a && err) *err = "Esta GPU não é suportada pela rede do DLSS 5 (precisa de uma RTX 20 ou mais nova).";
+    if (!a && err) *err = QCoreApplication::translate("WineEnv", "This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).");
     return a;
 }
 
@@ -106,12 +107,12 @@ bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *e
     for (const auto &d : kSrDlls) {
         const QString src = QString("%1/%2/x86_64-windows/%3.dll").arg(lib, d[0], d[1]), dst = sys + d[1] + ".dll";
         if (!QFileInfo::exists(src)) {
-            if (err) *err = "O DLSS Super Resolution precisa de um Proton (com DXVK-NVAPI); o Wine escolhido não tem.";
+            if (err) *err = QCoreApplication::translate("WineEnv", "DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.");
             return false;
         }
         if (QFileInfo::exists(dst) && QFileInfo(dst).size() == QFileInfo(src).size()) continue;
         QFile::remove(dst);
-        if (!QFile::copy(src, dst)) { if (err) *err = "Não foi possível copiar o DXVK-NVAPI para o prefixo."; return false; }
+        if (!QFile::copy(src, dst)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy DXVK-NVAPI into the prefix."); return false; }
     }
     return true;
 }

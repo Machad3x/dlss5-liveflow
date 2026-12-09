@@ -1,4 +1,5 @@
 #include "Shortcuts.h"
+#include <QCoreApplication>
 #include <QDBusArgument>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -41,7 +42,7 @@ void Shortcuts::onResponse(uint code, const QVariantMap &results) {
         m_session = results.value("session_handle").toString();
         QDBusConnection::sessionBus().connect(kService, kPath, kIface, "Activated", this,
                                               SLOT(onActivated(QDBusObjectPath, QString, qulonglong, QVariantMap)));
-        const QList<Shortcut> list{{"toggle", {{"description", "Ligar/desligar o Live Flow"}, {"preferred_trigger", "CTRL+ALT+l"}}}};
+        const QList<Shortcut> list{{"toggle", {{"description", QCoreApplication::translate("Shortcuts", "Turn Live Flow on/off")}, {"preferred_trigger", "CTRL+ALT+l"}}}};
         const QString t = QString("lfsc%1").arg(QRandomGenerator::global()->generate());
         call("BindShortcuts", {QVariant::fromValue(QDBusObjectPath(m_session)), QVariant::fromValue(list), QString(), QVariantMap{{"handle_token", t}}}, t);
     } else {

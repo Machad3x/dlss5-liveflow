@@ -155,6 +155,21 @@ QScrollArea, #scrollBody { background: transparent; border: none; }
 Card { background: rgba(26, 31, 38, 200); border: 1px solid rgba(255, 255, 255, 28); border-radius: 14px; }
 #cardTitle { color: rgba(255, 255, 255, 150); font-size: 8pt; letter-spacing: 2px; }
 #topBar { background: rgba(26, 31, 38, 215); border: 1px solid rgba(255, 255, 255, 28); border-radius: 20px; }
+QToolButton#appMenu { background: rgba(26, 31, 38, 215); border: 1px solid rgba(255, 255, 255, 28); border-radius: 20px; }
+QToolButton#appMenu:hover { background: rgba(48, 56, 66, 230); border-color: rgba(255, 255, 255, 60); }
+QToolButton#appMenu::menu-indicator { image: none; width: 0; }
+QMenu { background: rgba(26, 31, 38, 245); border: 1px solid rgba(255, 255, 255, 34); border-radius: 12px; padding: 6px; color: #e8ecf0; }
+QMenu::item { padding: 8px 28px 8px 30px; border-radius: 8px; }
+QMenu::item:selected { background: rgba(255, 255, 255, 30); }
+QMenu::indicator { width: 14px; height: 14px; left: 9px; }
+QMenu::indicator:checked { image: url(:/icons/check.svg); }
+QMenu::right-arrow { image: url(:/icons/chevron-right.svg); width: 10px; height: 10px; right: 10px; }
+QMenu#appMenuPopup::item { padding-left: 16px; }
+QMenu::separator { height: 1px; background: rgba(255, 255, 255, 30); margin: 4px 8px; }
+QLabel#aboutName { color: white; font-size: 20px; font-weight: bold; }
+QFrame#aboutCard { background: rgba(26, 31, 38, 225); border: 1px solid rgba(255, 255, 255, 28); border-radius: 16px; }
+QFrame#aboutCard QLabel { color: rgba(232, 236, 240, 220); background: transparent; }
+QFrame#aboutCard QLabel#aboutNote { color: rgba(255, 255, 255, 140); font-size: 9pt; }
 #topTitle { font-weight: bold; letter-spacing: 1px; }
 #segment { background: rgba(0, 0, 0, 130); border: 1px solid rgba(255, 255, 255, 40); border-radius: 14px; }
 Pill { font-size: 9pt; }

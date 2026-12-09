@@ -32,13 +32,13 @@ public:
 }
 
 SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(parent), m_ngxDir(ngxDir) {
-    setWindowTitle("Configurar o DLSS 5 Live Flow");
+    setWindowTitle(tr("Set up DLSS 5 Live Flow"));
 
-    auto *p1 = new Page; p1->setTitle("A rede do DLSS 5");
-    p1->setSubTitle("Escolha a nvngx_dlssnr.dll (ou a pasta que a contém, como \"mod files\" do pacote do DLSS 5).");
+    auto *p1 = new Page; p1->setTitle(tr("The DLSS 5 network"));
+    p1->setSubTitle(tr("Pick nvngx_dlssnr.dll (or the folder holding it)."));
     auto *l1 = new QVBoxLayout(p1);
     auto *row = new QHBoxLayout;
-    auto *file = new QPushButton("Escolher arquivo…"), *folder = new QPushButton("Escolher pasta…");
+    auto *file = new QPushButton(tr("Choose file…")), *folder = new QPushButton(tr("Choose folder…"));
     row->addWidget(file); row->addWidget(folder); row->addStretch();
     m_dllStatus = new QLabel; m_dllStatus->setObjectName("dllStatus"); m_dllStatus->setWordWrap(true);
     l1->addLayout(row); l1->addWidget(m_dllStatus); l1->addStretch();
@@ -48,18 +48,18 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
         if (!f.isEmpty()) { chooseDll(f); p1->changed(); }
     });
     connect(folder, &QPushButton::clicked, this, [this, p1] {
-        const QString d = QFileDialog::getExistingDirectory(this, "Pasta do DLSS 5", QDir::homePath());
+        const QString d = QFileDialog::getExistingDirectory(this, tr("DLSS 5 folder"), QDir::homePath());
         if (!d.isEmpty()) { chooseDll(d); p1->changed(); }
     });
     addPage(p1);
 
     auto *p2 = new Page; p2->setTitle("Wine / Proton");
-    p2->setSubTitle("A rede da NVIDIA roda dentro do Wine. Escolha qual usar; o app prepara um prefixo próprio.");
+    p2->setSubTitle(tr("NVIDIA's network runs inside Wine. Pick which one to use; the app prepares its own prefix."));
     auto *l2 = new QVBoxLayout(p2);
     m_wines = new QComboBox;
     m_wineList = findWines();
     for (const WineInfo &w : m_wineList) m_wines->addItem(w.label, w.wineBin);
-    m_wineStatus = new QLabel(m_wineList.isEmpty() ? "Nenhum Wine/Proton encontrado. Instale o Proton (Steam) ou o pacote wine." : "");
+    m_wineStatus = new QLabel(m_wineList.isEmpty() ? tr("No Wine/Proton found. Install Proton (Steam) or the wine package.") : "");
     m_wineStatus->setWordWrap(true);
     l2->addWidget(m_wines); l2->addWidget(m_wineStatus); l2->addStretch();
     p2->done = [this] { return !m_wineList.isEmpty(); };
@@ -67,10 +67,10 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     addPage(p2);
 
     auto *p3 = new Page; p3->setTitle("Teste");
-    p3->setSubTitle("Uma imagem passa pela rede para confirmar que tudo funciona.");
+    p3->setSubTitle(tr("An image goes through the network to confirm everything works."));
     auto *l3 = new QVBoxLayout(p3);
     m_testStatus = new QLabel; m_testStatus->setWordWrap(true);
-    auto *again = new QPushButton("Testar de novo");
+    auto *again = new QPushButton(tr("Test again"));
     l3->addWidget(m_testStatus); l3->addWidget(again); l3->addStretch();
     p3->done = [this] { return m_testOk; };
     connect(again, &QPushButton::clicked, this, [this, p3] { runSelftest(); p3->changed(); });
@@ -90,13 +90,13 @@ bool SetupWizard::chooseDll(const QString &path) {
 bool SetupWizard::prepareWine() {
     if (m_wineReady) return true;
     const WineInfo wine = m_wineList.value(m_wines->currentIndex());
-    m_wineStatus->setText("Preparando o prefixo do Wine (pode levar um minuto)…");
+    m_wineStatus->setText(tr("Preparing the Wine prefix (may take a minute)…"));
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QApplication::processEvents();
     QString err;
     m_wineReady = prepareWinePrefix(wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &err);
     QApplication::restoreOverrideCursor();
-    m_wineStatus->setText(m_wineReady ? "Prefixo pronto." : err);
+    m_wineStatus->setText(m_wineReady ? tr("Prefix ready.") : err);
     return m_wineReady;
 }
 
@@ -106,7 +106,7 @@ void SetupWizard::runSelftest() {
     const unsigned arch = detectGpuArch(&err);
     const QString exe = workerExePath();
     if (!arch) { m_testStatus->setText(err); return; }
-    if (exe.isEmpty()) { m_testStatus->setText("O processo da rede (nvngx.dll.exe) não foi encontrado junto do app."); return; }
+    if (exe.isEmpty()) { m_testStatus->setText(tr("The network process (nvngx.dll.exe) was not found next to the app.")); return; }
     // A 640x360 test picture: gradients and shapes, enough for the network to have something to do.
     QImage img(640, 360, QImage::Format_RGB888);
     QPainter p(&img);
@@ -127,7 +127,7 @@ void SetupWizard::runSelftest() {
     const QString log = QString::fromLocal8Bit(proc.readAll());
     m_testOk = finished && log.contains("SELFTEST OK") && QFileInfo(out).size() > 0;
     const QRegularExpressionMatch code = QRegularExpression("SELFTEST FAIL (\\S+)").match(log);
-    const QString why = !finished ? QString("o Wine não respondeu em 60 s.")
+    const QString why = !finished ? QString(tr("Wine did not answer within 60 s."))
                       : code.hasMatch() ? WorkerClient::describeError(code.captured(1)) : log.trimmed().right(400);
-    m_testStatus->setText(m_testOk ? "Pronto!" : "O teste falhou: " + why);
+    m_testStatus->setText(m_testOk ? "Pronto!" : tr("The test failed: ") + why);
 }

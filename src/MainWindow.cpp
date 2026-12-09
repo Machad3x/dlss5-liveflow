@@ -1,6 +1,10 @@
 #include "MainWindow.h"
 #include "Style.h"
 #include "NgxDll.h"
+#include "AboutDialog.h"
+#include "Language.h"
+#include <QActionGroup>
+#include <QToolButton>
 #include <QFileDialog>
 #include <QStandardItemModel>
 #include <QNetworkAccessManager>
@@ -25,7 +29,7 @@
 #include <QVariantAnimation>
 
 namespace {
-const QString kCustom = "Personalizado";
+QString custom() { return MainWindow::tr("Custom"); } // the last look: the sliders moved away from every preset
 // The grid every card body sits on: two equal columns.
 QGridLayout *twoColumns() {
     auto *g = new QGridLayout; g->setHorizontalSpacing(28); g->setVerticalSpacing(12);
@@ -68,10 +72,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     auto *top = new QFrame; top->setObjectName("topBar");
     auto *topL = new QHBoxLayout(top); topL->setContentsMargins(20, 5, 5, 5);
     auto *title = new QLabel("DLSS 5  ·  LIVE FLOW"); title->setObjectName("topTitle");
-    m_status = new QLabel("Desligado"); m_status->setObjectName("status");
-    m_onOff = new QPushButton("Ligar"); m_onOff->setObjectName("onOff"); m_onOff->setCursor(Qt::PointingHandCursor);
+    m_status = new QLabel(tr("Off")); m_status->setObjectName("status");
+    m_onOff = new QPushButton(tr("Turn on")); m_onOff->setObjectName("onOff"); m_onOff->setCursor(Qt::PointingHandCursor);
     topL->addWidget(title); topL->addSpacing(16); topL->addWidget(m_status, 1); topL->addWidget(m_onOff);
-    topRow->addStretch(); topRow->addWidget(top, 0); topRow->addStretch();
+    QWidget *menuButton = appMenuButton();
+    topRow->addWidget(menuButton, 0, Qt::AlignVCenter); topRow->addStretch(); topRow->addWidget(top, 0); topRow->addStretch();
+    topRow->addSpacing(menuButton->sizeHint().width()); // keeps the bar centred
     top->setMinimumWidth(560);
     outer->addLayout(topRow);
 
@@ -89,40 +95,40 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     cards->addWidget(m_error);
 
     // CAPTURA
-    auto *cap = new Card("Captura");
+    auto *cap = new Card(tr("Capture"));
     auto *capRow = new QHBoxLayout;
     auto *segment = new QFrame; segment->setObjectName("segment");
     auto *segL = new QHBoxLayout(segment); segL->setContentsMargins(3, 3, 3, 3); segL->setSpacing(0);
-    m_window = new Pill("Janela específica"); m_window->setObjectName("modeWindow");
-    m_screen = new Pill("Tela inteira"); m_screen->setObjectName("modeScreen");
+    m_window = new Pill(tr("Single window")); m_window->setObjectName("modeWindow");
+    m_screen = new Pill(tr("Whole screen")); m_screen->setObjectName("modeScreen");
     segL->addWidget(m_window); segL->addWidget(m_screen);
-    auto *change = new QPushButton("Trocar janela"); change->setObjectName("changeWindow"); change->setCursor(Qt::PointingHandCursor);
-    change->setToolTip("Esquece a janela escolhida: o KDE pergunta de novo ao ligar.");
+    auto *change = new QPushButton(tr("Change window")); change->setObjectName("changeWindow"); change->setCursor(Qt::PointingHandCursor);
+    change->setToolTip(tr("Forgets the chosen window: KDE asks again on the next start."));
     capRow->addWidget(segment); capRow->addStretch(); capRow->addWidget(change);
     connect(change, &QPushButton::clicked, this, [this] {
         m_s.restoreToken.clear(); save();
         restartIfOn(); // running: the portal's picker comes up right away
     });
-    m_warning = new QLabel("No modo tela inteira o efeito não aparece em gravações nem no streaming (Sunshine/OBS).");
+    m_warning = new QLabel(tr("In whole-screen mode the effect does not show in recordings or streams (Sunshine/OBS)."));
     m_warning->setObjectName("screenWarning"); m_warning->setWordWrap(true);
     cap->body()->addLayout(capRow); cap->body()->addWidget(m_warning);
 
     // EFEITO: look and passes, then a 2x2 grid of sliders with their value, as the original
-    auto *eff = new Card("Efeito"); eff->setObjectName("effectCard");
+    auto *eff = new Card(tr("Effect")); eff->setObjectName("effectCard");
     m_look = new Combo; m_look->setObjectName("look");
     for (const auto &l : looks()) m_look->addItem(l.first);
-    m_look->addItem(kCustom);
+    m_look->addItem(custom());
     m_passes = new Combo; m_passes->setObjectName("passes");
     for (int i = 1; i <= 3; i++) m_passes->addItem(QString("%1x").arg(i), i);
-    m_passes->setToolTip("Quantas vezes a rede é aplicada sobre o quadro. Cada passada a mais custa outra execução inteira da rede.");
+    m_passes->setToolTip(tr("How many times the network runs on each frame. Each extra pass costs another full network run."));
     auto *grid = twoColumns();
     m_style = new Combo; m_style->setObjectName("style"); // DLSSNR.Style, as the original's Modelo
-    for (const char *n : {"Padrão", "Natural", "Cinematic"}) m_style->addItem(n);
-    grid->addLayout(field("Visual", m_look, true), 0, 0); grid->addLayout(field("Estilo", m_style), 0, 1);
+    for (const QString &n : {tr("Default"), QString("Natural"), QString("Cinematic")}) m_style->addItem(n);
+    grid->addLayout(field(tr("Look"), m_look, true), 0, 0); grid->addLayout(field(tr("Style"), m_style), 0, 1);
     m_intensity = slider("intensity", 0, 300); m_tone = slider("localTone", 0, 200);
     m_structure = slider("localStructure", 0, 200); m_skin = slider("skinStructure", -100, 250);
-    const std::pair<const char *, QSlider *> items[] = {{"Intensidade", m_intensity}, {"Tom local", m_tone},
-                                                        {"Estrutura local", m_structure}, {"Estrutura da pele", m_skin}};
+    const std::pair<QString, QSlider *> items[] = {{tr("Intensity"), m_intensity}, {tr("Local tone"), m_tone},
+                                                        {tr("Local structure"), m_structure}, {tr("Skin structure"), m_skin}};
     for (int i = 0; i < 4; i++) {
         QSlider *sl = items[i].second;
         auto *value = new QLabel; value->setObjectName(sl->objectName() + "Value"); value->setProperty("role", "value");
@@ -133,55 +139,55 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         grid->addLayout(cell, 1 + i / 2, i % 2);
     }
     eff->body()->addLayout(grid);
-    m_back = new QPushButton("Voltar ao visual"); m_back->setObjectName("flat"); m_back->setCursor(Qt::PointingHandCursor);
+    m_back = new QPushButton(tr("Back to the look")); m_back->setObjectName("flat"); m_back->setCursor(Qt::PointingHandCursor);
     eff->body()->addWidget(m_back, 0, Qt::AlignHCenter);
 
     // GERAÇÃO DE QUADROS
-    auto *fgCard = new Card("Geração de quadros  ·  FLOW MFG");
+    auto *fgCard = new Card(tr("Frame generation  ·  FLOW MFG"));
     m_fg = new Toggle; m_fg->setObjectName("fg");
     m_mult = new Combo; m_mult->setObjectName("fgMultiplier");
     for (int i = 2; i <= 6; i++) m_mult->addItem(QString("x%1").arg(i), i);
     for (QComboBox *c : {m_passes, m_mult}) c->setFixedWidth(104); // the toggle's width: one right-hand column of controls
     m_style->setFixedWidth(132); // fits "Cinematic"
     auto *fgGrid = twoColumns();
-    fgGrid->addLayout(field("FLOW MFG", m_fg), 0, 0); fgGrid->addLayout(field("Multiplicador", m_mult), 0, 1);
+    fgGrid->addLayout(field("FLOW MFG", m_fg), 0, 0); fgGrid->addLayout(field(tr("Multiplier"), m_mult), 0, 1);
     fgCard->body()->addLayout(fgGrid);
 
     // REDE: the DLSS 5 DLL in use, replaceable any time
     m_ngxDir = ngxDir.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx" : ngxDir;
-    auto *netCard = new Card("Rede do DLSS 5");
+    auto *netCard = new Card(tr("DLSS 5 network"));
     auto *netRow = new QHBoxLayout;
     m_dllInfo = new QLabel; m_dllInfo->setObjectName("dllInfo");
     const NgxDllInfo cur = validateNgxDll(m_s.dllPath);
-    m_dllInfo->setText(cur.ok ? QString("nvngx_dlssnr.dll  ·  versão %1").arg(cur.version) : QString("Nenhuma DLL válida escolhida"));
-    auto *changeDll = new QPushButton("Trocar DLL"); changeDll->setObjectName("changeDll"); changeDll->setCursor(Qt::PointingHandCursor);
-    changeDll->setToolTip("Escolhe outra nvngx_dlssnr.dll (ou a pasta que a contém).");
+    m_dllInfo->setText(cur.ok ? QString(tr("nvngx_dlssnr.dll  ·  version %1")).arg(cur.version) : QString(tr("No valid DLL chosen")));
+    auto *changeDll = new QPushButton(tr("Change DLL")); changeDll->setObjectName("changeDll"); changeDll->setCursor(Qt::PointingHandCursor);
+    changeDll->setToolTip(tr("Picks another nvngx_dlssnr.dll (or the folder holding it)."));
     netRow->addWidget(m_dllInfo); netRow->addStretch(); netRow->addWidget(changeDll);
     auto *model = new Combo; model->setObjectName("model");
-    model->addItem("Rápido", 0); model->addItem("Qualidade", 1);
-    model->setFixedWidth(132); // fits "Qualidade"
-    model->setToolTip("A DLL 310.9.16 traz dois modelos. O de qualidade custa cerca de 2x o tempo da rede por quadro.");
+    model->addItem(tr("Fast"), 0); model->addItem(tr("Quality"), 1);
+    model->setFixedWidth(132); // fits tr("Quality")
+    model->setToolTip(tr("The 310.9.16 DLL has two models. Quality costs about twice the network time per frame."));
     model->setCurrentIndex(m_s.model);
     connect(model, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.model = i; save(); restartIfOn(); });
 
     netCard->body()->addLayout(netRow);
     auto *netGrid = twoColumns();
-    netGrid->addLayout(field("Modelo", model), 0, 0); netGrid->addLayout(field("Passadas", m_passes), 0, 1);
+    netGrid->addLayout(field(tr("Model"), model), 0, 0); netGrid->addLayout(field(tr("Passes"), m_passes), 0, 1);
     // Upscaling: off runs the network at the window's size; on runs it at the chosen share and DLSS SR
     // (with sub-pixel jitter) rebuilds the full size.
     m_upscaler = new Toggle; m_upscaler->setObjectName("upscaler");
-    m_upscaler->setToolTip("Roda a rede numa resolução menor e usa o DLSS Super Resolution da NVIDIA (baixado na primeira vez) para voltar ao tamanho da janela.");
+    m_upscaler->setToolTip(tr("Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window's size."));
     m_upscaler->setChecked(m_s.upscaler);
     auto *res = new Combo; res->setObjectName("resScale");
-    for (auto [n, p] : {std::pair{"Ultra Performance (33%)", 33}, {"Performance (50%)", 50}, {"Equilibrado (58%)", 58},
-                        {"Qualidade (67%)", 67}, {"DLAA (100%)", 100}})
+    for (auto [n, p] : {std::pair{QString("Ultra Performance (33%)"), 33}, {QString("Performance (50%)"), 50}, {tr("Balanced (58%)"), 58},
+                        {tr("Quality (67%)"), 67}, {QString("DLAA (100%)"), 100}})
         res->addItem(n, p);
-    netGrid->addLayout(field("Upscaling", m_upscaler), 1, 0); netGrid->addLayout(field("Resolução", res, true), 1, 1);
+    netGrid->addLayout(field("Upscaling", m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), res, true), 1, 1);
     auto *srModel = new Combo; srModel->setObjectName("srModel");
-    srModel->setToolTip("Modelo do DLSS SR. Automático segue a NVIDIA: K em Qualidade e Equilibrado, M em Performance, L em Ultra Performance.");
-    for (auto [n, p] : {std::pair{"Automático", 0}, {"Preset J", 10}, {"Preset K", 11}, {"Preset L", 12}, {"Preset M", 13}}) srModel->addItem(n, p);
+    srModel->setToolTip(tr("DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance."));
+    for (auto [n, p] : {std::pair{tr("Automatic"), 0}, {QString("Preset J"), 10}, {QString("Preset K"), 11}, {QString("Preset L"), 12}, {QString("Preset M"), 13}}) srModel->addItem(n, p);
     srModel->setCurrentIndex(qMax(0, srModel->findData(m_s.srPreset)));
-    netGrid->addLayout(field("Modelo SR", srModel, true), 2, 1);
+    netGrid->addLayout(field(tr("SR model"), srModel, true), 2, 1);
     connect(srModel, &QComboBox::currentIndexChanged, this, [this, srModel] { m_s.srPreset = srModel->currentData().toInt(); save(); restartIfOn(); });
     netCard->body()->addLayout(netGrid);
     m_srWarning = new QLabel; m_srWarning->setObjectName("srWarning"); m_srWarning->setWordWrap(true); m_srWarning->hide();
@@ -212,7 +218,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     });
 
     for (Card *c : {cap, eff, fgCard, netCard}) { c->setFixedWidth(620); cards->addWidget(c); }
-    auto *hint = new QLabel("Ctrl+Alt+L liga e desliga de qualquer lugar. Fechar a janela deixa o app na bandeja.");
+    auto *hint = new QLabel(tr("Ctrl+Alt+L turns it on and off from anywhere. Closing the window keeps the app in the tray."));
     hint->setObjectName("hint"); hint->setAlignment(Qt::AlignCenter);
     cards->addWidget(hint, 0, Qt::AlignHCenter);
 
@@ -222,7 +228,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_warning->setVisible(m_s.mode == Settings::Mode::Screen);
     const int li = m_look->findText(m_s.look);
     m_look->setCurrentIndex(li >= 0 ? li : m_look->count() - 1);
-    m_presetName = li >= 0 && m_s.look != kCustom ? m_s.look : "Natural";
+    m_presetName = li >= 0 && m_s.look != custom() ? m_s.look : "Natural";
     showParams(m_s.params);
     m_fg->setChecked(m_s.fgEnabled);
     m_mult->setCurrentIndex(qBound(2, m_s.fgMultiplier, 6) - 2);
@@ -245,25 +251,19 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(m_fg, &QCheckBox::toggled, this, [this](bool on) { m_s.fgEnabled = on; save(); restartIfOn(); });
     connect(m_mult, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.fgMultiplier = i + 2; save(); if (m_s.fgEnabled) restartIfOn(); });
 
-    connect(m_lf, &LiveFlow::stateChanged, this, [this](LiveFlow::State st, const QString &msg) {
-        const bool on = st == LiveFlow::State::Running || st == LiveFlow::State::Starting;
-        m_onOff->setText(on ? "Desligar" : "Ligar");
-        m_onOff->setProperty("on", on); m_onOff->style()->unpolish(m_onOff); m_onOff->style()->polish(m_onOff);
-        m_error->setText(msg); m_error->setVisible(st == LiveFlow::State::Error || (!on && !msg.isEmpty()));
-        if (st == LiveFlow::State::Starting) m_status->setText("Ligando…");
-        else if (!on) m_status->setText("Desligado");
-    });
+    connect(m_lf, &LiveFlow::stateChanged, this, &MainWindow::showState);
+    showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
     connect(m_lf, &LiveFlow::stats, this, [this](double fps, double ms, QSize size) {
-        m_status->setText(QString("%1 fps · %2 ms por quadro · %3×%4").arg(fps, 0, 'f', 0).arg(ms, 0, 'f', 1).arg(size.width()).arg(size.height()));
+        m_status->setText(QString(tr("%1 fps · %2 ms per frame · %3×%4")).arg(fps, 0, 'f', 0).arg(ms, 0, 'f', 1).arg(size.width()).arg(size.height()));
     });
     connect(m_lf, &LiveFlow::restoreTokenChanged, this, [this](const QByteArray &t) { m_s.restoreToken = t; save(); });
 
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
         m_tray = new QSystemTrayIcon(appIcon(), this);
         auto *menu = new QMenu(this);
-        menu->addAction("Ligar/Desligar", this, &MainWindow::toggle);
-        menu->addAction("Abrir", this, [this] { showNormal(); raise(); activateWindow(); });
-        menu->addAction("Sair", qApp, &QApplication::quit);
+        menu->addAction(tr("Turn on/off"), this, &MainWindow::toggle);
+        menu->addAction(tr("Open"), this, [this] { showNormal(); raise(); activateWindow(); });
+        menu->addAction(tr("Quit"), qApp, &QApplication::quit);
         m_tray->setContextMenu(menu);
         m_tray->setToolTip("DLSS 5 Live Flow");
         connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
@@ -271,6 +271,47 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         });
         m_tray->show();
     }
+}
+
+void MainWindow::showState(LiveFlow::State st, const QString &msg) {
+    const bool on = st == LiveFlow::State::Running || st == LiveFlow::State::Starting;
+    m_onOff->setText(on ? tr("Turn off") : tr("Turn on"));
+    m_onOff->setProperty("on", on); m_onOff->style()->unpolish(m_onOff); m_onOff->style()->polish(m_onOff);
+    m_error->setText(msg); m_error->setVisible(st == LiveFlow::State::Error || (!on && !msg.isEmpty()));
+    if (st == LiveFlow::State::Starting) m_status->setText(tr("Starting…"));
+    else if (!on) m_status->setText(tr("Off"));
+}
+
+// The round button at the top left: Language and About.
+QWidget *MainWindow::appMenuButton() {
+    auto *b = new QToolButton; b->setObjectName("appMenu");
+    b->setFixedSize(40, 40); b->setCursor(Qt::PointingHandCursor); b->setToolTip(tr("Menu"));
+    QPixmap icon(QSize(18, 18) * devicePixelRatioF()); icon.setDevicePixelRatio(devicePixelRatioF()); icon.fill(Qt::transparent);
+    { QPainter p(&icon); p.setRenderHint(QPainter::Antialiasing);
+      p.setPen(QPen(QColor(255, 255, 255, 225), 2, Qt::SolidLine, Qt::RoundCap));
+      for (int y : {4, 9, 14}) p.drawLine(QPointF(2, y), QPointF(y == 9 ? 12 : 16, y)); }
+    b->setIcon(QIcon(icon)); b->setIconSize(QSize(18, 18));
+    auto *menu = new QMenu(b); menu->setObjectName("appMenuPopup");
+    menu->setAttribute(Qt::WA_TranslucentBackground);
+    menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+    QMenu *lang = menu->addMenu(tr("Language"));
+    lang->setAttribute(Qt::WA_TranslucentBackground);
+    lang->setWindowFlags(lang->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
+    auto *group = new QActionGroup(lang);
+    for (const auto &[code, name] : languages()) {
+        QAction *a = lang->addAction(name); a->setCheckable(true); a->setChecked(code == m_s.language); a->setData(code);
+        group->addAction(a);
+        connect(a, &QAction::triggered, this, [this, code] {
+            if (code == m_s.language) return;
+            m_s.language = code; save();
+            emit languageRequested(code);
+        });
+    }
+    QAction *about = menu->addAction(tr("About"));
+    about->setObjectName("aboutAction");
+    connect(about, &QAction::triggered, this, [this] { (new AboutDialog(this))->open(); });
+    b->setMenu(menu); b->setPopupMode(QToolButton::InstantPopup);
+    return b;
 }
 
 void MainWindow::toggle() {
@@ -294,7 +335,7 @@ void MainWindow::showParams(const LookParams &p) {
 void MainWindow::applyLook(int index) {
     if (m_updating) return;
     const QString name = m_look->itemText(index);
-    if (name == kCustom) return;
+    if (name == custom()) return;
     bool found = false;
     LookParams p = lookByName(name, &found);
     if (!found) return;
@@ -311,9 +352,9 @@ void MainWindow::onSlider() {
     p.intensity = m_intensity->value() / 100.0f; p.localTone = m_tone->value() / 100.0f;
     p.localStructure = m_structure->value() / 100.0f; p.skinStructure = m_skin->value() / 100.0f;
     p.style = m_style->currentIndex();
-    m_s.params = clampParams(p); m_s.look = kCustom;
+    m_s.params = clampParams(p); m_s.look = custom();
     const bool was = m_updating; m_updating = true;
-    m_look->setCurrentText(kCustom);
+    m_look->setCurrentText(custom());
     m_updating = was;
     m_lf->setParams(m_s.params);
     save();
@@ -361,7 +402,7 @@ bool MainWindow::useDll(const QString &fileOrDir) {
     m_s.dllPath = r.path;
     save();
     const NgxDllInfo info = validateNgxDll(r.path);
-    m_dllInfo->setText(QString("nvngx_dlssnr.dll  ·  versão %1").arg(info.version));
+    m_dllInfo->setText(QString(tr("nvngx_dlssnr.dll  ·  version %1")).arg(info.version));
     restartIfOn(); // the worker loads the DLL at start
     return true;
 }
@@ -369,7 +410,7 @@ bool MainWindow::useDll(const QString &fileOrDir) {
 void MainWindow::downloadSr(std::function<void()> done) {
     // nvngx_dlss.dll from NVIDIA's public DLSS SDK, into the app's ngx folder; the toggle turns on once it's there.
     m_srBusy = true; m_upscaler->setEnabled(false);
-    m_srWarning->setText("Baixando o DLSS Super Resolution da NVIDIA (~60 MB)…"); m_srWarning->show();
+    m_srWarning->setText(tr("Downloading NVIDIA DLSS Super Resolution (~60 MB)…")); m_srWarning->show();
     if (!m_net) m_net = new QNetworkAccessManager(this);
     QDir().mkpath(srDllDir());
     auto *file = new QSaveFile(srDllDir() + "/nvngx_dlss.dll", this);
@@ -377,7 +418,7 @@ void MainWindow::downloadSr(std::function<void()> done) {
     QNetworkReply *r = m_net->get(QNetworkRequest(QUrl(kSrDllUrl)));
     connect(r, &QNetworkReply::readyRead, this, [r, file] { file->write(r->readAll()); });
     connect(r, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        if (total > 0) m_srWarning->setText(QString("Baixando o DLSS Super Resolution da NVIDIA… %1%").arg(got * 100 / total));
+        if (total > 0) m_srWarning->setText(QString(tr("Downloading NVIDIA DLSS Super Resolution… %1%")).arg(got * 100 / total));
     });
     connect(r, &QNetworkReply::finished, this, [this, r, file, done] {
         r->deleteLater();
@@ -390,7 +431,7 @@ void MainWindow::downloadSr(std::function<void()> done) {
         m_upscaler->setChecked(ok);
         m_s.upscaler = ok; save();
         done();
-        if (!ok) { m_srWarning->setText("Não consegui baixar o DLSS Super Resolution: " + r->errorString()); m_srWarning->show(); }
+        if (!ok) { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + r->errorString()); m_srWarning->show(); }
         else restartIfOn();
     });
 }

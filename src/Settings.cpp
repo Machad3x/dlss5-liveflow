@@ -42,6 +42,7 @@ Settings Settings::load(const QString &path) {
     s.upscaler = o["upscaler"].toBool(false);
     str("dllPath", s.dllPath);
     str("winePath", s.winePath);
+    str("language", s.language);
     s.restoreToken = QByteArray::fromBase64(o["restoreToken"].toString().toLatin1());
     return s;
 }
@@ -52,7 +53,7 @@ bool Settings::save(const QString &path) const {
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
                   {"fgEnabled", fgEnabled}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"dllPath", dllPath},
-                  {"winePath", winePath}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
+                  {"winePath", winePath}, {"language", language}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path); // atomic: never leaves a half-written settings file
     if (!f.open(QIODevice::WriteOnly)) return false;

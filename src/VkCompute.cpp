@@ -1,4 +1,5 @@
 #include "VkCompute.h"
+#include <QCoreApplication>
 #include <QFile>
 #include <cstring>
 
@@ -16,7 +17,7 @@ VkCompute::~VkCompute() {
 
 bool VkCompute::init(QString *err) {
     m_inst.setApiVersion(QVersionNumber(1, 3));
-    if (!m_inst.create()) { if (err) *err = "O Vulkan não está disponível."; return false; }
+    if (!m_inst.create()) { if (err) *err = QCoreApplication::translate("VkCompute", "Vulkan is not available."); return false; }
     QVulkanFunctions *f = m_inst.functions();
     uint32_t n = 0; f->vkEnumeratePhysicalDevices(m_inst.vkInstance(), &n, nullptr);
     QList<VkPhysicalDevice> pds(n); f->vkEnumeratePhysicalDevices(m_inst.vkInstance(), &n, pds.data());
@@ -24,12 +25,12 @@ bool VkCompute::init(QString *err) {
         VkPhysicalDeviceProperties p; f->vkGetPhysicalDeviceProperties(pd, &p);
         if (p.vendorID == 0x10DE) { m_pd = pd; break; }
     }
-    if (!m_pd) { if (err) *err = "Nenhuma GPU NVIDIA encontrada no Vulkan."; return false; }
+    if (!m_pd) { if (err) *err = QCoreApplication::translate("VkCompute", "No NVIDIA GPU found in Vulkan."); return false; }
     uint32_t qn = 0; f->vkGetPhysicalDeviceQueueFamilyProperties(m_pd, &qn, nullptr);
     QList<VkQueueFamilyProperties> qp(qn); f->vkGetPhysicalDeviceQueueFamilyProperties(m_pd, &qn, qp.data());
     for (m_family = 0; m_family < qn; m_family++)
         if ((qp[m_family].queueFlags & VK_QUEUE_GRAPHICS_BIT) && (qp[m_family].queueFlags & VK_QUEUE_COMPUTE_BIT)) break;
-    if (m_family == qn) { if (err) *err = "A GPU não tem fila gráfica."; return false; }
+    if (m_family == qn) { if (err) *err = QCoreApplication::translate("VkCompute", "The GPU has no graphics queue."); return false; }
 
     const uint32_t nq = qMin(2u, qp[m_family].queueCount);
     const float prio[2] = {1, 1};
@@ -42,7 +43,7 @@ bool VkCompute::init(QString *err) {
     f2.features.shaderStorageImageReadWithoutFormat = VK_TRUE; f2.features.shaderStorageImageWriteWithoutFormat = VK_TRUE;
     const char *ext[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME};
     VkDeviceCreateInfo dci{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f2, 0, 1, &qci, 0, nullptr, 2, ext, nullptr};
-    if (f->vkCreateDevice(m_pd, &dci, nullptr, &m_dev) != VK_SUCCESS) { if (err) *err = "Não foi possível criar o dispositivo Vulkan."; return false; }
+    if (f->vkCreateDevice(m_pd, &dci, nullptr, &m_dev) != VK_SUCCESS) { if (err) *err = QCoreApplication::translate("VkCompute", "Could not create the Vulkan device."); return false; }
     m_df = m_inst.deviceFunctions(m_dev);
     auto gdpa = reinterpret_cast<PFN_vkGetDeviceProcAddr>(m_inst.getInstanceProcAddr("vkGetDeviceProcAddr"));
     pushDescriptors = reinterpret_cast<PFN_vkCmdPushDescriptorSetKHR>(gdpa(m_dev, "vkCmdPushDescriptorSetKHR"));

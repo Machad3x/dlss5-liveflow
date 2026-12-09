@@ -2,6 +2,10 @@
 #include "MainWindow.h"
 #include "SetupWizard.h"
 #include "Style.h"
+#include "AboutDialog.h"
+#include "Language.h"
+#include <QMenu>
+#include <QToolButton>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLabel>
@@ -16,6 +20,37 @@ class TestMainWindow : public QObject {
     QTemporaryDir dir;
     QString file() const { return dir.filePath("settings.json"); }
 private slots:
+    void menuLanguageAndAbout() {
+        LiveFlow lf; MainWindow w(&lf, file());
+        auto *b = w.findChild<QToolButton *>("appMenu");
+        QVERIFY(b && b->menu());
+        QStringList texts;
+        for (QAction *a : b->menu()->actions()) texts << a->text();
+        QCOMPARE(texts, QStringList({"Language", "About"}));
+        QMenu *lang = b->menu()->actions()[0]->menu();
+        QCOMPARE(lang->actions().size(), 2);
+        QVERIFY(lang->actions()[0]->isChecked()); // English by default
+        QSignalSpy asked(&w, &MainWindow::languageRequested);
+        lang->actions()[1]->trigger();
+        QCOMPARE(asked.size(), 1); QCOMPARE(asked[0][0].toString(), QString("pt_BR"));
+        QCOMPARE(Settings::load(file()).language, QString("pt_BR"));
+        b->menu()->actions()[1]->trigger(); // About: a modal dialog in front of the window
+        auto *about = w.findChild<AboutDialog *>();
+        QVERIFY(about); QVERIFY(about->isModal()); QCOMPARE(about->parentWidget(), &w);
+        QVERIFY(about->findChild<QLabel *>("aboutLinks")->text().contains(AboutDialog::kRepo));
+        QVERIFY(!about->findChild<QLabel *>("aboutLogo")->pixmap().isNull());
+        about->close();
+        Settings s = Settings::load(file()); s.language = "en"; s.save(file());
+    }
+    void portugueseTranslation() {
+        QVERIFY(applyLanguage("pt_BR"));
+        { LiveFlow lf; MainWindow w(&lf, file());
+          QCOMPARE(w.findChild<QPushButton *>("onOff")->text(), QString("Ligar"));
+          QCOMPARE(w.findChild<QComboBox *>("style")->itemText(0), QString("Padrão")); }
+        QVERIFY(applyLanguage("en"));
+        LiveFlow lf; MainWindow w(&lf, file());
+        QCOMPARE(w.findChild<QPushButton *>("onOff")->text(), QString("Turn on"));
+    }
     void lookAppliesParams() {
         LiveFlow lf; MainWindow w(&lf, file());
         auto *look = w.findChild<QComboBox *>("look");
@@ -29,7 +64,7 @@ private slots:
     void sliderMakesCustom() {
         LiveFlow lf; MainWindow w(&lf, file());
         w.findChild<QSlider *>("intensity")->setValue(150);
-        QCOMPARE(w.findChild<QComboBox *>("look")->currentText(), QString("Personalizado"));
+        QCOMPARE(w.findChild<QComboBox *>("look")->currentText(), QString("Custom"));
         QCOMPARE(lf.params().intensity, 1.5f);
     }
     void screenModeWarns() {
@@ -100,7 +135,7 @@ private slots:
         LiveFlow lf; MainWindow w(&lf, file());
         auto *st = w.findChild<QComboBox *>("style");
         QVERIFY(st); QCOMPARE(st->count(), 3);
-        QCOMPARE(st->itemText(0), QString("Padrão")); QCOMPARE(st->itemText(2), QString("Cinematic"));
+        QCOMPARE(st->itemText(0), QString("Default")); QCOMPARE(st->itemText(2), QString("Cinematic"));
         w.findChild<QComboBox *>("look")->setCurrentText("Faithful");
         QCOMPARE(st->currentIndex(), 0); // a look brings its style
         st->setCurrentIndex(2);

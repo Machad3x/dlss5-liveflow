@@ -8,7 +8,7 @@ optional frame generation (FLOW MFG, x2–x6) and DLSS Super Resolution upscalin
 An independent, unofficial project. Not affiliated with NVIDIA or NODIX-TECH. Inspired by the Live Flow
 feature of NODIX-TECH's DLSS 5 MANAGER; none of its code is used.
 
-> The app's interface is in Portuguese for now; an English translation with a language switch is planned.
+> The interface is in English and Brazilian Portuguese: switch it in the menu at the top left (Language). About shows the version, the project's link and the licenses.
 
 ## Requirements
 
@@ -28,7 +28,7 @@ sudo pacman -S --needed qt6-base qt6-svg layer-shell-qt pipewire wireplumber vul
 ### To build
 
 ```sh
-sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc shaderc
+sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc shaderc qt6-tools
 ```
 
 - `mingw-w64-gcc` builds the process that runs the network inside Wine.
@@ -40,15 +40,15 @@ sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc sh
 
 - **Shipped with the app:** version 310.9.16 (with `sm_75`, `sm_86` and `sm_120`, so it runs on RTX 20, 30, 40
   and 50) is attached to the [releases](../../releases). On an RTX 3080 Ti: ~3.9 ms per frame at 640x360.
-  It has two models, chosen in **Rede do DLSS 5 → Modelo**: fast (~3.7 ms) and quality (~7.9 ms).
-- **Your own DLL:** any build can be picked at first start or later in **Rede do DLSS 5 → Trocar DLL**.
+  It has two models, chosen in **DLSS 5 network → Model**: fast (~3.7 ms) and quality (~7.9 ms).
+- **Your own DLL:** any build can be picked at first start or later in **DLSS 5 network → Change DLL**.
   Builds are available at [rhi-repo](https://github.com/RankFTW/rhi-repo/releases)
   (`310.8.SF-v2` runs on an RTX 30, ~2.5x slower).
 - **Does not work on RTX 30/20:** NVIDIA's signed official 310.9.16 only has `sm_120` (RTX 50).
 
 ## Upscaling (DLSS Super Resolution)
 
-In **Rede do DLSS 5 → Upscaling**. Off: the network runs at the window's size. On: it runs at Ultra
+In **DLSS 5 network → Upscaling**. Off: the network runs at the window's size. On: it runs at Ultra
 Performance (33%), Performance (50%), Balanced (58%), Quality (67%) or DLAA (100%, Super Resolution as
 anti-aliasing only), and DLSS Super Resolution brings it back to the window's size. The first time, the app
 downloads `nvngx_dlss.dll` from NVIDIA's public SDK (~60 MB, github.com/NVIDIA/DLSS). Needs a Proton (it uses
@@ -101,11 +101,11 @@ Arch package: `cd packaging && makepkg -si`, then open "DLSS 5 Live Flow" from t
 2. Pick Wine/Proton; the app sets up its own prefix in `~/.local/share/dlss5-liveflow/prefix`.
 3. A test image goes through the network; "Pronto!" means everything works.
 
-Then: **Ligar** (turn on), pick the window in KDE's dialog (first time only) and tune the look live.
+Then: **Turn on**, pick the window in KDE's dialog (first time only) and tune the look live.
 `Ctrl+Alt+L` toggles it from anywhere. Closing the window keeps the app in the tray.
 
-- **Janela específica** (default): the effect follows the window and shows up in Sunshine/OBS.
-- **Tela inteira**: the effect covers the screen but does not show up in recordings or streaming.
+- **Single window** (default): the effect follows the window and shows up in Sunshine/OBS.
+- **Whole screen**: the effect covers the screen but does not show up in recordings or streaming.
 
 Logs: `~/.cache/dlss5-liveflow/liveflow.log` and `worker.log`.
 

@@ -20,6 +20,10 @@ private:
     void downloadSr(std::function<void()> done);
 public:
     void toggle();
+signals:
+    // the user picked another language: the app makes the window again in it (settings already saved)
+    void languageRequested(const QString &code);
+public:
     // The background follows the system's colour scheme; a change cross-fades.
     void setDarkBackground(bool dark, bool animate = true);
     bool darkBackground() const { return m_dark; }
@@ -33,6 +37,8 @@ private:
     void showParams(const LookParams &p);
     void save();
     void restartIfOn();
+    void showState(LiveFlow::State st, const QString &msg);
+    QWidget *appMenuButton();
     LiveFlow *m_lf;
     QString m_file, m_ngxDir;
     QLabel *m_dllInfo = nullptr, *m_srWarning = nullptr;

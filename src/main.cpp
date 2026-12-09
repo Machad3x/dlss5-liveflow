@@ -1,9 +1,13 @@
 #include "LiveFlow.h"
+#include <QCoreApplication>
 #include "MainWindow.h"
 #include "NgxDll.h"
 #include "SetupWizard.h"
 #include "Shortcuts.h"
 #include "Style.h"
+#include "Language.h"
+#include <QPointer>
+#include <functional>
 #include <QStandardPaths>
 #include "Settings.h"
 #include <QApplication>
@@ -16,13 +20,14 @@ int main(int argc, char **argv) {
     QApplication::setApplicationName("dlss5-liveflow");
     QApplication::setDesktopFileName("dlss5-liveflow");
     QApplication::setWindowIcon(appIcon());
+    applyLanguage(Settings::load(settingsPath()).language);
     QCommandLineParser cli;
     cli.addHelpOption();
-    cli.addOption({"headless-on", "Liga o Live Flow sem janela (teste)."});
-    cli.addOption({"screen", "Com --headless-on: tela inteira em vez de janela."});
-    cli.addOption({"dll", "Caminho da nvngx_dlssnr.dll.", "path"});
-    cli.addOption({"fg", "Com --headless-on: FLOW MFG com este multiplicador (2-6).", "n"});
-    cli.addOption({"passes", "Com --headless-on: passadas da rede por quadro (1-3).", "n"});
+    cli.addOption({"headless-on", QCoreApplication::translate("main", "Starts Live Flow without a window (testing).")});
+    cli.addOption({"screen", QCoreApplication::translate("main", "With --headless-on: whole screen instead of a window.")});
+    cli.addOption({"dll", QCoreApplication::translate("main", "Path of nvngx_dlssnr.dll."), "path"});
+    cli.addOption({"fg", QCoreApplication::translate("main", "With --headless-on: FLOW MFG with this multiplier (2-6)."), "n"});
+    cli.addOption({"passes", QCoreApplication::translate("main", "With --headless-on: network passes per frame (1-3)."), "n"});
     cli.process(app);
 
     if (cli.isSet("headless-on")) {
@@ -51,10 +56,26 @@ int main(int argc, char **argv) {
         s.save(settingsPath());
     }
     auto *lf = new LiveFlow(&app);
-    MainWindow w(lf, settingsPath());
     Shortcuts keys;
-    QObject::connect(&keys, &Shortcuts::toggled, &w, &MainWindow::toggle);
     keys.bind();
-    w.show();
-    return app.exec();
+    // Another language: the window is made again with it, where the old one was; Live Flow keeps running.
+    QPointer<MainWindow> w;
+    std::function<void(const QRect &)> open = [&](const QRect &geometry) {
+        w = new MainWindow(lf, settingsPath());
+        w->setAttribute(Qt::WA_DeleteOnClose, false);
+        QObject::connect(&keys, &Shortcuts::toggled, w, &MainWindow::toggle);
+        QObject::connect(w, &MainWindow::languageRequested, w, [&](const QString &code) {
+            applyLanguage(code);
+            MainWindow *old = w;
+            const QRect g = old->geometry();
+            old->hide(); old->deleteLater();
+            open(g);
+        });
+        if (geometry.isValid()) w->setGeometry(geometry);
+        w->show();
+    };
+    open({});
+    const int r = app.exec();
+    delete w;
+    return r;
 }

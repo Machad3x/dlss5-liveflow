@@ -1,4 +1,5 @@
 #include "NgxDll.h"
+#include <QCoreApplication>
 #include <QDir>
 extern "C" {
 #include "arch_scan.h"
@@ -30,15 +31,15 @@ struct Pe {
 NgxDllInfo validateNgxDll(const QString &path) {
     NgxDllInfo info;
     QFile f(path);
-    if (!f.exists()) { info.error = "O arquivo não existe."; return info; }
-    if (!f.open(QIODevice::ReadOnly)) { info.error = "Não foi possível abrir o arquivo."; return info; }
+    if (!f.exists()) { info.error = QCoreApplication::translate("NgxDll", "The file does not exist."); return info; }
+    if (!f.open(QIODevice::ReadOnly)) { info.error = QCoreApplication::translate("NgxDll", "Could not open the file."); return info; }
     Pe pe; pe.size = f.size(); pe.d = f.map(0, pe.size);
-    const QString notPe = "O arquivo não é uma DLL do Windows válida.";
+    const QString notPe = QCoreApplication::translate("NgxDll", "The file is not a valid Windows DLL.");
     quint32 lfanew = 0, sig = 0; quint16 machine = 0, nSec = 0, optSize = 0, magic = 0;
     if (!pe.d || pe.size < 64 || std::memcmp(pe.d, "MZ", 2) != 0 || !pe.rd(0x3C, lfanew) ||
         !pe.rd(lfanew, sig) || sig != 0x4550 || !pe.rd(lfanew + 4, machine) || !pe.rd(lfanew + 6, nSec) ||
         !pe.rd(lfanew + 20, optSize) || !pe.rd(lfanew + 24, magic)) { info.error = notPe; return info; }
-    if (machine != 0x8664 || magic != 0x20B) { info.error = "A DLL não é de 64 bits."; return info; }
+    if (machine != 0x8664 || magic != 0x20B) { info.error = QCoreApplication::translate("NgxDll", "The DLL is not 64-bit."); return info; }
     pe.secTable = lfanew + 24 + optSize; pe.nSec = nSec;
 
     quint32 expRva = 0, nNames = 0, namesRva = 0;
@@ -55,7 +56,7 @@ NgxDllInfo validateNgxDll(const QString &path) {
             }
         }
     }
-    if (!found) { info.error = "A DLL não contém NVSDK_NGX_VULKAN_Init_Ext (não é a rede do DLSS 5)."; return info; }
+    if (!found) { info.error = QCoreApplication::translate("NgxDll", "The DLL has no NVSDK_NGX_VULKAN_Init_Ext (it is not the DLSS 5 network)."); return info; }
 
     for (quint32 i = 0; i < pe.nSec; i++) { // VS_FIXEDFILEINFO lives in .rsrc
         const qint64 s = pe.secTable + i * 40;
@@ -72,7 +73,7 @@ NgxDllInfo validateNgxDll(const QString &path) {
     // file bytes match the loaded image): a build without exactly one such switch cannot run here.
     size_t callOff = 0, afterOff = 0;
     if (find_arch_check(pe.d, size_t(pe.size), &callOff, &afterOff) != 1) {
-        info.error = QString("Esta versão da rede do DLSS 5 (%1) não é suportada: o app não reconhece o código dela.").arg(info.version);
+        info.error = QString(QCoreApplication::translate("NgxDll", "This DLSS 5 network version (%1) is not supported: the app does not recognise its code.")).arg(info.version);
         return info;
     }
     info.ok = true;
@@ -96,9 +97,9 @@ QString findNgxDllIn(const QString &dirOrFile) {
 NgxInstall installNgxDll(const QString &fileOrDir, const QString &ngxDir) {
     NgxInstall r;
     const QString found = findNgxDllIn(fileOrDir);
-    if (found.isEmpty()) { r.message = "Não encontrei a nvngx_dlssnr.dll aí."; return r; }
+    if (found.isEmpty()) { r.message = QCoreApplication::translate("NgxDll", "No nvngx_dlssnr.dll there."); return r; }
     const NgxDllInfo info = validateNgxDll(found);
-    if (!info.ok) { r.message = "Este arquivo não serve: " + info.error; return r; }
+    if (!info.ok) { r.message = QCoreApplication::translate("NgxDll", "This file will not do: ") + info.error; return r; }
     const QString dest = ngxDir + "/nvngx_dlssnr.dll";
     if (QFileInfo(found).canonicalFilePath() != QFileInfo(dest).canonicalFilePath()) {
         QDir().mkpath(ngxDir);
@@ -106,12 +107,12 @@ NgxInstall installNgxDll(const QString &fileOrDir, const QString &ngxDir) {
         QFile::remove(part);
         if (!QFile::copy(found, part) || (QFile::exists(dest) && !QFile::remove(dest)) || !QFile::rename(part, dest)) {
             QFile::remove(part);
-            r.message = "Não consegui copiar a DLL para " + ngxDir + ".";
+            r.message = QCoreApplication::translate("NgxDll", "Could not copy the DLL to ") + ngxDir + ".";
             return r;
         }
     }
     r.ok = true; r.path = dest;
-    r.message = QString("DLSS 5 encontrado (versão %1).").arg(info.version);
+    r.message = QString(QCoreApplication::translate("NgxDll", "DLSS 5 found (version %1).")).arg(info.version);
     return r;
 }
 

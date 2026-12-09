@@ -2,6 +2,8 @@
 
 [English](README.md) · **Português (Brasil)**
 
+> A interface está em inglês e português do Brasil: troque no menu do canto superior esquerdo (Idioma). Em Sobre ficam a versão, o link do projeto e as licenças.
+
 Aplica a rede do DLSS 5 da NVIDIA (`nvngx_dlssnr.dll`) ao vivo sobre uma janela ou a tela inteira no Linux,
 com geração de quadros opcional (FLOW MFG, x2–x6) e upscaling com DLSS Super Resolution.
 
@@ -26,7 +28,7 @@ sudo pacman -S --needed qt6-base qt6-svg layer-shell-qt pipewire wireplumber vul
 ### Para compilar
 
 ```sh
-sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc shaderc
+sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc shaderc qt6-tools
 ```
 
 - `mingw-w64-gcc` compila o processo que roda a rede dentro do Wine.

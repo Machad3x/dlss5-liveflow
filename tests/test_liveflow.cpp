@@ -129,7 +129,7 @@ private slots:
         QSignalSpy st(&lf, &LiveFlow::stateChanged);
         lf.run(&src, &w, &ov, Settings::Mode::Screen);
         emit src.ended();
-        QCOMPARE(st.last()[1].toString(), QString("O compartilhamento da tela foi interrompido."));
+        QCOMPARE(st.last()[1].toString(), QString("Screen sharing was interrupted."));
     }
     void streamEndStops() {
         FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
@@ -137,7 +137,7 @@ private slots:
         lf.run(&src, &w, &ov);
         emit src.ended();
         QCOMPARE(lf.state(), LiveFlow::State::Off);
-        QCOMPARE(st.last()[1].toString(), QString("A janela capturada foi fechada."));
+        QCOMPARE(st.last()[1].toString(), QString("The captured window was closed."));
         QVERIFY(w.stopped);
     }
     void resetOnResize() {
@@ -155,7 +155,7 @@ private slots:
         lf.run(&src, &w, &ov);
         src.push({64, 64}); QCoreApplication::processEvents(); // in flight, never answered
         QTRY_COMPARE_WITH_TIMEOUT(lf.state(), LiveFlow::State::Error, 7000);
-        QCOMPARE(spy.last().at(1).toString(), QString("A rede parou de responder."));
+        QCOMPARE(spy.last().at(1).toString(), QString("The network stopped responding."));
         QVERIFY(w.stopped);
     }
     void passesReachWorker() {
