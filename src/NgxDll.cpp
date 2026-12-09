@@ -6,6 +6,7 @@ extern "C" {
 }
 #include <QDirIterator>
 #include <QFile>
+#include <QCryptographicHash>
 #include <QFileInfo>
 #include <cstring>
 
@@ -134,4 +135,13 @@ QString dllFileVersion(const QString &path) {
     quint32 ms, ls;
     std::memcpy(&ms, d.constData() + at + 8, 4); std::memcpy(&ls, d.constData() + at + 12, 4);
     return QString("%1.%2.%3.%4").arg(ms >> 16).arg(ms & 0xFFFF).arg(ls >> 16).arg(ls & 0xFFFF);
+}
+
+QString gitBlobSha1(const QString &path) {
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return {};
+    QCryptographicHash h(QCryptographicHash::Sha1);
+    h.addData(QByteArray("blob ") + QByteArray::number(f.size()) + QByteArray(1, '\0'));
+    if (!h.addData(&f)) return {};
+    return QString::fromLatin1(h.result().toHex());
 }

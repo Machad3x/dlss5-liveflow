@@ -13,6 +13,9 @@ bool isSrDll(const QString &path);
 // A DLL's file version (a.b.c.d from its VS_FIXEDFILEINFO); "" when it has none or is missing.
 QString dllFileVersion(const QString &path);
 // NVIDIA's public DLSS SDK release of it (the one Streamline ships), ~60 MB.
+// GitHub's description of that file; its "sha" is the git blob hash, compared with gitBlobSha1() of ours.
+inline constexpr const char *kSrDllApi = "https://api.github.com/repos/NVIDIA/DLSS/contents/lib/Windows_x86_64/rel/nvngx_dlss.dll?ref=main";
+QString gitBlobSha1(const QString &path); // sha1("blob <size>\0" + bytes), "" when unreadable
 inline constexpr const char *kSrDllUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/main/lib/Windows_x86_64/rel/nvngx_dlss.dll";
 
 // Finds, validates and copies the DLL into ngxDir/nvngx_dlssnr.dll; a failed copy keeps the DLL already there.

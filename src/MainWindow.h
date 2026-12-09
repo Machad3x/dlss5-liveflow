@@ -19,6 +19,7 @@ public:
 private:
     void downloadSr(std::function<void(bool ok)> done); // nvngx_dlss.dll into srDllDir()
     void showSrInfo();
+    void updateSr(); // downloads only when NVIDIA's file differs from ours
 public:
     void toggle();
 signals:

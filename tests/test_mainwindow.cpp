@@ -54,6 +54,8 @@ private slots:
         QVERIFY(dl && dl->isEnabled());
         QVERIFY(dl->text() == "Download" || dl->text() == "Update");
         QVERIFY(w.findChild<QLabel *>("srInfo")->text().startsWith("DLSS Super Resolution"));
+        QCOMPARE(dl->width(), w.findChild<QPushButton *>("changeDll")->width()); // one column at the right edge
+        for (int i = 0; i < wine->count(); i++) QVERIFY(!wine->itemText(i).contains("DLSS SR"));
     }
     void srChoicesAligned() { // Resolution and SR model start at the same x, in both languages
         for (const char *code : {"en", "pt_BR"}) {

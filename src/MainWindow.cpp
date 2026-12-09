@@ -1,4 +1,6 @@
 #include "MainWindow.h"
+#include <QJsonObject>
+#include <QJsonDocument>
 #include "Style.h"
 #include "NgxDll.h"
 #include "WineEnv.h"
@@ -180,12 +182,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     srRow->addWidget(m_srInfo); srRow->addStretch(); srRow->addWidget(m_srDownload);
     netCard->body()->addLayout(srRow);
     showSrInfo();
-    connect(m_srDownload, &QPushButton::clicked, this, [this] { downloadSr([this](bool ok) { if (ok && m_s.upscaler) restartIfOn(); }); });
+    connect(m_srDownload, &QPushButton::clicked, this, &MainWindow::updateSr);
     // Wine / Proton: where the network runs; DLSS SR needs a Proton (its DXVK-NVAPI)
     auto *wine = new Combo; wine->setObjectName("wine");
     wine->setToolTip(tr("The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton."));
     for (const WineInfo &w : findWines())
-        wine->addItem(hasDxvkNvapi(w) ? w.label + "  ·  " + tr("DLSS SR ok") : w.label, w.wineBin);
+        wine->addItem(w.label, w.wineBin);
     if (const int i = wine->findData(m_s.winePath); i >= 0) wine->setCurrentIndex(i);
     else if (!m_s.winePath.isEmpty()) wine->insertItem(0, m_s.winePath, m_s.winePath), wine->setCurrentIndex(0);
     connect(wine, &QComboBox::currentIndexChanged, this, [this, wine] { m_s.winePath = wine->currentData().toString(); save(); restartIfOn(); });
@@ -285,6 +287,14 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     int nameWidth = 0;
     for (QLabel *l : names) nameWidth = qMax(nameWidth, l->sizeHint().width());
     for (QLabel *l : names) l->setFixedWidth(nameWidth);
+    // the buttons at the card's right edge (Change DLL, Download/Update) as one column, whatever their text
+    QList<QPushButton *> edge = {findChild<QPushButton *>("changeDll"), m_srDownload};
+    int edgeWidth = 0;
+    for (QPushButton *b : edge) {
+        b->ensurePolished();
+        for (const QString &t : {b->text(), tr("Download"), tr("Update")}) edgeWidth = qMax(edgeWidth, b->fontMetrics().horizontalAdvance(t));
+    }
+    for (QPushButton *b : edge) b->setFixedWidth(qMax(edgeWidth + 40, b->sizeHint().width()));
     connect(m_lf, &LiveFlow::stateChanged, this, &MainWindow::showState);
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
     connect(m_lf, &LiveFlow::stats, this, [this](double fps, double ms, QSize size) {
@@ -439,6 +449,29 @@ bool MainWindow::useDll(const QString &fileOrDir) {
     m_dllInfo->setText(QString(tr("nvngx_dlssnr.dll  ·  version %1")).arg(info.version));
     restartIfOn(); // the worker loads the DLL at start
     return true;
+}
+
+void MainWindow::updateSr() {
+    const QString path = srDllDir() + "/nvngx_dlss.dll";
+    auto get = [this](bool ok) { if (ok && m_s.upscaler) restartIfOn(); };
+    if (!isSrDll(path)) { downloadSr(get); return; }
+    if (!m_net) m_net = new QNetworkAccessManager(this);
+    m_srDownload->setEnabled(false);
+    m_srWarning->setText(tr("Checking for a newer DLSS Super Resolution…")); m_srWarning->show();
+    QNetworkRequest q{QUrl(kSrDllApi)};
+    q.setRawHeader("Accept", "application/vnd.github+json");
+    q.setHeader(QNetworkRequest::UserAgentHeader, "dlss5-liveflow");
+    QNetworkReply *r = m_net->get(q);
+    connect(r, &QNetworkReply::finished, this, [this, r, path, get] {
+        r->deleteLater();
+        m_srDownload->setEnabled(true);
+        const QString latest = QJsonDocument::fromJson(r->readAll()).object().value("sha").toString();
+        if (r->error() != QNetworkReply::NoError || latest.isEmpty()) {
+            m_srWarning->setText(tr("Could not check for updates: ") + r->errorString()); return;
+        }
+        if (latest == gitBlobSha1(path)) { m_srWarning->setText(tr("DLSS Super Resolution is up to date.")); return; }
+        downloadSr(get);
+    });
 }
 
 void MainWindow::showSrInfo() {
