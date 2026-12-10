@@ -141,7 +141,7 @@ void main() {
     // no ghost of the other one; something small the estimator lost (a wing, a spinning thing) shows
     // the two frames blended, which is closer to what was there than either alone or shreds of both.
     float wide = max(unmatched(x, 16), unmatched(x, max(48, size().y / 11)));
-    float lost = smoothstep(0.5, 0.8, max(unmatched(x, 4), wide));
+    float lost = max(smoothstep(0.5, 1.0, unmatched(x, 4)), smoothstep(0.5, 0.8, wide));
     vec3 fallback = mix(mix(pHere.rgb, cHere.rgb, t), t < 0.5 ? pHere.rgb : cHere.rgb, smoothstep(0.5, 0.8, wide));
     if (lost >= 1.0) { imageStore(uOut, x, vec4(fallback, 1.0)); return; }
 
