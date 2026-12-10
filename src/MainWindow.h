@@ -19,6 +19,9 @@ public:
 private:
     void downloadSr(std::function<void(bool ok)> done); // nvngx_dlss.dll into srDllDir()
     void showSrInfo();
+    // url into path (kept on failure: the old file stays); progress shown in `status` as "<what>… n%".
+    void downloadFile(const QUrl &url, const QString &path, const QString &what, QLabel *status, std::function<void(bool ok, QString error)> done);
+    void chooseFgEngine(const QString &engine);
     void updateSr(); // downloads only when NVIDIA's file differs from ours
 public:
     void toggle();
@@ -57,7 +60,8 @@ private:
     class QComboBox *m_monitor = nullptr;
     void fillMonitors();
     QLabel *m_warning, *m_status, *m_error;
-    QComboBox *m_look, *m_mult, *m_passes, *m_style;
+    QComboBox *m_look, *m_mult, *m_passes, *m_style, *m_fgEngine = nullptr;
+    QLabel *m_fgNote = nullptr;
     QSlider *m_intensity, *m_tone, *m_structure, *m_skin;
     QCheckBox *m_fg;
     QSystemTrayIcon *m_tray = nullptr;

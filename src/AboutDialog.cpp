@@ -35,7 +35,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
                              a.arg(QString(kRepo) + "/blob/main/LICENSE", tr("License (MIT)")));
     links->setObjectName("aboutLinks"); links->setAlignment(Qt::AlignCenter);
     links->setOpenExternalLinks(true); links->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    auto *third = new QLabel(tr("NVIDIA's DLSS DLLs are under NVIDIA's terms. Built with Qt (LGPLv3)."));
+    auto *third = new QLabel(tr("NVIDIA's DLSS DLLs and runtimes, and the NGX SDK library, are under NVIDIA's terms. dlssg-open (MIT). Built with Qt (LGPLv3)."));
     third->setObjectName("aboutNote"); third->setWordWrap(true); third->setAlignment(Qt::AlignCenter);
     auto *close = new QPushButton(tr("Close")); close->setCursor(Qt::PointingHandCursor);
     connect(close, &QPushButton::clicked, this, &QDialog::accept);

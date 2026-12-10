@@ -79,10 +79,21 @@ Por par de quadros reais:
    é tirada dos dois; uma vista só em um (coberta ou descoberta) é tirada só desse, nunca misturando as duas,
    que é o que cria o rastro duplo. Pixels parados há vários quadros (HUD) ficam como no quadro real.
 
-Qualidade (PSNR do quadro gerado contra o quadro real do meio, `build/manual_fg_eval`, vídeo de 60 FPS
-reduzido a 30): objeto sintético cruzando um fundo 36,7 dB, vídeo real 42,7 dB (mistura simples: 19,4 e
-40,0 dB). Custo do x2 (`build/manual_fg_bench`, RTX 3080 Ti): 1600x860 ~17 ms, 2560x1440 ~16 ms,
-3840x2160 ~37 ms.
+Qualidade (PSNR do quadro gerado contra o quadro real do meio, 7 trechos de um vídeo de 60 FPS reduzido a 30):
+x2 43,9 dB, x4 41,7 dB; objeto sintético rápido com HUD 42,9 dB (HUD 78 dB). Custo do x2
+(`build/manual_fg_bench`, RTX 3080 Ti): 2560x1440 ~17 ms, 3840x2160 ~39 ms.
+
+### NVIDIA DLSS FG (opcional)
+
+A lista Gerador também oferece o DLSS Frame Generation da NVIDIA (o runtime nativo para Linux, baixado do SDK
+do DLSS da NVIDIA no primeiro uso, ~7 MB). Aqui ele não recebe dados de movimento do jogo (só a imagem
+capturada) e depende do próprio fluxo óptico: nos mesmos trechos x2 43,8 dB, x4 41,0 dB, mas o objeto sintético
+rápido 30,1 dB e o HUD 45 dB — o FLOW MFG continua sendo o padrão.
+
+RTX 40/50 rodam como a NVIDIA entrega. Nas RTX 20/30 ele usa o [dlssg-open](https://github.com/dniminenn/dlssg-open)
+(MIT, `third_party/dlssg-open`): o app se reinicia uma vez com o ajuste de NVML e a camada Vulkan dele, o que também
+libera até x6. A compilação precisa de internet uma vez: o CMake baixa os headers e a `libnvsdk_ngx.a` do SDK NGX da
+NVIDIA num commit fixo (`-DLF_DLSS_FG=OFF` compila sem o DLSS FG).
 
 ## Compilar
 
@@ -111,4 +122,5 @@ Registros: `~/.cache/dlss5-liveflow/liveflow.log` e `worker.log`.
 
 ## Licença
 
-[MIT](LICENSE) para o código deste projeto. As DLLs da NVIDIA seguem os termos da NVIDIA.
+[MIT](LICENSE) para o código deste projeto. As DLLs da NVIDIA, o runtime do DLSS FG e a biblioteca do SDK NGX ligada
+para o DLSS FG seguem os termos da NVIDIA. `third_party/dlssg-open` é MIT (LICENSE próprio).

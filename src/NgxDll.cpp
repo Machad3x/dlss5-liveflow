@@ -1,4 +1,5 @@
 #include "NgxDll.h"
+#include <QStandardPaths>
 #include <QCoreApplication>
 #include <QDir>
 extern "C" {
@@ -145,3 +146,5 @@ QString gitBlobSha1(const QString &path) {
     if (!h.addData(&f)) return {};
     return QString::fromLatin1(h.result().toHex());
 }
+
+QString dlssFgDir() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/dlssg"; }

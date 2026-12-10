@@ -1,4 +1,8 @@
 #include "MainWindow.h"
+#include <QSignalBlocker>
+#include <QFileInfo>
+#include <QTimer>
+#include "DlssgOpen.h"
 #include <QScreen>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -163,15 +167,23 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     eff->body()->addWidget(m_back, 0, Qt::AlignHCenter);
 
     // GERAÇÃO DE QUADROS
-    auto *fgCard = new Card(tr("Frame generation  ·  FLOW MFG"));
+    auto *fgCard = new Card(tr("Frame generation"));
     m_fg = new Toggle; m_fg->setObjectName("fg");
     m_mult = new Combo; m_mult->setObjectName("fgMultiplier");
     for (int i = 2; i <= 6; i++) m_mult->addItem(QString("x%1").arg(i), i);
     for (QComboBox *c : {m_passes, m_mult}) c->setFixedWidth(104); // the toggle's width: one right-hand column of controls
     m_style->setFixedWidth(132); // fits "Cinematic"
     auto *fgGrid = twoColumns();
-    fgGrid->addLayout(field("FLOW MFG", m_fg), 0, 0); fgGrid->addLayout(field(tr("Multiplier"), m_mult), 0, 1);
+    m_fgEngine = new Combo; m_fgEngine->setObjectName("fgEngine");
+    m_fgEngine->addItem("FLOW MFG", QString("flow"));
+    m_fgEngine->addItem("NVIDIA DLSS FG", QString("dlss"));
+    m_fgEngine->setToolTip(tr("FLOW MFG is made for captured images; DLSS FG is NVIDIA's (downloaded on first use)."));
+    m_fgEngine->setMinimumWidth(180);
+    fgGrid->addLayout(field(tr("Frame generation"), m_fg), 0, 0); fgGrid->addLayout(field(tr("Multiplier"), m_mult), 0, 1);
+    fgGrid->addLayout(field(tr("Generator"), m_fgEngine, true), 1, 0, 1, 2);
     fgCard->body()->addLayout(fgGrid);
+    m_fgNote = new QLabel; m_fgNote->setObjectName("hint"); m_fgNote->setWordWrap(true); m_fgNote->hide();
+    fgCard->body()->addWidget(m_fgNote);
 
     // REDE: the DLSS 5 DLL in use, replaceable any time
     m_ngxDir = ngxDir.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx" : ngxDir;
@@ -277,6 +289,8 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_presetName = li >= 0 && m_s.look != custom() ? m_s.look : "Natural";
     showParams(m_s.params);
     m_fg->setChecked(m_s.fgEnabled);
+    m_fgEngine->setCurrentIndex(qMax(0, m_fgEngine->findData(m_s.fgEngine)));
+    if (m_s.fgEngine == "dlss") { m_fgNote->setText(tr("NVIDIA DLSS Frame Generation. It gets no motion data from the game here, so fast motion and the HUD come out softer than with FLOW MFG.")); m_fgNote->show(); }
     m_mult->setCurrentIndex(qBound(2, m_s.fgMultiplier, 6) - 2);
     m_passes->setCurrentIndex(qBound(1, m_s.passes, 3) - 1);
     m_updating = false;
@@ -295,7 +309,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         save(); restartIfOn();
     });
     connect(m_passes, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.passes = i + 1; m_lf->setPasses(m_s.passes); save(); });
-    connect(m_fg, &QCheckBox::toggled, this, [this](bool on) { m_s.fgEnabled = on; save(); restartIfOn(); });
+    connect(m_fg, &QCheckBox::toggled, this, [this](bool on) {
+        m_s.fgEnabled = on; save();
+        if (on && m_s.fgEngine == "dlss") chooseFgEngine("dlss"); else restartIfOn(); // may need the restart for dlssg-open
+    });
+    connect(m_fgEngine, &QComboBox::currentIndexChanged, this, [this] { chooseFgEngine(m_fgEngine->currentData().toString()); });
+    connect(m_lf, &LiveFlow::notice, this, [this](const QString &m) { m_fgNote->setText(m); m_fgNote->show(); });
     connect(m_mult, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.fgMultiplier = i + 2; save(); if (m_s.fgEnabled) restartIfOn(); });
 
     // Resolution and SR model start at the same x whatever the language: their names as wide as the wider one
@@ -517,29 +536,70 @@ void MainWindow::showSrInfo() {
     m_srDownload->setText(have ? tr("Update") : tr("Download"));
 }
 
+void MainWindow::downloadFile(const QUrl &url, const QString &path, const QString &what, QLabel *status,
+                              std::function<void(bool ok, QString error)> done) {
+    status->setText(tr("Downloading %1…").arg(what)); status->show();
+    if (!m_net) m_net = new QNetworkAccessManager(this);
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    auto *file = new QSaveFile(path, this);
+    file->open(QIODevice::WriteOnly);
+    QNetworkReply *r = m_net->get(QNetworkRequest(url));
+    connect(r, &QNetworkReply::readyRead, this, [r, file] { file->write(r->readAll()); });
+    connect(r, &QNetworkReply::downloadProgress, this, [status, what](qint64 got, qint64 total) {
+        if (total > 0) status->setText(tr("Downloading %1… %2%").arg(what).arg(got * 100 / total));
+    });
+    connect(r, &QNetworkReply::finished, this, [r, file, done] {
+        r->deleteLater();
+        file->write(r->readAll());
+        const bool ok = r->error() == QNetworkReply::NoError && file->commit();
+        if (!ok) file->cancelWriting();
+        file->deleteLater();
+        done(ok, r->errorString());
+    });
+}
+
 void MainWindow::downloadSr(std::function<void(bool ok)> done) {
     // nvngx_dlss.dll from NVIDIA's public DLSS SDK, into the app's ngx folder; a failed download keeps the one there.
     m_srBusy = true; m_upscaler->setEnabled(false); m_srDownload->setEnabled(false);
-    m_srWarning->setText(tr("Downloading NVIDIA DLSS Super Resolution (~60 MB)…")); m_srWarning->show();
-    if (!m_net) m_net = new QNetworkAccessManager(this);
-    QDir().mkpath(srDllDir());
-    auto *file = new QSaveFile(srDllDir() + "/nvngx_dlss.dll", this);
-    file->open(QIODevice::WriteOnly);
-    QNetworkReply *r = m_net->get(QNetworkRequest(QUrl(kSrDllUrl)));
-    connect(r, &QNetworkReply::readyRead, this, [r, file] { file->write(r->readAll()); });
-    connect(r, &QNetworkReply::downloadProgress, this, [this](qint64 got, qint64 total) {
-        if (total > 0) m_srWarning->setText(tr("Downloading NVIDIA DLSS Super Resolution… %1%").arg(got * 100 / total));
-    });
-    connect(r, &QNetworkReply::finished, this, [this, r, file, done] {
-        r->deleteLater();
-        file->write(r->readAll());
-        const bool ok = r->error() == QNetworkReply::NoError && file->commit() && isSrDll(srDllDir() + "/nvngx_dlss.dll");
-        if (!ok) file->cancelWriting();
-        file->deleteLater();
+    const QString path = srDllDir() + "/nvngx_dlss.dll";
+    downloadFile(QUrl(kSrDllUrl), path, tr("NVIDIA DLSS Super Resolution (~60 MB)"), m_srWarning, [this, path, done](bool ok, const QString &error) {
+        ok = ok && isSrDll(path);
         m_srBusy = false; m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
         showSrInfo();
         if (ok) m_srWarning->hide();
-        else { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + r->errorString()); m_srWarning->show(); }
+        else { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + error); m_srWarning->show(); }
         done(ok);
     });
+}
+
+void MainWindow::chooseFgEngine(const QString &engine) {
+    auto showNote = [this, engine] {
+        m_fgNote->setText(engine == "dlss"
+            ? tr("NVIDIA DLSS Frame Generation. It gets no motion data from the game here, so fast motion and the HUD "
+                 "come out softer than with FLOW MFG.")
+            : QString());
+        m_fgNote->setVisible(engine == "dlss");
+    };
+    if (engine == "flow") { m_s.fgEngine = engine; save(); showNote(); restartIfOn(); return; }
+    const QString lib = dlssFgDir() + "/" + kFgLibName;
+    if (!QFileInfo::exists(lib)) {
+        m_fgEngine->setEnabled(false);
+        downloadFile(QUrl(kFgLibUrl), lib, tr("NVIDIA DLSS Frame Generation (~7 MB)"), m_fgNote, [this, engine](bool ok, const QString &error) {
+            m_fgEngine->setEnabled(true);
+            if (ok) { chooseFgEngine(engine); return; }
+            const QSignalBlocker b(m_fgEngine);
+            m_fgEngine->setCurrentIndex(m_fgEngine->findData(m_s.fgEngine));
+            m_fgNote->setText(tr("Could not download DLSS Frame Generation: ") + error); m_fgNote->show();
+        });
+        return;
+    }
+    m_s.fgEngine = engine; save(); showNote();
+    if (m_s.fgEnabled && dlssgOpenNeeded()) {
+        // RTX 20/30: dlssg-open has to be in place when the app starts (DlssgOpen.h)
+        m_fgNote->setText(tr("Restarting the app to turn DLSS Frame Generation on for this GPU…"));
+        m_lf->stop();
+        QTimer::singleShot(300, this, [] { dlssgOpenRelaunch(QCoreApplication::arguments()); });
+        return;
+    }
+    restartIfOn();
 }

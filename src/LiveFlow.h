@@ -49,11 +49,13 @@ public:
     // Motion, gain and FLOW MFG on this device (start() does it; tools running run() directly may too).
     void attachGpu(VkCompute &vk);
     void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
+    void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
     State state() const { return m_state; }
 signals:
     void stateChanged(LiveFlow::State state, QString message);
     void stats(double fps, double netMs, QSize size);
     void restoreTokenChanged(QByteArray token);
+    void notice(QString message); // something the user should know; Live Flow keeps running
 private:
     void setState(State s, const QString &msg = {});
     void onFrame(QSharedPointer<QImage> img);
@@ -74,7 +76,8 @@ private:
     SceneCut m_sceneCut;
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
     std::unique_ptr<FrameAssist> m_assist;
-    std::unique_ptr<FrameGen> m_gen; // FLOW MFG; absent without a GPU
+    std::unique_ptr<IFrameGen> m_gen; // FLOW MFG or DLSS FG; absent without a GPU
+    QString m_fgEngine = "flow";
     FramePacer m_pacer;
     int m_fgMult = 1, m_shownFrames = 0, m_passes = 1;
     bool m_inFlightReset = false; // motion + gain; absent without a GPU (tests)

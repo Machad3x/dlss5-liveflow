@@ -79,10 +79,21 @@ Per pair of real frames:
    in only one (covered or uncovered) is taken from that one alone, never a blend of the two, which is what
    makes double trails. Pixels still for several frames (HUD) stay as in the real frame.
 
-Quality (PSNR of the generated frame against the real middle frame, `build/manual_fg_eval`, a 60 FPS video
-halved to 30): a synthetic object crossing a background 36.7 dB, real video 42.7 dB (a plain blend: 19.4 and
-40.0 dB). Cost of x2 (`build/manual_fg_bench`, RTX 3080 Ti): 1600x860 ~17 ms, 2560x1440 ~16 ms,
-3840x2160 ~37 ms.
+Quality (PSNR of the generated frame against the real middle frame, 7 clips of a 60 FPS video halved to 30):
+x2 43.9 dB, x4 41.7 dB; a fast synthetic object with a HUD 42.9 dB (HUD 78 dB). Cost of x2
+(`build/manual_fg_bench`, RTX 3080 Ti): 2560x1440 ~17 ms, 3840x2160 ~39 ms.
+
+### NVIDIA DLSS FG (optional)
+
+The Generator list also offers NVIDIA's DLSS Frame Generation (the native Linux runtime, downloaded from
+NVIDIA's DLSS SDK on first use, ~7 MB). It gets no motion data from the game here (only the captured image),
+so it relies on its own optical flow: on the same clips x2 43.8 dB, x4 41.0 dB, but the fast synthetic object
+30.1 dB and the HUD 45 dB — FLOW MFG stays the default.
+
+RTX 40/50 run it as NVIDIA ships it. On RTX 20/30 it uses [dlssg-open](https://github.com/dniminenn/dlssg-open)
+(MIT, `third_party/dlssg-open`): the app restarts itself once with its NVML shim and Vulkan layer on, which also
+allows up to x6. Building needs network once: CMake fetches NVIDIA's NGX SDK headers and `libnvsdk_ngx.a` at a
+fixed commit (`-DLF_DLSS_FG=OFF` builds without DLSS FG).
 
 ## Build
 
@@ -111,4 +122,5 @@ Logs: `~/.cache/dlss5-liveflow/liveflow.log` and `worker.log`.
 
 ## License
 
-[MIT](LICENSE) for this project's own code. NVIDIA's DLLs remain under NVIDIA's terms.
+[MIT](LICENSE) for this project's own code. NVIDIA's DLLs, the DLSS FG runtime and the NGX SDK library linked
+for DLSS FG remain under NVIDIA's terms. `third_party/dlssg-open` is MIT (its own LICENSE).

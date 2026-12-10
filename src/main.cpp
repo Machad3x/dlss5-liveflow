@@ -1,5 +1,6 @@
 #include "LiveFlow.h"
 #include "KWinScreencast.h"
+#include "DlssgOpen.h"
 #include <QCoreApplication>
 #include "MainWindow.h"
 #include "NgxDll.h"
@@ -32,6 +33,7 @@ int main(int argc, char **argv) {
     cli.addOption({"screen", QCoreApplication::translate("main", "With --headless-on: whole screen instead of a window.")});
     cli.addOption({"dll", QCoreApplication::translate("main", "Path of nvngx_dlssnr.dll."), "path"});
     cli.addOption({"fg", QCoreApplication::translate("main", "With --headless-on: FLOW MFG with this multiplier (2-6)."), "n"});
+    cli.addOption({"fg-engine", QCoreApplication::translate("main", "With --headless-on: frame generator, flow or dlss."), "name"});
     cli.addOption({"passes", QCoreApplication::translate("main", "With --headless-on: network passes per frame (1-3)."), "n"});
     cli.process(app);
 
@@ -41,6 +43,8 @@ int main(int argc, char **argv) {
         if (cli.isSet("screen")) s.mode = Settings::Mode::Screen;
         if (cli.isSet("fg")) { s.fgEnabled = true; s.fgMultiplier = cli.value("fg").toInt(); }
         if (cli.isSet("passes")) s.passes = qBound(1, cli.value("passes").toInt(), 3);
+        if (cli.isSet("fg-engine")) s.fgEngine = cli.value("fg-engine") == "dlss" ? "dlss" : "flow";
+        if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments());
         auto *lf = new LiveFlow(&app);
         QObject::connect(lf, &LiveFlow::stateChanged, [&](LiveFlow::State st, const QString &m) {
             std::printf("state %d %s\n", int(st), qPrintable(m)); std::fflush(stdout);
@@ -54,6 +58,7 @@ int main(int argc, char **argv) {
         return app.exec();
     }
     Settings s = Settings::load(settingsPath());
+    if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments()); // RTX 20/30
     if (!validateNgxDll(s.dllPath).ok) {
         SetupWizard wiz(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx");
         if (wiz.exec() != QDialog::Accepted) return 0;

@@ -34,6 +34,8 @@ target_compile_definitions(liveflow_core PUBLIC LF_VERSION="${PROJECT_VERSION}")
 target_include_directories(liveflow_core PUBLIC src common PRIVATE worker)
 target_link_libraries(liveflow_core PUBLIC Qt6::Gui Qt6::Widgets Qt6::Svg Qt6::DBus Qt6::Concurrent Qt6::Network PkgConfig::PIPEWIRE PkgConfig::WAYLAND LayerShellQt::Interface)
 
+include(cmake/nvidia_ngx.cmake)
+
 qt_add_executable(dlss5-liveflow src/main.cpp)
 target_link_libraries(dlss5-liveflow PRIVATE liveflow_core)
 
@@ -100,6 +102,9 @@ lf_test(motion)
 lf_test(flowmfg)
 lf_test(framepacer)
 lf_test(mainwindow)
+
+include(GNUInstallDirs)
+include(cmake/dlssg_open.cmake)
 
 # Install: the app in bin/, the Wine worker where workerExePath() looks (../lib/dlss5-liveflow), the menu entry.
 include(GNUInstallDirs)

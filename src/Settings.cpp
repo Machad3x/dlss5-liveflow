@@ -33,6 +33,7 @@ Settings Settings::load(const QString &path) {
     }
     s.mode = o["mode"].toString() == "screen" ? Mode::Screen : Mode::Window;
     s.fgEnabled = o["fgEnabled"].toBool(false);
+    s.fgEngine = o["fgEngine"].toString() == "dlss" ? "dlss" : "flow";
     s.fgMultiplier = std::clamp(o["fgMultiplier"].toInt(2), 2, 6);
     s.passes = std::clamp(o["passes"].toInt(1), 1, 3);
     s.model = std::clamp(o["model"].toInt(0), 0, 1);
@@ -54,7 +55,7 @@ bool Settings::save(const QString &path) const {
                   {"localTone", params.localTone}, {"localStructure", params.localStructure},
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
-                  {"fgEnabled", fgEnabled}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"dllPath", dllPath},
+                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"dllPath", dllPath},
                   {"winePath", winePath}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path); // atomic: never leaves a half-written settings file

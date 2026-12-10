@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
+#include "DlssgOpen.h"
 #include <QStandardPaths>
 
 QStringList defaultWineRoots() {
@@ -30,6 +31,7 @@ QList<WineInfo> findWines(const QStringList &roots) {
 static bool runWine(const WineInfo &wine, const QString &prefix, const QStringList &args, QString *err) {
     QProcess p;
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
+    stripDlssgOpen(e);
     e.insert("WINEPREFIX", prefix); e.insert("WINEDEBUG", "-all"); e.insert("WINEDLLOVERRIDES", "mscoree,mshtml=");
     p.setProcessEnvironment(e);
     p.start(wine.wineBin, args);
@@ -78,6 +80,7 @@ unsigned detectGpuArch(QString *err) {
 
 QProcessEnvironment workerEnvironment(const QString &prefixDir, unsigned arch) {
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
+    stripDlssgOpen(e); // DLSS SR in the worker keeps the real GPU
     e.insert("WINEPREFIX", prefixDir);
     e.insert("WINEDEBUG", "-all");
     e.insert("LF_GPU_ARCH", "0x" + QString::number(arch, 16));

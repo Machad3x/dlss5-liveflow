@@ -3,6 +3,9 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <chrono>
 #include <unistd.h>
+#include "DlssFg.h"
+#include "DlssgOpen.h"
+#include "FrameGen.h"
 #include "KWinScripts.h"
 #include "NgxDll.h"
 #include "Overlay.h"
@@ -227,6 +230,7 @@ void LiveFlow::start(const Settings &s) {
     auto fail = [this](const QString &m) { finish(State::Error, m); };
     m_params = s.params;
     setFrameGen(s.fgEnabled, s.fgMultiplier);
+    setFrameGenEngine(s.fgEngine);
     setPasses(s.passes);
     setResScale(s.netScale());
     setUpscaler(s.upscaler);
@@ -364,9 +368,23 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         m_assist = std::make_unique<FrameAssist>();
         if (!m_assist->init(vk)) { m_assist.reset(); log("motion estimate unavailable - running without it"); }
     }
+    if (!m_gen && m_fgMult > 1 && m_fgEngine == "dlss") {
+        auto g = std::make_unique<DlssFg>();
+        QString why;
+        if (g->init(dlssFgDir(), &why)) {
+            if (g->maxMultiplier() < m_fgMult) log(QString("DLSS FG: at most x%1 on this GPU").arg(g->maxMultiplier()));
+            m_fgMult = qMin(m_fgMult, g->maxMultiplier());
+            m_gen = std::move(g);
+            log(QString("frame generation: DLSS FG (max x%1%2)").arg(g->maxMultiplier()).arg(dlssgOpenActive() ? ", dlssg-open" : ""));
+        } else {
+            log("DLSS FG unavailable (" + why + ") - using FLOW MFG");
+            emit notice(QCoreApplication::translate("LiveFlow", "DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.").arg(why));
+        }
+    }
     if (!m_gen && m_fgMult > 1) {
-        m_gen = std::make_unique<FrameGen>();
-        if (!m_gen->init(vk)) { m_gen.reset(); log("FLOW MFG unavailable - running without frame generation"); }
+        auto g = std::make_unique<FrameGen>();
+        if (g->init(vk)) m_gen = std::move(g);
+        else log("FLOW MFG unavailable - running without frame generation");
     }
     if (QScreen *sc = QGuiApplication::primaryScreen()) m_pacer.setRefreshNs(qint64(1e9 / qMax(30.0, sc->refreshRate())));
 }

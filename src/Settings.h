@@ -13,6 +13,7 @@ public:
     LookParams params = defaultParams();
     Mode mode = Mode::Window;
     bool fgEnabled = false;
+    QString fgEngine = "flow"; // "flow" (FLOW MFG) or "dlss" (DLSS Frame Generation)
     int fgMultiplier = 2;
     int passes = 1; // network runs per frame, 1-3
     bool upscaler = false; // Upscaling: the network runs at resScale and DLSS SR (nvngx_dlss.dll) brings it back
