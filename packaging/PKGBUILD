@@ -1,14 +1,19 @@
 # Local package of this repository (personal use). Build from packaging/: makepkg -si
 pkgname=dlss5-liveflow
-pkgver=0.1.0
+pkgver=0.1.0.r24.g4169ddd
 pkgrel=1
 pkgdesc="Live Flow do DLSS 5 no Linux (KDE Wayland): a rede da NVIDIA via Wine sobre uma janela ou a tela"
 arch=('x86_64')
 license=('custom:private')
 depends=('nvidia-utils' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'vulkan-icd-loader' 'wine' 'wayland')
-makedepends=('cmake' 'mingw-w64-gcc' 'shaderc' 'vulkan-headers' 'qt6-tools')
+makedepends=('git' 'cmake' 'mingw-w64-gcc' 'shaderc' 'vulkan-headers' 'qt6-tools')
 options=('!strip' '!debug') # the worker is a Windows PE: leave it to mingw
 source=()
+
+# version from git, so every commit makes a new package (else makepkg -si reinstalls the one already built)
+pkgver() {
+    printf "0.1.0.r%s.g%s" "$(git -C "$startdir/.." rev-list --count HEAD)" "$(git -C "$startdir/.." rev-parse --short HEAD)"
+}
 
 build() {
     cmake -S "$startdir/.." -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
