@@ -126,7 +126,7 @@ void main() {
     float t = p.t;
     vec4 cHere = imageLoad(uCur, x), pHere = imageLoad(uPrev, x);
     // an overlay that has not moved for a while is shown as it is: no motion of the scene below drags it
-    if (imageLoad(uStill, x).x >= kStillPairs) { imageStore(uOut, x, vec4(cHere.rgb, 1.0)); return; }
+    if (imageLoad(uStill, x).x >= kStillPairs) { imageStore(uOut, x, vec4(mix(pHere.rgb, cHere.rgb, t), 1.0)); return; }
 
     // no correspondence around here: the nearer real frame as it is (no warp, no ghost of the other image)
     float lost = smoothstep(0.5, 0.8, max(unmatched(x, 4), unmatched(x, 16))); // near, and the wider area (islands of chance matches)
