@@ -39,6 +39,7 @@ layout(push_constant) uniform P {
 
 const float kCap = 0.25;      // a sample's miss counts at most this much (occlusions, specular)
 const float kNudge = 0.003;   // a nudge or zero must win by this: no drift in flat areas
+const float kSmooth = 0.004, kSmoothCap = 3.0; // REFINE: per texel away from the neighbourhood's median motion
 const float kLength = 0.002;  // full search: per texel of motion, so ties go to the smaller motion
 
 // The frames at this level (dir 0: back, from cur into prev; dir 1: fwd, from prev into cur)
@@ -123,38 +124,40 @@ void main() {
     vec4 own = imageLoad(uFlowIn, x), outv;
     const ivec2 ring[8] = ivec2[8](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1), ivec2(-1, -1), ivec2(1, -1), ivec2(-1, 1), ivec2(1, 1));
     for (int dir = 0; dir < 2; dir++) {
-        vec2 best = pick(own, dir); float bc = cost(dir, x, best);
-        // neighbours: a motion that fits better here spreads (ties keep our own)
-        float mx[9], my[9];
-        mx[0] = best.x; my[0] = best.y;
-        for (int i = 0; i < 8; i++) {
-            vec2 v = pick(imageLoad(uFlowIn, clamp(x + ring[i] * p.step, ivec2(0), p.size - 1)), dir);
-            mx[i + 1] = v.x; my[i + 1] = v.y;
-            float c = cost(dir, x, v);
-            if (c < bc) { bc = c; best = v; }
-        }
+        vec2 cand[9]; float mx[9], my[9];
+        cand[0] = pick(own, dir);
+        for (int i = 0; i < 8; i++) cand[i + 1] = pick(imageLoad(uFlowIn, clamp(x + ring[i] * p.step, ivec2(0), p.size - 1)), dir);
+        for (int i = 0; i < 9; i++) { mx[i] = cand[i].x; my[i] = cand[i].y; }
         // their per-axis median (sorting networks are overkill for 9: partial selection)
         for (int i = 0; i < 5; i++)
             for (int j = i + 1; j < 9; j++) {
                 if (mx[j] < mx[i]) { float s = mx[i]; mx[i] = mx[j]; mx[j] = s; }
                 if (my[j] < my[i]) { float s = my[i]; my[i] = my[j]; my[j] = s; }
             }
-        { vec2 v = vec2(mx[4], my[4]); float c = cost(dir, x, v); if (c < bc) { bc = c; best = v; } }
-        if ((p.flags & 2) != 0) { vec2 v = pick(imageLoad(uHistory, x), dir); float c = cost(dir, x, v) + kNudge; if (c < bc) { bc = c; best = v; } }
-        { float c = cost(dir, x, vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
-        // nudges around the winner: whole texels, then (level 0) half and quarter texels
+        vec2 med = vec2(mx[4], my[4]);
+        // Every candidate pays for straying from the median around it: where the image says little
+        // (flat or repeating areas) the motion of the surroundings wins instead of whatever noise
+        // matches best. Capped, so a real edge of motion only pays a fixed toll.
+#define COST(v) (cost(dir, x, v) + kSmooth * min(length((v) - med), kSmoothCap))
+        vec2 best = cand[0]; float bc = COST(best);
+        // neighbours: a motion that fits better here spreads (ties keep our own)
+        for (int i = 1; i < 9; i++) { float c = COST(cand[i]); if (c < bc) { bc = c; best = cand[i]; } }
+        { float c = COST(med); if (c < bc) { bc = c; best = med; } }
+        if ((p.flags & 2) != 0) { vec2 v = pick(imageLoad(uHistory, x), dir); float c = COST(v) + kNudge; if (c < bc) { bc = c; best = v; } }
+        { float c = COST(vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
+        // nudges around the winner: whole texels, then (level 0) down to an eighth of a texel
         vec2 centre = best;
         for (int i = 0; i < 8; i++) {
             vec2 v = centre + vec2(ring[i]);
-            float c = cost(dir, x, v) + kNudge;
+            float c = COST(v) + kNudge;
             if (c < bc) { bc = c; best = v; }
         }
         if ((p.flags & 1) != 0)
-            for (float s = 0.5; s >= 0.25; s *= 0.5) {
+            for (float s = 0.5; s >= 0.125; s *= 0.5) {
                 centre = best;
                 for (int i = 0; i < 8; i++) {
                     vec2 v = centre + s * vec2(ring[i]);
-                    float c = cost(dir, x, v) + kNudge * 0.5;
+                    float c = COST(v) + kNudge * 0.5;
                     if (c < bc) { bc = c; best = v; }
                 }
             }
