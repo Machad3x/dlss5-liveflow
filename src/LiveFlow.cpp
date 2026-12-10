@@ -375,8 +375,8 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         if (g->init(dlssFgDir(), &why)) {
             if (g->maxMultiplier() < m_fgMult) log(QString("DLSS FG: at most x%1 on this GPU").arg(g->maxMultiplier()));
             m_fgMult = qMin(m_fgMult, g->maxMultiplier());
-            m_gen = std::move(g);
             log(QString("frame generation: DLSS FG (max x%1%2)").arg(g->maxMultiplier()).arg(dlssgOpenActive() ? ", dlssg-open" : ""));
+            m_gen = std::move(g);
         } else {
             log("DLSS FG unavailable (" + why + ") - using FLOW MFG");
             emit notice(QCoreApplication::translate("LiveFlow", "DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.").arg(why));
