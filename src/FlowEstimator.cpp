@@ -100,7 +100,8 @@ void FlowEstimator::run(VkCommandBuffer cb, const VkTexture &prev, const VkTextu
             dispatch(cb, Up, s, t);
         }
         const int history = l == 0 && m_haveHistory ? 2 : 0;
-        for (int step : {4, 2, 1}) refine(step, history);
+        // the last pair's motion is a candidate at every level: what was found once is not lost again
+        for (int step : {4, 2, 1}) refine(step, m_haveHistory ? 2 | l << 4 : 0);
         if (l == 0) {
             refine(1, 1 | history); // sub-pixel
             for (int step : {2, 1}) refine(step, 4); // settle

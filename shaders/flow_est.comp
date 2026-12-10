@@ -34,7 +34,7 @@ layout(push_constant) uniform P {
     int radius;      // PASS_SEARCH
     int step;        // PASS_REFINE: neighbour distance
     int ratio;       // frame / level 0
-    int flags;       // 1: sub-pixel nudges, 2: history valid, 4: settle
+    int flags;       // 1: sub-pixel nudges, 2: history valid, 4: settle; >> 4: the level (history is level 0)
 } p;
 
 const float kCap = 0.25;      // a sample's miss counts at most this much (occlusions, specular)
@@ -151,7 +151,7 @@ void main() {
         // pull to the median. The sub-pixel search fits each texel on its own and leaves the motion
         // of one surface ragged; this evens it out without moving its edges.
         if ((p.flags & 4) != 0) { if (dir == 0) outv.xy = best; else outv.zw = best; continue; }
-        if ((p.flags & 2) != 0) { vec2 v = pick(imageLoad(uHistory, x), dir); if (v != best) { float c = COST(v) + kNudge; if (c < bc) { bc = c; best = v; } } }
+        if ((p.flags & 2) != 0) { int sc = 1 << (p.flags >> 4); vec2 v = pick(imageLoad(uHistory, min(x * sc + sc / 2, imageSize(uHistory) - 1)), dir) / float(sc); if (v != best) { float c = COST(v) + kNudge; if (c < bc) { bc = c; best = v; } } }
         if (best != vec2(0.0)) { float c = COST(vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
         // nudges around the winner: whole texels, then (level 0) down to an eighth of a texel
         vec2 centre = best;
