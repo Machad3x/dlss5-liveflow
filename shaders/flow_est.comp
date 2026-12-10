@@ -170,6 +170,11 @@ void main() {
     const ivec2 dirs[8] = ivec2[8](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1), ivec2(-1, -1), ivec2(1, -1), ivec2(-1, 1), ivec2(1, 1));
     for (int dir = 0; dir < 2; dir++) {
         if (roundTrip(dir, x, pick(own, dir)) <= 1.0) continue;
+        // A pixel of prev about to be covered was seen coming in: the last pair's back motion is
+        // defined on this very frame, and what is behind keeps its pace, so of the motions around the
+        // one nearest to it is favoured. (Nothing like it for a pixel of cur just uncovered: that
+        // one was never seen before.)
+        bool seen = dir == 1 && (p.flags & 2) != 0; vec2 was = -imageLoad(uHistory, x).xy;
         vec3 me = src(dir, x);
         float bestD = 1e9; vec2 best = pick(own, dir);
         for (int k = 0; k < 8; k++)
@@ -179,7 +184,7 @@ void main() {
                 vec2 v = pick(imageLoad(uFlowIn, n), dir);
                 if (roundTrip(dir, n, v) > 1.0) continue;
                 vec3 d = abs(src(dir, n) - me);
-                float score = (d.r + d.g + d.b) / 3.0 + 0.002 * float(r);
+                float score = (d.r + d.g + d.b) / 3.0 + 0.002 * float(r) + (seen ? 0.05 * min(length(v - was), 4.0) : 0.0);
                 if (score < bestD) bestD = score; else break;
                 best = v;
                 break;
