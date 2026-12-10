@@ -4,6 +4,7 @@
 #include <chrono>
 #include <unistd.h>
 #include "DlssFg.h"
+#include "FsrFg.h"
 #include "DlssgOpen.h"
 #include "FrameGen.h"
 #include "KWinScripts.h"
@@ -379,6 +380,19 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         } else {
             log("DLSS FG unavailable (" + why + ") - using FLOW MFG");
             emit notice(QCoreApplication::translate("LiveFlow", "DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.").arg(why));
+        }
+    }
+    if (!m_gen && m_fgMult > 1 && m_fgEngine == "fsr") {
+        auto g = std::make_unique<FsrFg>();
+        QString why;
+        if (g->init(vk, &why)) {
+            if (m_fgMult > 2) log("FSR 3.1 FG: x2 only");
+            m_fgMult = 2;
+            m_gen = std::move(g);
+            log("frame generation: FSR 3.1 FG");
+        } else {
+            log("FSR 3.1 FG unavailable (" + why + ") - using FLOW MFG");
+            emit notice(QCoreApplication::translate("LiveFlow", "FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.").arg(why));
         }
     }
     if (!m_gen && m_fgMult > 1) {

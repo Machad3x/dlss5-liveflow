@@ -177,7 +177,8 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_fgEngine = new Combo; m_fgEngine->setObjectName("fgEngine");
     m_fgEngine->addItem("FLOW MFG", QString("flow"));
     m_fgEngine->addItem("NVIDIA DLSS FG", QString("dlss"));
-    m_fgEngine->setToolTip(tr("FLOW MFG is made for captured images; DLSS FG is NVIDIA's (downloaded on first use)."));
+    m_fgEngine->addItem("AMD FSR 3.1 FG", QString("fsr"));
+    m_fgEngine->setToolTip(tr("FLOW MFG is made for captured images; DLSS FG is NVIDIA's (downloaded on first use); FSR 3.1 FG is AMD's (x2 only)."));
     m_fgEngine->setMinimumWidth(180);
     fgGrid->addLayout(field(tr("Frame generation"), m_fg), 0, 0); fgGrid->addLayout(field(tr("Multiplier"), m_mult), 0, 1);
     fgGrid->addLayout(field(tr("Generator"), m_fgEngine, true), 1, 0, 1, 2);
@@ -290,7 +291,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     showParams(m_s.params);
     m_fg->setChecked(m_s.fgEnabled);
     m_fgEngine->setCurrentIndex(qMax(0, m_fgEngine->findData(m_s.fgEngine)));
-    if (m_s.fgEngine == "dlss") { m_fgNote->setText(tr("NVIDIA DLSS Frame Generation. It gets no motion data from the game here, so fast motion and the HUD come out softer than with FLOW MFG.")); m_fgNote->show(); }
+    showFgNote(m_s.fgEngine);
     m_mult->setCurrentIndex(qBound(2, m_s.fgMultiplier, 6) - 2);
     m_passes->setCurrentIndex(qBound(1, m_s.passes, 3) - 1);
     m_updating = false;
@@ -572,15 +573,19 @@ void MainWindow::downloadSr(std::function<void(bool ok)> done) {
     });
 }
 
+void MainWindow::showFgNote(const QString &engine) {
+    if (engine == "dlss")
+        m_fgNote->setText(tr("NVIDIA DLSS Frame Generation. It gets no motion data from the game here, so fast motion and the HUD "
+                             "come out softer than with FLOW MFG."));
+    else if (engine == "fsr")
+        m_fgNote->setText(tr("AMD FSR 3.1 frame generation, on FLOW MFG's motion estimate. x2 only; the HUD comes out softer "
+                             "than with FLOW MFG."));
+    m_fgNote->setVisible(engine != "flow");
+}
+
 void MainWindow::chooseFgEngine(const QString &engine) {
-    auto showNote = [this, engine] {
-        m_fgNote->setText(engine == "dlss"
-            ? tr("NVIDIA DLSS Frame Generation. It gets no motion data from the game here, so fast motion and the HUD "
-                 "come out softer than with FLOW MFG.")
-            : QString());
-        m_fgNote->setVisible(engine == "dlss");
-    };
-    if (engine == "flow") { m_s.fgEngine = engine; save(); showNote(); restartIfOn(); return; }
+    auto showNote = [this, engine] { showFgNote(engine); };
+    if (engine != "dlss") { m_s.fgEngine = engine; save(); showNote(); restartIfOn(); return; }
     const QString lib = dlssFgDir() + "/" + kFgLibName;
     if (!QFileInfo::exists(lib)) {
         m_fgEngine->setEnabled(false);

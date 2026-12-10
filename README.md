@@ -95,6 +95,13 @@ RTX 40/50 run it as NVIDIA ships it. On RTX 20/30 it uses [dlssg-open](https://g
 allows up to x6. Building needs network once: CMake fetches NVIDIA's NGX SDK headers and `libnvsdk_ngx.a` at a
 fixed commit (`-DLF_DLSS_FG=OFF` builds without DLSS FG).
 
+### AMD FSR 3.1 FG (optional)
+
+Also in the Generator list, x2 only: AMD's FSR 3.1 frame interpolation from the FidelityFX SDK v1.1.4
+(`third_party/fidelityfx`, MIT, with a few changes to build on Linux; its shaders are precompiled). Fed only the image,
+FSR just blends the two frames (video 40.7 dB, fast object 21.3 dB), so it gets FLOW MFG's motion estimate and does
+the synthesis: video 43.4 dB, fast object 35.3 dB, HUD 38 dB.
+
 ## Build
 
 ```sh
@@ -123,4 +130,4 @@ Logs: `~/.cache/dlss5-liveflow/liveflow.log` and `worker.log`.
 ## License
 
 [MIT](LICENSE) for this project's own code. NVIDIA's DLLs, the DLSS FG runtime and the NGX SDK library linked
-for DLSS FG remain under NVIDIA's terms. `third_party/dlssg-open` is MIT (its own LICENSE).
+for DLSS FG remain under NVIDIA's terms. `third_party/dlssg-open` and `third_party/fidelityfx` (AMD) are MIT (their own LICENSE files).

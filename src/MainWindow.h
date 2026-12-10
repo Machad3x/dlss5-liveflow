@@ -22,6 +22,7 @@ private:
     // url into path (kept on failure: the old file stays); progress shown in `status` as "<what>… n%".
     void downloadFile(const QUrl &url, const QString &path, const QString &what, QLabel *status, std::function<void(bool ok, QString error)> done);
     void chooseFgEngine(const QString &engine);
+    void showFgNote(const QString &engine);
     void updateSr(); // downloads only when NVIDIA's file differs from ours
 public:
     void toggle();

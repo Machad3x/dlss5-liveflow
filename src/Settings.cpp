@@ -33,7 +33,8 @@ Settings Settings::load(const QString &path) {
     }
     s.mode = o["mode"].toString() == "screen" ? Mode::Screen : Mode::Window;
     s.fgEnabled = o["fgEnabled"].toBool(false);
-    s.fgEngine = o["fgEngine"].toString() == "dlss" ? "dlss" : "flow";
+    s.fgEngine = o["fgEngine"].toString();
+    if (s.fgEngine != "dlss" && s.fgEngine != "fsr") s.fgEngine = "flow";
     s.fgMultiplier = std::clamp(o["fgMultiplier"].toInt(2), 2, 6);
     s.passes = std::clamp(o["passes"].toInt(1), 1, 3);
     s.model = std::clamp(o["model"].toInt(0), 0, 1);
