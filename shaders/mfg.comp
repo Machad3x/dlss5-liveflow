@@ -44,6 +44,28 @@ vec4 name(vec2 q) { \
 BILINEAR(prevAt, uPrev)
 BILINEAR(curAt, uCur)
 BILINEAR(backAt, uBack)
+// Catmull-Rom reads of the frames for the output colour: a bilinear read at a fractional position
+// blurs (most at half a pixel, the usual place for a frame between two), which shows on text and texture.
+// Clamped to the range of the 4 nearest pixels: no ringing.
+#define BICUBIC(name, img) \
+vec3 name(vec2 q) { \
+    q = clamp(q, vec2(0.0), vec2(size() - 1)); \
+    ivec2 i = ivec2(floor(q)); vec2 f = q - vec2(i); \
+    vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f); \
+    vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f); \
+    float wx[4] = float[4](w0.x, w1.x, w2.x, w3.x), wy[4] = float[4](w0.y, w1.y, w2.y, w3.y); \
+    vec3 sum = vec3(0.0), lo = vec3(1.0), hi = vec3(0.0); \
+    for (int dy = 0; dy < 4; dy++) \
+        for (int dx = 0; dx < 4; dx++) { \
+            vec3 c = imageLoad(img, clamp(i + ivec2(dx, dy) - 1, ivec2(0), size() - 1)).rgb; \
+            sum += wx[dx] * wy[dy] * c; \
+            if (dx >= 1 && dx <= 2 && dy >= 1 && dy <= 2) { lo = min(lo, c); hi = max(hi, c); } \
+        } \
+    return clamp(sum, lo, hi); \
+}
+BICUBIC(prevSharp, uPrev)
+BICUBIC(curSharp, uCur)
+
 BILINEAR(fwdAt, uFwd)
 
 // How much of the area around x (7x7 samples, `step` apart) has no correspondence between the two frames (failed round trip or
@@ -141,7 +163,7 @@ void main() {
         vec2 u = flow[s];
         vec2 qp = xf - t * u, qc = xf + (1.0 - t) * u;
         bool inP = inside(qp), inC = inside(qc);
-        vec3 a = prevAt(qp).rgb, c = curAt(qc).rgb;
+        vec3 a = prevSharp(qp), c = curSharp(qc);
         bool both = (key[s] >> 30) == 0u && inP && inC; // seen in both frames
         float m = miss(a, c);
         vec3 col;
