@@ -34,13 +34,14 @@ layout(push_constant) uniform P {
     int radius;      // PASS_SEARCH
     int step;        // PASS_REFINE: neighbour distance
     int ratio;       // frame / level 0
-    int flags;       // 1: sub-pixel nudges, 2: history valid, 4: settle; >> 4: the level (history is level 0)
+    int flags;       // 1: sub-pixel nudges, 2: history valid, 4: settle, 8: wide search where nothing fits; >> 4: the level (history is level 0)
 } p;
 
 const float kCap = 0.25;      // a sample's miss counts at most this much (occlusions, specular)
 const float kNudge = 0.003;   // a nudge or zero must win by this: no drift in flat areas
 const float kSettle = 10.0;
 const float kSmooth = 0.004, kSmoothCap = 3.0; // REFINE: per texel away from the neighbourhood's median motion
+const int kWide = 10; const float kBad = 0.05, kWideWin = 0.5; // REFINE: the search of badly matched texels
 const float kLength = 0.002;  // full search: per texel of motion, so ties go to the smaller motion
 
 // The frames at this level (dir 0: back, from cur into prev; dir 1: fwd, from prev into cur)
@@ -153,6 +154,28 @@ void main() {
         if ((p.flags & 4) != 0) { if (dir == 0) outv.xy = best; else outv.zw = best; continue; }
         if ((p.flags & 2) != 0) { int sc = 1 << (p.flags >> 4); vec2 v = pick(imageLoad(uHistory, min(x * sc + sc / 2, imageSize(uHistory) - 1)), dir) / float(sc); if (v != best) { float c = COST(v) + kNudge; if (c < bc) { bc = c; best = v; } } }
         if (best != vec2(0.0)) { float c = COST(vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
+        // Nothing around fits (flag 8, coarse levels): something small and fast, under a texel at the
+        // coarsest level so the full search there never saw it, and further than the nudges reach.
+        // A search of every motion within kWide texels, paid only by the texels that match badly,
+        // and taken only if it fits far better (an occlusion finds nothing that does).
+        if ((p.flags & 8) != 0 && bc > kBad) {
+            // (every second motion and 5 of the samples to find it; the nudges below finish the job)
+            vec2 wb = best; float wc = 1e9;
+            for (int dy = -kWide; dy <= kWide; dy += 2)
+                for (int dx = -kWide; dx <= kWide; dx += 2) {
+                    vec2 v = vec2(dx, dy); float c = kLength * length(v);
+                    for (int i = 0; i < 5; i++) {
+                        ivec2 o = ivec2(i == 1 ? -1 : i == 2 ? 1 : 0, i == 3 ? -1 : i == 4 ? 1 : 0);
+                        vec3 d = abs(src(dir, x + o) - dst(dir, vec2(x + o) + v));
+                        c += min((d.r + d.g + d.b) / 3.0, kCap) / 5.0;
+                    }
+                    if (c < wc) { wc = c; wb = v; }
+                }
+            for (int i = 0; i < 9; i++) { // the motions between: the best of the 3x3 around the find
+                vec2 v = wb + vec2(i % 3 - 1, i / 3 - 1); float c = COST(v);
+                if (c < kWideWin * bc) { bc = c; best = v; }
+            }
+        }
         // nudges around the winner: whole texels, then (level 0) down to an eighth of a texel
         vec2 centre = best;
         for (int i = 0; i < 8; i++) {

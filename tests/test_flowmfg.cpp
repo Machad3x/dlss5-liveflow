@@ -76,6 +76,22 @@ private slots:
         QCOMPARE(f[0].size(), QSize(256, 128));
         QCOMPARE(g.generate(square(98), 2, 1 / 30.0, true).size(), 0); // reset (scene cut) starts it over
     }
+    void smallFastOverStill() {
+        // Something small and fast over a background that has stood still for a while: it must be at
+        // the place between in the generated frame, not hidden by the pixels kept as still.
+        QImage bg(320, 180, QImage::Format_RGBA8888);
+        QRandomGenerator rng(7);
+        { QImage n(40, 23, QImage::Format_RGBA8888); for (int y = 0; y < 23; y++) for (int x = 0; x < 40; x++) n.setPixelColor(x, y, QColor(rng.bounded(40, 200), rng.bounded(40, 200), rng.bounded(40, 200)));
+          bg = n.scaled(bg.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888); }
+        auto at = [&](double i) { QImage f = bg; QPainter(&f).fillRect(QRectF(30 + 20 * i, 80, 12, 12), Qt::red); return f; };
+        FrameGen g; QVERIFY(g.init(vk));
+        QList<QImage> out;
+        for (int i = 0; i < 7; i++) out = g.generate(at(i), 1, 1 / 30.0, false);
+        QCOMPARE(out.size(), 1);
+        const QImage mid = out[0].convertToFormat(QImage::Format_RGBA8888);
+        const double d = meanDiff(mid, at(5.5), QRect(30 + 110, 80, 12, 12));
+        QVERIFY2(d < 25, qPrintable(QString("object box mean diff %1").arg(d)));
+    }
     void tEndpoints() {
         const QImage a = square(50), b = square(82);
         const double d0 = meanDiff(frameAt(a, b, 0.0f), a, a.rect()), d1 = meanDiff(frameAt(a, b, 1.0f), b, b.rect());

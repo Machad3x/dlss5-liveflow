@@ -2,7 +2,7 @@
 
 static const char *const kPassNames[] = {"est_down0", "est_down", "est_search", "est_up", "est_refine", "est_fill", "est_out"};
 static constexpr uint32_t kBindings = 11;
-static constexpr int kMaxW = 800, kMaxH = 450, kMinLevel = 16;
+static constexpr int kMaxW = 800, kMaxH = 450, kMinLevel = 16, kWideLevel = 256;
 static constexpr VkFormat kPix = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 FlowEstimator::~FlowEstimator() {
@@ -101,7 +101,7 @@ void FlowEstimator::run(VkCommandBuffer cb, const VkTexture &prev, const VkTextu
         }
         const int history = l == 0 && m_haveHistory ? 2 : 0;
         // the last pair's motion is a candidate at every level: what was found once is not lost again
-        for (int step : {4, 2, 1}) refine(step, m_haveHistory ? 2 | l << 4 : 0);
+        for (int step : {4, 2, 1}) refine(step, (m_haveHistory ? 2 | l << 4 : 0) | (l > 0 && s.width() <= kWideLevel && step == 4 ? 8 : 0));
         if (l == 0) {
             refine(1, 1 | history); // sub-pixel
             for (int step : {2, 1}) refine(step, 4); // settle
