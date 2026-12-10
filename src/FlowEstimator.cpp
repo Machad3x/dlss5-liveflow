@@ -103,6 +103,7 @@ void FlowEstimator::run(VkCommandBuffer cb, const VkTexture &prev, const VkTextu
         for (int step : {4, 2, 1}) refine(step, history);
         if (l == 0) {
             refine(1, 1 | history); // sub-pixel
+            for (int step : {2, 1}) refine(step, 4); // settle
             const VkTexture *t[kBindings] = {nullptr, nullptr, &L.prev, &L.cur, nullptr, nullptr, &L.flowA, &L.flowB, &m_history};
             dispatch(cb, Fill, s, t, 0, history);
             std::swap(L.flowA, L.flowB);

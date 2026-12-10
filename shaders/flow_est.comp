@@ -34,11 +34,12 @@ layout(push_constant) uniform P {
     int radius;      // PASS_SEARCH
     int step;        // PASS_REFINE: neighbour distance
     int ratio;       // frame / level 0
-    int flags;       // 1: sub-pixel nudges, 2: history valid
+    int flags;       // 1: sub-pixel nudges, 2: history valid, 4: settle
 } p;
 
 const float kCap = 0.25;      // a sample's miss counts at most this much (occlusions, specular)
 const float kNudge = 0.003;   // a nudge or zero must win by this: no drift in flat areas
+const float kSettle = 10.0;
 const float kSmooth = 0.004, kSmoothCap = 3.0; // REFINE: per texel away from the neighbourhood's median motion
 const float kLength = 0.002;  // full search: per texel of motion, so ties go to the smaller motion
 
@@ -138,13 +139,20 @@ void main() {
         // Every candidate pays for straying from the median around it: where the image says little
         // (flat or repeating areas) the motion of the surroundings wins instead of whatever noise
         // matches best. Capped, so a real edge of motion only pays a fixed toll.
-#define COST(v) (cost(dir, x, v) + kSmooth * min(length((v) - med), kSmoothCap))
+        // (the settle passes: far more, see below)
+        float ks = (p.flags & 4) != 0 ? kSmooth * kSettle : kSmooth;
+#define COST(v) (cost(dir, x, v) + ks * min(length((v) - med), kSmoothCap))
         vec2 best = cand[0]; float bc = COST(best);
-        // neighbours: a motion that fits better here spreads (ties keep our own)
-        for (int i = 1; i < 9; i++) { float c = COST(cand[i]); if (c < bc) { bc = c; best = cand[i]; } }
-        { float c = COST(med); if (c < bc) { bc = c; best = med; } }
-        if ((p.flags & 2) != 0) { vec2 v = pick(imageLoad(uHistory, x), dir); float c = COST(v) + kNudge; if (c < bc) { bc = c; best = v; } }
-        { float c = COST(vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
+        // neighbours: a motion that fits better here spreads (ties keep our own). One equal to the
+        // best so far cannot win: not costed, which in areas of one motion skips most of the work.
+        for (int i = 1; i < 9; i++) { if (cand[i] == best) continue; float c = COST(cand[i]); if (c < bc) { bc = c; best = cand[i]; } }
+        if (med != best) { float c = COST(med); if (c < bc) { bc = c; best = med; } }
+        // Settle passes end here: no new motions, only the choice among those around under a strong
+        // pull to the median. The sub-pixel search fits each texel on its own and leaves the motion
+        // of one surface ragged; this evens it out without moving its edges.
+        if ((p.flags & 4) != 0) { if (dir == 0) outv.xy = best; else outv.zw = best; continue; }
+        if ((p.flags & 2) != 0) { vec2 v = pick(imageLoad(uHistory, x), dir); if (v != best) { float c = COST(v) + kNudge; if (c < bc) { bc = c; best = v; } } }
+        if (best != vec2(0.0)) { float c = COST(vec2(0.0)) + kNudge; if (c < bc) { bc = c; best = vec2(0.0); } }
         // nudges around the winner: whole texels, then (level 0) down to an eighth of a texel
         vec2 centre = best;
         for (int i = 0; i < 8; i++) {
