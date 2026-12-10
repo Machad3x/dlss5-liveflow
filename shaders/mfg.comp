@@ -113,7 +113,14 @@ void main() {
     ivec2 q = ivec2(round(at));
     if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, size()))) return;
     // lower wins: a pixel that survives the round trip beats one that is about to be covered (or was uncovered)
-    uint key = uint(clamp(match, 0.0, 1.0) * 32767.0) + (err <= 1.0 ? 0u : 32768u);
+    // In front of all: a surface seen in both frames that moves onto (from prev) or away from (from
+    // cur) a place whose pixel has no round trip, that is, the surface that covers or uncovers what
+    // is there. Where two surfaces seen in both frames cross between them (a thing passing over a
+    // background seen before and after), that is the only sign of which one is nearer.
+    ivec2 other = clamp(ivec2(round(p.fromCur != 0 ? xf - u : xf + u)), ivec2(0), size() - 1);
+    vec4 io = imageLoad(uInfo, other);
+    bool front = err <= 1.0 && (p.fromCur != 0 ? io.z : io.x) > 1.0;
+    uint key = uint((front ? 0.0 : 0.5) * 32767.0 + clamp(match, 0.0, 1.0) * 16383.0) + (err <= 1.0 ? 0u : 32768u);
     key = (key << 15) | uint(min(err, 1.0) * 32767.0); // ties: the tighter round trip
 #if defined(PASS_KEY)
     if (p.fromCur != 0) imageAtomicMin(uKeyC, q, key); else imageAtomicMin(uKeyP, q, key);
