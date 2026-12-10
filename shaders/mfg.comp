@@ -46,6 +46,21 @@ BILINEAR(curAt, uCur)
 BILINEAR(backAt, uBack)
 BILINEAR(fwdAt, uFwd)
 
+// How much of the area around x (7x7 samples, `step` apart) has no correspondence between the two frames (failed round trip or
+// a colour that does not match), 0..1, both frames' view averaged. Occlusions are thin strips; a cut,
+// a flash or a fast change of image is most of the area, and there warping would mix in pixels from
+// unrelated places.
+float unmatched(ivec2 x, int step) {
+    float bad = 0.0, n = 0.0;
+    for (int dy = -3; dy <= 3; dy++)
+        for (int dx = -3; dx <= 3; dx++) {
+            vec4 i = imageLoad(uInfo, clamp(x + ivec2(dx, dy) * step, ivec2(0), size() - 1));
+            bad += float(i.x > 1.0 || i.y > 0.1) + float(i.z > 1.0 || i.w > 0.1);
+            n += 2.0;
+        }
+    return bad / n;
+}
+
 float miss(vec3 a, vec3 b) { vec3 d = abs(a - b); return max(d.r, max(d.g, d.b)); }
 float tolerance(vec2 v) { return 1.5 + 0.1 * length(v); } // round trip allowed to miss by this many pixels
 
@@ -90,6 +105,10 @@ void main() {
     vec4 cHere = imageLoad(uCur, x), pHere = imageLoad(uPrev, x);
     // an overlay that has not moved for a while is shown as it is: no motion of the scene below drags it
     if (imageLoad(uStill, x).x >= kStillPairs) { imageStore(uOut, x, vec4(cHere.rgb, 1.0)); return; }
+
+    // no correspondence around here: the nearer real frame as it is (no warp, no ghost of the other image)
+    float lost = smoothstep(0.5, 0.8, max(unmatched(x, 4), unmatched(x, 16))); // near, and the wider area (islands of chance matches)
+    if (lost >= 1.0) { imageStore(uOut, x, vec4(t < 0.5 ? pHere.rgb : cHere.rgb, 1.0)); return; }
 
     // The surfaces at x at time t: the one splatted there from prev and the one from cur.
     // A surface that survived the round trip is seen in both frames (in front of whatever the other
@@ -140,6 +159,6 @@ void main() {
         float score = (both ? 0.0 : 2.0) + float((key[s] >> 15) & 0x7fffu) / 32767.0;
         if (score < best) { best = score; colour = col; }
     }
-    imageStore(uOut, x, vec4(colour, 1.0));
+    imageStore(uOut, x, vec4(mix(colour, t < 0.5 ? pHere.rgb : cHere.rgb, lost), 1.0));
 #endif
 }
