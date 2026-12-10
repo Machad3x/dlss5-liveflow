@@ -44,27 +44,33 @@ vec4 name(vec2 q) { \
 BILINEAR(prevAt, uPrev)
 BILINEAR(curAt, uCur)
 BILINEAR(backAt, uBack)
-// Catmull-Rom reads of the frames for the output colour: a bilinear read at a fractional position
-// blurs (most at half a pixel, the usual place for a frame between two), which shows on text and texture.
-// Clamped to the range of the 4 nearest pixels: no ringing.
-#define BICUBIC(name, img) \
+// Lanczos-3 reads of the frames for the output colour: a bilinear read at a fractional position
+// blurs (most at half a pixel, the usual place for a frame between two), which shows on text and
+// texture; 6 taps keep more of the fine detail than 4. Clamped to the range of the 4 nearest
+// pixels: no ringing.
+float lanczos(float x) {
+    x = abs(x);
+    if (x < 1e-4) return 1.0;
+    const float pi = 3.14159265;
+    return 3.0 * sin(pi * x) * sin(pi * x / 3.0) / (pi * pi * x * x);
+}
+#define SHARP(name, img) \
 vec3 name(vec2 q) { \
     q = clamp(q, vec2(0.0), vec2(size() - 1)); \
     ivec2 i = ivec2(floor(q)); vec2 f = q - vec2(i); \
-    vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f); \
-    vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f); \
-    float wx[4] = float[4](w0.x, w1.x, w2.x, w3.x), wy[4] = float[4](w0.y, w1.y, w2.y, w3.y); \
+    float wx[6], wy[6], sx = 0.0, sy = 0.0; \
+    for (int k = 0; k < 6; k++) { wx[k] = lanczos(float(k - 2) - f.x); wy[k] = lanczos(float(k - 2) - f.y); sx += wx[k]; sy += wy[k]; } \
     vec3 sum = vec3(0.0), lo = vec3(1.0), hi = vec3(0.0); \
-    for (int dy = 0; dy < 4; dy++) \
-        for (int dx = 0; dx < 4; dx++) { \
-            vec3 c = imageLoad(img, clamp(i + ivec2(dx, dy) - 1, ivec2(0), size() - 1)).rgb; \
+    for (int dy = 0; dy < 6; dy++) \
+        for (int dx = 0; dx < 6; dx++) { \
+            vec3 c = imageLoad(img, clamp(i + ivec2(dx, dy) - 2, ivec2(0), size() - 1)).rgb; \
             sum += wx[dx] * wy[dy] * c; \
-            if (dx >= 1 && dx <= 2 && dy >= 1 && dy <= 2) { lo = min(lo, c); hi = max(hi, c); } \
+            if (dx >= 2 && dx <= 3 && dy >= 2 && dy <= 3) { lo = min(lo, c); hi = max(hi, c); } \
         } \
-    return clamp(sum, lo, hi); \
+    return clamp(sum / (sx * sy), lo, hi); \
 }
-BICUBIC(prevSharp, uPrev)
-BICUBIC(curSharp, uCur)
+SHARP(prevSharp, uPrev)
+SHARP(curSharp, uCur)
 
 BILINEAR(fwdAt, uFwd)
 
