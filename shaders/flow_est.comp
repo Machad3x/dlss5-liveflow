@@ -183,6 +183,10 @@ void main() {
         // one nearest to it is favoured. (Nothing like it for a pixel of cur just uncovered: that
         // one was never seen before.)
         bool seen = dir == 1 && (p.flags & 2) != 0; vec2 was = -imageLoad(uHistory, x).xy;
+        // What is at x in the other frame is what covers (or has just uncovered) this pixel, and its
+        // motion is known there: the pixel itself is of another surface, so a motion like the
+        // occluder's is the wrong one of those around.
+        vec2 occ = -pick(own, 1 - dir); bool haveOcc = roundTrip(1 - dir, x, -occ) <= 1.0;
         vec3 me = src(dir, x);
         float bestD = 1e9; vec2 best = pick(own, dir);
         for (int k = 0; k < 8; k++)
@@ -192,7 +196,8 @@ void main() {
                 vec2 v = pick(imageLoad(uFlowIn, n), dir);
                 if (roundTrip(dir, n, v) > 1.0) continue;
                 vec3 d = abs(src(dir, n) - me);
-                float score = (d.r + d.g + d.b) / 3.0 + 0.002 * float(r) + (seen ? 0.05 * min(length(v - was), 4.0) : 0.0);
+                float score = (d.r + d.g + d.b) / 3.0 + 0.002 * float(r) + (seen ? 0.05 * min(length(v - was), 4.0) : 0.0)
+                            + (haveOcc ? 0.2 * (1.0 - min(length(v - occ) / 2.0, 1.0)) : 0.0);
                 if (score < bestD) bestD = score; else break;
                 best = v;
                 break;
