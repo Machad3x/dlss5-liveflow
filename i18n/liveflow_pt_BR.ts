@@ -94,7 +94,7 @@
     </message>
     <message>
         <location filename="../src/LiveFlow.cpp" line="132"/>
-        <location filename="../src/LiveFlow.cpp" line="343"/>
+        <location filename="../src/LiveFlow.cpp" line="373"/>
         <source>Screen sharing was interrupted.</source>
         <translation>O compartilhamento da tela foi interrompido.</translation>
     </message>
@@ -104,73 +104,68 @@
         <translation>A janela capturada foi fechada.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="183"/>
-        <source>%1 (%2) fps</source>
-        <translation>%1 (%2) fps</translation>
+        <location filename="../src/LiveFlow.cpp" line="188"/>
+        <source>FPS</source>
+        <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="184"/>
-        <source>%1 fps</source>
-        <translation>%1 fps</translation>
-    </message>
-    <message>
-        <location filename="../src/LiveFlow.cpp" line="185"/>
+        <location filename="../src/LiveFlow.cpp" line="190"/>
         <source>%1 ms/frame</source>
         <translation>%1 ms/quadro</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="186"/>
+        <location filename="../src/LiveFlow.cpp" line="191"/>
         <source>DLSS %1 ms</source>
         <translation>DLSS %1 ms</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="187"/>
+        <location filename="../src/LiveFlow.cpp" line="192"/>
         <source>Input %1 ms</source>
         <translation>Entrada %1 ms</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="266"/>
+        <location filename="../src/LiveFlow.cpp" line="296"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLL do DLSS 5: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="270"/>
+        <location filename="../src/LiveFlow.cpp" line="300"/>
         <source>No Wine/Proton found.</source>
         <translation>Nenhum Wine/Proton encontrado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="272"/>
+        <location filename="../src/LiveFlow.cpp" line="302"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="348"/>
-        <location filename="../src/LiveFlow.cpp" line="359"/>
+        <location filename="../src/LiveFlow.cpp" line="378"/>
+        <location filename="../src/LiveFlow.cpp" line="389"/>
         <source>Could not open PipeWire.</source>
         <translation>Não foi possível abrir o PipeWire.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="381"/>
+        <location filename="../src/LiveFlow.cpp" line="411"/>
         <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under DLSS 5 network.</source>
         <translation>A nvngx_dlss.dll do DLSS Super Resolution não foi baixada. Ligue-o de novo em Rede do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="386"/>
+        <location filename="../src/LiveFlow.cpp" line="416"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>Não foi possível preparar o processo da rede para o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="391"/>
+        <location filename="../src/LiveFlow.cpp" line="421"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="409"/>
+        <location filename="../src/LiveFlow.cpp" line="439"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS Frame Generation indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="422"/>
+        <location filename="../src/LiveFlow.cpp" line="452"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>Geração de quadros FSR 3.1 indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>

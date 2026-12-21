@@ -99,7 +99,7 @@
     </message>
     <message>
         <location filename="../src/LiveFlow.cpp" line="132"/>
-        <location filename="../src/LiveFlow.cpp" line="343"/>
+        <location filename="../src/LiveFlow.cpp" line="373"/>
         <source>Screen sharing was interrupted.</source>
         <translation>屏幕共享被中断。</translation>
     </message>
@@ -109,73 +109,68 @@
         <translation>被捕获的窗口已关闭。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="183"/>
-        <source>%1 (%2) fps</source>
-        <translation>%1（%2）fps</translation>
+        <location filename="../src/LiveFlow.cpp" line="188"/>
+        <source>FPS</source>
+        <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="184"/>
-        <source>%1 fps</source>
-        <translation>%1 fps</translation>
-    </message>
-    <message>
-        <location filename="../src/LiveFlow.cpp" line="185"/>
+        <location filename="../src/LiveFlow.cpp" line="190"/>
         <source>%1 ms/frame</source>
         <translation>每帧 %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="186"/>
+        <location filename="../src/LiveFlow.cpp" line="191"/>
         <source>DLSS %1 ms</source>
         <translation>DLSS %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="187"/>
+        <location filename="../src/LiveFlow.cpp" line="192"/>
         <source>Input %1 ms</source>
         <translation>输入 %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="266"/>
+        <location filename="../src/LiveFlow.cpp" line="296"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLSS 5 DLL: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="270"/>
+        <location filename="../src/LiveFlow.cpp" line="300"/>
         <source>No Wine/Proton found.</source>
         <translation>未找到 Wine/Proton。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="272"/>
+        <location filename="../src/LiveFlow.cpp" line="302"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>未在应用旁边找到神经网络进程（nvngx.dll.exe）。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="348"/>
-        <location filename="../src/LiveFlow.cpp" line="359"/>
+        <location filename="../src/LiveFlow.cpp" line="378"/>
+        <location filename="../src/LiveFlow.cpp" line="389"/>
         <source>Could not open PipeWire.</source>
         <translation>无法打开 PipeWire。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="381"/>
+        <location filename="../src/LiveFlow.cpp" line="411"/>
         <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under DLSS 5 network.</source>
         <translation>DLSS 超级分辨率的 nvngx_dlss.dll 尚未下载。请在 DLSS 5 神经网络下重新开启它。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="386"/>
+        <location filename="../src/LiveFlow.cpp" line="416"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>无法为 DLSS 超级分辨率准备神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="391"/>
+        <location filename="../src/LiveFlow.cpp" line="421"/>
         <source>Could not start the network process.</source>
         <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="409"/>
+        <location filename="../src/LiveFlow.cpp" line="439"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="422"/>
+        <location filename="../src/LiveFlow.cpp" line="452"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>FSR 3.1 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>

@@ -100,7 +100,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     m_statsTimer.setInterval(1000);
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
         emit stats(m_frames, m_netMs, m_size);
-        if (hudOn()) renderHud();
+        if (hudOn()) { m_hudFpsHist.append(m_frames); if (m_hudFpsHist.size() > 48) m_hudFpsHist.removeFirst(); renderHud(); }
         if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
                               .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames));
         m_frames = 0; m_shownFrames = 0;
@@ -178,24 +178,54 @@ void LiveFlow::submitPending() {
 }
 
 void LiveFlow::renderHud() {
-    QStringList lines; // one per enabled stat; fps shows real with generated in parentheses
-    if (m_hudFps) lines << (m_shownFrames > m_frames
-        ? QString(QCoreApplication::translate("LiveFlow", "%1 (%2) fps")).arg(m_frames).arg(m_shownFrames)
-        : QString(QCoreApplication::translate("LiveFlow", "%1 fps")).arg(m_frames));
+    // dark rounded card in the reference's style: big green fps number, stat lines, fps sparkline
+    const int pad = 14, graphH = 34;
+    QFont big = QGuiApplication::font(); big.setPixelSize(40); big.setBold(true);
+    QFont small = QGuiApplication::font(); small.setPixelSize(15);
+    const QFontMetrics bm(big), sm(small);
+    const QString num = m_shownFrames > m_frames
+        ? QString("%1 (%2)").arg(m_frames).arg(m_shownFrames) : QString::number(m_frames);
+    const QString fpsLabel = QCoreApplication::translate("LiveFlow", "FPS");
+    QStringList lines;
     if (m_hudFrame && m_frames) lines << QString(QCoreApplication::translate("LiveFlow", "%1 ms/frame")).arg(1000.0 / m_frames, 0, 'f', 1);
     if (m_hudNet) lines << QString(QCoreApplication::translate("LiveFlow", "DLSS %1 ms")).arg(m_netMs, 0, 'f', 1);
     if (m_hudLat) lines << QString(QCoreApplication::translate("LiveFlow", "Input %1 ms")).arg(m_latencyMs, 0, 'f', 1);
-    QFont f = QGuiApplication::font(); f.setPixelSize(28); f.setBold(true);
-    const QFontMetrics m(f);
-    int w = 0; for (const QString &l : lines) w = qMax(w, m.horizontalAdvance(l));
-    m_hudImg = QImage(w + 24, m.height() * lines.size() + 16, QImage::Format_ARGB32_Premultiplied);
+    int w = pad * 2 + 170; // the sparkline wants some width
+    if (m_hudFps) w = qMax(w, pad + bm.horizontalAdvance(num) + 6 + sm.horizontalAdvance(fpsLabel) + pad);
+    for (const QString &l : lines) w = qMax(w, pad * 2 + sm.horizontalAdvance(l));
+    const int h = pad + (m_hudFps ? bm.height() + 2 : 0) + lines.size() * (sm.height() + 2)
+                + (m_hudFps ? graphH + 8 : 0) + pad;
+    m_hudImg = QImage(w, h, QImage::Format_ARGB32_Premultiplied);
     m_hudImg.fill(Qt::transparent);
     QPainter p(&m_hudImg);
-    p.setFont(f);
-    p.setPen(QColor(0, 0, 0, 170)); // shadow: readable over any game
-    for (int i = 0; i < lines.size(); ++i) p.drawText(QRect(2, 2 + i * m.height(), m_hudImg.width() - 4, m.height()), Qt::AlignCenter, lines[i]);
-    p.setPen(Qt::white);
-    for (int i = 0; i < lines.size(); ++i) p.drawText(QRect(0, i * m.height(), m_hudImg.width(), m.height()), Qt::AlignCenter, lines[i]);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(14, 17, 14, 215)); // dark panel, a hair green
+    p.drawRoundedRect(m_hudImg.rect(), 12, 12);
+    int y = pad;
+    if (m_hudFps) {
+        p.setFont(big); p.setPen(QColor("#76b900")); // NVIDIA green
+        p.drawText(pad, y + bm.ascent(), num);
+        p.setFont(small); p.setPen(QColor(168, 174, 168));
+        p.drawText(pad + bm.horizontalAdvance(num) + 6, y + bm.ascent(), fpsLabel);
+        y += bm.height() + 2;
+    }
+    p.setFont(small);
+    for (const QString &l : lines) {
+        p.setPen(QColor(206, 212, 206));
+        p.drawText(pad, y + sm.ascent(), l);
+        y += sm.height() + 2;
+    }
+    if (m_hudFps && m_hudFpsHist.size() > 1) {
+        // fps history as a sparkline along the bottom, green on the dark panel
+        double top = 1; for (double v : m_hudFpsHist) top = qMax(top, v);
+        const double xw = double(w - pad * 2) / (m_hudFpsHist.size() - 1);
+        QVector<QPointF> pts;
+        for (int i = 0; i < m_hudFpsHist.size(); ++i)
+            pts << QPointF(pad + i * xw, y + 6 + (graphH - 10) * (1.0 - m_hudFpsHist[i] / top));
+        p.setPen(QPen(QColor("#76b900"), 2));
+        p.drawPolyline(pts);
+    }
 }
 
 void LiveFlow::onResult(const QImage &img, float gpuMs) {

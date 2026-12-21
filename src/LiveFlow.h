@@ -50,7 +50,7 @@ public:
     void attachGpu(VkCompute &vk);
     void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
-    void setHud(const Settings &s) { m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!s.hudOn()) m_hudImg = {}; } // stats over the video
+    void setHud(const Settings &s) { m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!s.hudOn()) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }
 signals:
     void stateChanged(LiveFlow::State state, QString message);
@@ -93,6 +93,7 @@ private:
     qint64 m_capturedAt = 0; // when this frame was captured into the worker: the latency clock starts here
     int m_frames = 0; double m_netMs = 0, m_latencyMs = 0, m_assistMs = 0; QSize m_size;
     bool m_hudFps = false, m_hudFrame = false, m_hudNet = false, m_hudLat = false;
+    QList<double> m_hudFpsHist; // fps per second for the sparkline, GUI thread only
     bool hudOn() const { return m_hudFps || m_hudFrame || m_hudNet || m_hudLat; }
     QImage m_hudImg; // both guarded by the GUI thread (stats timer and onResult share it)
     QFile m_log;
