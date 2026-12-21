@@ -2,7 +2,7 @@
 #include <QCoreApplication>
 #include <QTranslator>
 
-QList<std::pair<QString, QString>> languages() { return {{"en", "English"}, {"pt_BR", "Português (Brasil)"}}; }
+QList<std::pair<QString, QString>> languages() { return {{"en", "English"}, {"pt_BR", "Português (Brasil)"}, {"zh_CN", "中文"}}; }
 
 bool applyLanguage(const QString &code) {
     static QTranslator *current = nullptr;

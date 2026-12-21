@@ -366,6 +366,11 @@
         <translation>Resolução</translation>
     </message>
     <message>
+        <location filename="../src/MainWindow.cpp" line="236"/>
+        <source>Upscaling</source>
+        <translation>Upscaling</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="238"/>
         <source>DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance.</source>
         <translation>Modelo do DLSS SR. Automático segue a NVIDIA: K em Qualidade e Equilibrado, M em Performance, L em Ultra Performance.</translation>

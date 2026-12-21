@@ -1,8 +1,8 @@
 # DLSS 5 Live Flow para Linux
 
-[English](README.md) · **Português (Brasil)**
+[English](README.md) · **Português (Brasil)** · [中文](README.zh-CN.md)
 
-> A interface está em inglês e português do Brasil: troque no menu do canto superior esquerdo (Idioma). Em Sobre ficam a versão, o link do projeto e as licenças.
+> A interface está em inglês, português do Brasil e chinês simplificado: troque no menu do canto superior esquerdo (Idioma). Em Sobre ficam a versão, o link do projeto e as licenças.
 
 Aplica a rede do DLSS 5 da NVIDIA (`nvngx_dlssnr.dll`) ao vivo sobre uma janela ou a tela inteira no Linux,
 com geração de quadros opcional (FLOW MFG, x2–x6) e upscaling com DLSS Super Resolution.

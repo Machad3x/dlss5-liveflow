@@ -233,7 +233,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     for (auto [n, p] : {std::pair{QString("Ultra Performance (33%)"), 33}, {QString("Performance (50%)"), 50}, {tr("Balanced (58%)"), 58},
                         {tr("Quality (67%)"), 67}, {QString("DLAA (100%)"), 100}})
         res->addItem(n, p);
-    netGrid->addLayout(field("Upscaling", m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), res, true), 1, 1);
+    netGrid->addLayout(field(tr("Upscaling"), m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), res, true), 1, 1);
     auto *srModel = new Combo; srModel->setObjectName("srModel");
     srModel->setToolTip(tr("DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance."));
     for (auto [n, p] : {std::pair{tr("Automatic"), 0}, {QString("Preset J"), 10}, {QString("Preset K"), 11}, {QString("Preset L"), 12}, {QString("Preset M"), 13}}) srModel->addItem(n, p);

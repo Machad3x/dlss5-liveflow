@@ -1,6 +1,6 @@
 # DLSS 5 Live Flow for Linux
 
-**English** · [Português (Brasil)](README.pt-BR.md)
+**English** · [Português (Brasil)](README.pt-BR.md) · [中文](README.zh-CN.md)
 
 Applies NVIDIA's DLSS 5 network (`nvngx_dlssnr.dll`) live over a window or the whole screen on Linux, with
 optional frame generation (FLOW MFG, x2–x6) and DLSS Super Resolution upscaling.
@@ -8,7 +8,7 @@ optional frame generation (FLOW MFG, x2–x6) and DLSS Super Resolution upscalin
 An independent, unofficial project. Not affiliated with NVIDIA or NODIX-TECH. Inspired by the Live Flow
 feature of NODIX-TECH's DLSS 5 MANAGER; none of its code is used.
 
-> The interface is in English and Brazilian Portuguese: switch it in the menu at the top left (Language). About shows the version, the project's link and the licenses.
+> The interface is in English, Brazilian Portuguese and Simplified Chinese: switch it in the menu at the top left (Language). About shows the version, the project's link and the licenses.
 
 ## Requirements
 

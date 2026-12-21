@@ -1,0 +1,920 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="zh_CN">
+<context>
+    <name>AboutDialog</name>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="11"/>
+        <source>About DLSS 5 Live Flow</source>
+        <translation>关于 DLSS 5 Live Flow</translation>
+    </message>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="24"/>
+        <source>Version %1</source>
+        <translation>版本 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="25"/>
+        <source>Applies NVIDIA&apos;s DLSS 5 network live over a window or the whole screen on Linux (KDE Plasma on Wayland), with optional frame generation (FLOW MFG) and DLSS Super Resolution upscaling.</source>
+        <translation>在 Linux(KDE Plasma on Wayland)上,将 NVIDIA 的 DLSS 5 神经网络实时应用到窗口或整个屏幕,可选帧生成(FLOW MFG)与 DLSS 超级分辨率放大。</translation>
+    </message>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="28"/>
+        <source>An independent project, not affiliated with NVIDIA or NODIX-TECH. Inspired by the Live Flow of NODIX-TECH&apos;s DLSS 5 Manager, with no code of it.</source>
+        <translation>独立项目,与 NVIDIA 或 NODIX-TECH 无关联。灵感来自 NODIX-TECH 的 DLSS 5 Manager 中的 Live Flow,但未使用其任何代码。</translation>
+    </message>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="35"/>
+        <source>License (MIT)</source>
+        <translation>许可证(MIT)</translation>
+    </message>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="38"/>
+        <source>NVIDIA&apos;s DLSS DLLs and runtimes, and the NGX SDK library, are under NVIDIA&apos;s terms. dlssg-open (MIT). AMD FidelityFX SDK (MIT). Built with Qt (LGPLv3).</source>
+        <translation>NVIDIA 的 DLSS DLL 与运行时以及 NGX SDK 库受 NVIDIA 条款约束。dlssg-open(MIT)。AMD FidelityFX SDK(MIT)。基于 Qt(LGPLv3)构建。</translation>
+    </message>
+    <message>
+        <location filename="../src/AboutDialog.cpp" line="40"/>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+</context>
+<context>
+    <name>DlssFg</name>
+    <message>
+        <location filename="../src/DlssFg.cpp" line="167"/>
+        <source>DLSS Frame Generation is not downloaded.</source>
+        <translation>DLSS 帧生成尚未下载。</translation>
+    </message>
+    <message>
+        <location filename="../src/DlssFg.cpp" line="199"/>
+        <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
+        <translation>DLSS 帧生成需要 NVIDIA GPU。</translation>
+    </message>
+    <message>
+        <location filename="../src/DlssFg.cpp" line="254"/>
+        <source>This GPU or driver does not offer DLSS Frame Generation (on RTX 20/30 it needs dlssg-open, built with the app).</source>
+        <translation>此 GPU 或驱动不提供 DLSS 帧生成(在 RTX 20/30 上需要 dlssg-open,随应用一起构建)。</translation>
+    </message>
+    <message>
+        <location filename="../src/DlssFg.cpp" line="314"/>
+        <source>This build has no DLSS Frame Generation.</source>
+        <translation>此构建版本不包含 DLSS 帧生成。</translation>
+    </message>
+</context>
+<context>
+    <name>FsrFg</name>
+    <message>
+        <location filename="../src/FsrFg.cpp" line="25"/>
+        <source>The motion estimate could not start.</source>
+        <translation>运动估计无法启动。</translation>
+    </message>
+    <message>
+        <location filename="../src/FsrSynth.cpp" line="197"/>
+        <source>Vulkan is not available.</source>
+        <translation>Vulkan 不可用。</translation>
+    </message>
+    <message>
+        <location filename="../src/FsrSynth.cpp" line="207"/>
+        <source>No NVIDIA GPU with Vulkan 1.3 was found.</source>
+        <translation>未找到支持 Vulkan 1.3 的 NVIDIA GPU。</translation>
+    </message>
+    <message>
+        <location filename="../src/FsrSynth.cpp" line="230"/>
+        <source>The GPU could not be opened for FSR.</source>
+        <translation>无法为 FSR 打开 GPU。</translation>
+    </message>
+</context>
+<context>
+    <name>LiveFlow</name>
+    <message>
+        <location filename="../src/KWinScreencast.cpp" line="112"/>
+        <source>Monitor %1 is not connected.</source>
+        <translation>显示器 %1 未连接。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="97"/>
+        <source>The network stopped responding.</source>
+        <translation>神经网络失去响应。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="129"/>
+        <location filename="../src/LiveFlow.cpp" line="316"/>
+        <source>Screen sharing was interrupted.</source>
+        <translation>屏幕共享被中断。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="129"/>
+        <source>The captured window was closed.</source>
+        <translation>被捕获的窗口已关闭。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="240"/>
+        <source>DLSS 5 DLL: </source>
+        <translation>DLSS 5 DLL: </translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="244"/>
+        <source>No Wine/Proton found.</source>
+        <translation>未找到 Wine/Proton。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="246"/>
+        <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
+        <translation>未在应用旁边找到网络进程(nvngx.dll.exe)。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="321"/>
+        <location filename="../src/LiveFlow.cpp" line="332"/>
+        <source>Could not open PipeWire.</source>
+        <translation>无法打开 PipeWire。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="354"/>
+        <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under DLSS 5 network.</source>
+        <translation>DLSS 超级分辨率的 nvngx_dlss.dll 尚未下载。请在 DLSS 5 神经网络下重新开启它。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="359"/>
+        <source>Could not prepare the network process for DLSS Super Resolution.</source>
+        <translation>无法为 DLSS 超级分辨率准备网络进程。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="364"/>
+        <source>Could not start the network process.</source>
+        <translation>无法启动网络进程。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="382"/>
+        <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
+        <translation>DLSS 帧生成不可用:%1 已改用 FLOW MFG。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="395"/>
+        <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
+        <translation>FSR 3.1 帧生成不可用:%1 已改用 FLOW MFG。</translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="40"/>
+        <source>Custom</source>
+        <translation>自定义</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="83"/>
+        <location filename="../src/MainWindow.cpp" line="365"/>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="84"/>
+        <location filename="../src/MainWindow.cpp" line="361"/>
+        <source>Turn on</source>
+        <translation>开启</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="106"/>
+        <source>Capture</source>
+        <translation>捕获</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="110"/>
+        <source>Single window</source>
+        <translation>单个窗口</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="111"/>
+        <source>Whole screen</source>
+        <translation>整个屏幕</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="113"/>
+        <source>Change window</source>
+        <translation>更换窗口</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="114"/>
+        <source>Forgets the chosen window: KDE asks again on the next start.</source>
+        <translation>清除已选窗口:KDE 会在下次启动时重新询问。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="117"/>
+        <source>The monitor captured in whole-screen mode. Auto always takes the primary monitor.</source>
+        <translation>整屏模式下捕获的显示器。自动模式始终使用主显示器。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="129"/>
+        <source>Monitor</source>
+        <translation>显示器</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="136"/>
+        <source>In whole-screen mode the effect does not show in recordings or streams (Sunshine/OBS).</source>
+        <translation>整屏模式下,效果不会出现在录屏或直播中(Sunshine/OBS)。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="141"/>
+        <source>Effect</source>
+        <translation>效果</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="147"/>
+        <source>How many times the network runs on each frame. Each extra pass costs another full network run.</source>
+        <translation>神经网络在每帧上运行的遍数。每多一遍都会额外消耗一次完整的神经网络运行。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="150"/>
+        <source>Default</source>
+        <translation>默认</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="151"/>
+        <source>Look</source>
+        <translation>外观</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="151"/>
+        <source>Style</source>
+        <translation>风格</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="154"/>
+        <source>Intensity</source>
+        <translation>强度</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="154"/>
+        <source>Local tone</source>
+        <translation>局部色调</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="155"/>
+        <source>Local structure</source>
+        <translation>局部结构</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="155"/>
+        <source>Skin structure</source>
+        <translation>皮肤结构</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="166"/>
+        <source>Back to the look</source>
+        <translation>返回外观</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="170"/>
+        <location filename="../src/MainWindow.cpp" line="183"/>
+        <source>Frame generation</source>
+        <translation>帧生成</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="181"/>
+        <source>FLOW MFG is made for captured images; DLSS FG is NVIDIA&apos;s (downloaded on first use); FSR 3.1 FG is AMD&apos;s (x2 only).</source>
+        <translation>FLOW MFG 专为捕获的图像打造;DLSS FG 是 NVIDIA 的(首次使用时下载);FSR 3.1 FG 是 AMD 的(仅 x2)。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="183"/>
+        <source>Multiplier</source>
+        <translation>倍率</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="184"/>
+        <source>Generator</source>
+        <translation>生成器</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <source>DLSS 5 network</source>
+        <translation>DLSS 5 神经网络</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="195"/>
+        <location filename="../src/MainWindow.cpp" line="505"/>
+        <source>nvngx_dlssnr.dll  ·  version %1</source>
+        <translation>nvngx_dlssnr.dll  ·  版本 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="195"/>
+        <source>No valid DLL chosen</source>
+        <translation>未选择有效的 DLL</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="196"/>
+        <source>Change DLL</source>
+        <translation>更换 DLL</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="197"/>
+        <source>Picks another nvngx_dlssnr.dll (or the folder holding it).</source>
+        <translation>选择另一个 nvngx_dlssnr.dll(或包含它的文件夹)。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="200"/>
+        <source>Fast</source>
+        <translation>快速</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="200"/>
+        <source>Quality</source>
+        <translation>质量</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="202"/>
+        <source>The 310.9.16 DLL has two models. Quality costs about twice the network time per frame.</source>
+        <translation>310.9.16 版 DLL 有两个模型。质量模式的每帧神经网络耗时约为两倍。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="211"/>
+        <source>Downloads nvngx_dlss.dll (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
+        <translation>从 GitHub 上 NVIDIA 公开的 DLSS SDK 下载 nvngx_dlss.dll(约 60 MB)。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="218"/>
+        <source>The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton.</source>
+        <translation>神经网络运行所在的 Wine 或 Proton。DLSS 超级分辨率需要 Proton。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="224"/>
+        <source>Wine / Proton</source>
+        <translation>Wine / Proton</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="226"/>
+        <source>Model</source>
+        <translation>模型</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="226"/>
+        <source>Passes</source>
+        <translation>遍数</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="230"/>
+        <source>Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window&apos;s size.</source>
+        <translation>以较低分辨率运行神经网络,并使用 NVIDIA DLSS 超级分辨率(首次使用时下载)将其还原为窗口尺寸。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="233"/>
+        <source>Balanced (58%)</source>
+        <translation>均衡(58%)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="234"/>
+        <source>Quality (67%)</source>
+        <translation>质量(67%)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="236"/>
+        <source>Resolution</source>
+        <translation>分辨率</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="236"/>
+        <source>Upscaling</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="238"/>
+        <source>DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance.</source>
+        <translation>DLSS SR 模型。自动模式遵循 NVIDIA 的选择:质量与均衡用 K,性能用 M,超级性能用 L。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="239"/>
+        <source>Automatic</source>
+        <translation>自动</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="241"/>
+        <source>SR model</source>
+        <translation>SR 模型</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="279"/>
+        <source>Ctrl+Alt+L turns it on and off from anywhere. Closing the window keeps the app in the tray.</source>
+        <translation>Ctrl+Alt+L 可在任意位置开关它。关闭窗口后应用会留在托盘里。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="334"/>
+        <location filename="../src/MainWindow.cpp" line="537"/>
+        <source>Download</source>
+        <translation>下载</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="334"/>
+        <location filename="../src/MainWindow.cpp" line="537"/>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="340"/>
+        <source>%1 fps · %2 ms per frame · %3×%4</source>
+        <translation>%1 fps · 每帧 %2 毫秒 · %3×%4</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="347"/>
+        <source>Turn on/off</source>
+        <translation>开/关</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="348"/>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="349"/>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="361"/>
+        <source>Turn off</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="364"/>
+        <source>Starting…</source>
+        <translation>正在启动…</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="371"/>
+        <source>Menu</source>
+        <translation>菜单</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="380"/>
+        <source>Language</source>
+        <translation>语言</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="393"/>
+        <source>About</source>
+        <translation>关于</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="407"/>
+        <source>Auto (primary: %1)</source>
+        <translation>自动(主显示器:%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="411"/>
+        <source>%1 (not connected)</source>
+        <translation>%1(未连接)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="516"/>
+        <source>Checking for a newer DLSS Super Resolution…</source>
+        <translation>正在检查更新的 DLSS 超级分辨率…</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="526"/>
+        <source>Could not check for updates: </source>
+        <translation>无法检查更新: </translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="528"/>
+        <source>DLSS Super Resolution is up to date.</source>
+        <translation>DLSS 超级分辨率已是最新。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="536"/>
+        <source>DLSS Super Resolution  ·  version %1</source>
+        <translation>DLSS 超级分辨率  ·  版本 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="536"/>
+        <source>DLSS Super Resolution  ·  not downloaded</source>
+        <translation>DLSS 超级分辨率  ·  尚未下载</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="542"/>
+        <source>Downloading %1…</source>
+        <translation>正在下载 %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="550"/>
+        <source>Downloading %1… %2%</source>
+        <translation>正在下载 %1… %2%</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="566"/>
+        <source>NVIDIA DLSS Super Resolution (~60 MB)</source>
+        <translation>NVIDIA DLSS 超级分辨率(约 60 MB)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="571"/>
+        <source>Could not download DLSS Super Resolution: </source>
+        <translation>无法下载 DLSS 超级分辨率: </translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="578"/>
+        <source>AMD FSR 3.1 frame generation, on FLOW MFG&apos;s motion estimate. x2 only; the HUD comes out softer than with FLOW MFG.</source>
+        <translation>AMD FSR 3.1 帧生成,使用 FLOW MFG 的运动估计。仅支持 x2;HUD 会比 FLOW MFG 偏软。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="589"/>
+        <source>NVIDIA DLSS Frame Generation (~7 MB)</source>
+        <translation>NVIDIA DLSS 帧生成(约 7 MB)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="594"/>
+        <source>Could not download DLSS Frame Generation: </source>
+        <translation>无法下载 DLSS 帧生成: </translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="601"/>
+        <source>Restarting the app to turn DLSS Frame Generation on for this GPU…</source>
+        <translation>正在重启应用,为此 GPU 开启 DLSS 帧生成…</translation>
+    </message>
+</context>
+<context>
+    <name>NgxDll</name>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="36"/>
+        <source>The file does not exist.</source>
+        <translation>文件不存在。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="37"/>
+        <source>Could not open the file.</source>
+        <translation>无法打开文件。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="39"/>
+        <source>The file is not a valid Windows DLL.</source>
+        <translation>该文件不是有效的 Windows DLL。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="44"/>
+        <source>The DLL is not 64-bit.</source>
+        <translation>该 DLL 不是 64 位。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="61"/>
+        <source>The DLL has no NVSDK_NGX_VULKAN_Init_Ext (it is not the DLSS 5 network).</source>
+        <translation>该 DLL 缺少 NVSDK_NGX_VULKAN_Init_Ext(它不是 DLSS 5 神经网络)。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="78"/>
+        <source>This DLSS 5 network version (%1) is not supported: the app does not recognise its code.</source>
+        <translation>不支持此 DLSS 5 神经网络版本(%1):应用无法识别其代码。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="102"/>
+        <source>No nvngx_dlssnr.dll there.</source>
+        <translation>该位置没有 nvngx_dlssnr.dll。</translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="104"/>
+        <source>This file will not do: </source>
+        <translation>此文件不可用: </translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="112"/>
+        <source>Could not copy the DLL to </source>
+        <translation>无法将 DLL 复制到 </translation>
+    </message>
+    <message>
+        <location filename="../src/NgxDll.cpp" line="117"/>
+        <source>DLSS 5 found (version %1).</source>
+        <translation>已找到 DLSS 5(版本 %1)。</translation>
+    </message>
+</context>
+<context>
+    <name>ScreenCast</name>
+    <message>
+        <location filename="../src/ScreenCast.cpp" line="64"/>
+        <source>KDE&apos;s capture portal did not answer: </source>
+        <translation>KDE 捕获门户未应答: </translation>
+    </message>
+    <message>
+        <location filename="../src/ScreenCast.cpp" line="81"/>
+        <location filename="../src/ScreenCast.cpp" line="92"/>
+        <source>The capture was cancelled.</source>
+        <translation>捕获被取消。</translation>
+    </message>
+    <message>
+        <location filename="../src/ScreenCast.cpp" line="99"/>
+        <source>You did not allow the capture.</source>
+        <translation>你未允许此次捕获。</translation>
+    </message>
+    <message>
+        <location filename="../src/ScreenCast.cpp" line="100"/>
+        <source>The portal delivered no image.</source>
+        <translation>门户未提供图像。</translation>
+    </message>
+    <message>
+        <location filename="../src/ScreenCast.cpp" line="104"/>
+        <source>Could not open PipeWire.</source>
+        <translation>无法打开 PipeWire。</translation>
+    </message>
+</context>
+<context>
+    <name>SetupWizard</name>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="35"/>
+        <source>Set up DLSS 5 Live Flow</source>
+        <translation>设置 DLSS 5 Live Flow</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="37"/>
+        <source>The DLSS 5 network</source>
+        <translation>DLSS 5 神经网络</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="38"/>
+        <source>Pick nvngx_dlssnr.dll (or the folder holding it).</source>
+        <translation>选择 nvngx_dlssnr.dll(或包含它的文件夹)。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="41"/>
+        <source>Choose file…</source>
+        <translation>选择文件…</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="41"/>
+        <source>Choose folder…</source>
+        <translation>选择文件夹…</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="51"/>
+        <source>DLSS 5 folder</source>
+        <translation>DLSS 5 文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="57"/>
+        <source>NVIDIA&apos;s network runs inside Wine. Pick which one to use; the app prepares its own prefix.</source>
+        <translation>NVIDIA 的神经网络运行在 Wine 内。选择要使用的 Wine;应用会自行准备前缀。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="62"/>
+        <source>No Wine/Proton found. Install Proton (Steam) or the wine package.</source>
+        <translation>未找到 Wine/Proton。请安装 Proton(Steam)或 wine 软件包。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="69"/>
+        <source>Test</source>
+        <translation>测试</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="70"/>
+        <source>An image goes through the network to confirm everything works.</source>
+        <translation>让一张图像跑一遍神经网络,以确认一切正常。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="73"/>
+        <source>Test again</source>
+        <translation>再次测试</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="93"/>
+        <source>Preparing the Wine prefix (may take a minute)…</source>
+        <translation>正在准备 Wine 前缀(可能需要一分钟)…</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="99"/>
+        <source>Prefix ready.</source>
+        <translation>前缀已就绪。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="109"/>
+        <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
+        <translation>未在应用旁边找到网络进程(nvngx.dll.exe)。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="121"/>
+        <source>Testing…</source>
+        <translation>正在测试…</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="130"/>
+        <source>Wine did not answer within 60 s.</source>
+        <translation>Wine 在 60 秒内未应答。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="132"/>
+        <source>Done!</source>
+        <translation>完成!</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="132"/>
+        <source>The test failed: </source>
+        <translation>测试失败: </translation>
+    </message>
+</context>
+<context>
+    <name>Shortcuts</name>
+    <message>
+        <location filename="../src/Shortcuts.cpp" line="45"/>
+        <source>Turn Live Flow on/off</source>
+        <translation>开启/关闭 Live Flow</translation>
+    </message>
+</context>
+<context>
+    <name>Toggle</name>
+    <message>
+        <location filename="../src/Style.cpp" line="77"/>
+        <source>Off</source>
+        <translation>关</translation>
+    </message>
+    <message>
+        <location filename="../src/Style.cpp" line="78"/>
+        <source>On</source>
+        <translation>开</translation>
+    </message>
+</context>
+<context>
+    <name>VkCompute</name>
+    <message>
+        <location filename="../src/VkCompute.cpp" line="20"/>
+        <source>Vulkan is not available.</source>
+        <translation>Vulkan 不可用。</translation>
+    </message>
+    <message>
+        <location filename="../src/VkCompute.cpp" line="28"/>
+        <source>No NVIDIA GPU found in Vulkan.</source>
+        <translation>在 Vulkan 中未找到 NVIDIA GPU。</translation>
+    </message>
+    <message>
+        <location filename="../src/VkCompute.cpp" line="33"/>
+        <source>The GPU has no graphics queue.</source>
+        <translation>该 GPU 没有图形队列。</translation>
+    </message>
+    <message>
+        <location filename="../src/VkCompute.cpp" line="46"/>
+        <source>Could not create the Vulkan device.</source>
+        <translation>无法创建 Vulkan 设备。</translation>
+    </message>
+</context>
+<context>
+    <name>WineEnv</name>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="19"/>
+        <source>(system)</source>
+        <translation>(系统)</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="31"/>
+        <source>Wine</source>
+        <translation>Wine</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="43"/>
+        <source>Running Wine failed (%1): %2</source>
+        <translation>运行 Wine 失败(%1):%2</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="57"/>
+        <source>%1 not found (install the NVIDIA driver with Wine support).</source>
+        <translation>未找到 %1(请安装带 Wine 支持的 NVIDIA 驱动)。</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="59"/>
+        <source>Could not copy the NGX runtime into the prefix.</source>
+        <translation>无法将 NGX 运行时复制到前缀中。</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="79"/>
+        <source>Could not query the NVIDIA GPU (nvidia-smi).</source>
+        <translation>无法查询 NVIDIA GPU(nvidia-smi)。</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="81"/>
+        <source>This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).</source>
+        <translation>DLSS 5 神经网络不支持此 GPU(需要 RTX 20 或更新)。</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="121"/>
+        <source>DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.</source>
+        <translation>DLSS 超级分辨率需要 Proton(带 DXVK-NVAPI);所选的 Wine 没有。</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="126"/>
+        <source>Could not copy DXVK-NVAPI into the prefix.</source>
+        <translation>无法将 DXVK-NVAPI 复制到前缀中。</translation>
+    </message>
+</context>
+<context>
+    <name>WorkerClient</name>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="13"/>
+        <source>The network process did not start in time.</source>
+        <translation>网络进程未能及时启动。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="16"/>
+        <source>The network process ended unexpectedly (code %1).</source>
+        <translation>网络进程意外结束(代码 %1)。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="19"/>
+        <source>Could not start Wine.</source>
+        <translation>无法启动 Wine。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="102"/>
+        <source>The driver&apos;s NGX runtime (_nvngx.dll) is not in the Wine prefix.</source>
+        <translation>驱动的 NGX 运行时(_nvngx.dll)不在 Wine 前缀中。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="103"/>
+        <source>The driver&apos;s NGX runtime is incompatible with DLSS Super Resolution.</source>
+        <translation>驱动的 NGX 运行时与 DLSS 超级分辨率不兼容。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="104"/>
+        <source>DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).</source>
+        <translation>DLSS 超级分辨率未能启动(前缀需要来自 Proton 的 DXVK-NVAPI)。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="105"/>
+        <source>DLSS Super Resolution could not create the upscaler. Turn it off under DLSS 5 network.</source>
+        <translation>DLSS 超级分辨率无法创建超分辨率器。请在 DLSS 5 神经网络下将其关闭。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="106"/>
+        <source>Vulkan is not available in Wine.</source>
+        <translation>Wine 中 Vulkan 不可用。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="107"/>
+        <source>Could not load the DLSS 5 DLL.</source>
+        <translation>无法加载 DLSS 5 DLL。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="108"/>
+        <source>The chosen DLL is not the DLSS 5 network.</source>
+        <translation>所选的 DLL 不是 DLSS 5 神经网络。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="109"/>
+        <source>This DLSS 5 DLL version is not supported (the architecture patch was not found).</source>
+        <translation>不支持此 DLSS 5 DLL 版本(未找到架构补丁)。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="110"/>
+        <source>NVIDIA refused to start the network (NGX). Check the driver.</source>
+        <translation>NVIDIA 拒绝启动神经网络(NGX)。请检查驱动。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="111"/>
+        <source>The DLSS 5 network refused this image size.</source>
+        <translation>DLSS 5 神经网络拒绝了此图像尺寸。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="112"/>
+        <source>The DLSS 5 network failed on a frame.</source>
+        <translation>DLSS 5 神经网络在某帧上失败。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="113"/>
+        <source>The network process could not open the shared memory.</source>
+        <translation>网络进程无法打开共享内存。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="114"/>
+        <source>Error talking to the network process.</source>
+        <translation>与网络进程通信时出错。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="116"/>
+        <source>Network process error: </source>
+        <translation>网络进程错误: </translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <location filename="../src/main.cpp" line="32"/>
+        <source>Starts Live Flow without a window (testing).</source>
+        <translation>无窗口启动 Live Flow(用于测试)。</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="33"/>
+        <source>With --headless-on: whole screen instead of a window.</source>
+        <translation>配合 --headless-on:使用整个屏幕而非窗口。</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="34"/>
+        <source>Path of nvngx_dlssnr.dll.</source>
+        <translation>nvngx_dlssnr.dll 的路径。</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="35"/>
+        <source>With --headless-on: FLOW MFG with this multiplier (2-6).</source>
+        <translation>配合 --headless-on:使用此倍率的 FLOW MFG(2-6)。</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="36"/>
+        <source>With --headless-on: frame generator, flow, dlss or fsr.</source>
+        <translation>配合 --headless-on:帧生成器,取值 flow、dlss 或 fsr。</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="37"/>
+        <source>With --headless-on: network passes per frame (1-3).</source>
+        <translation>配合 --headless-on:每帧的神经网络遍数(1-3)。</translation>
+    </message>
+</context>
+</TS>

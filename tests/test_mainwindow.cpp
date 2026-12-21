@@ -28,7 +28,7 @@ private slots:
         for (QAction *a : b->menu()->actions()) texts << a->text();
         QCOMPARE(texts, QStringList({"Language", "About"}));
         QMenu *lang = b->menu()->actions()[0]->menu();
-        QCOMPARE(lang->actions().size(), 2);
+        QCOMPARE(lang->actions().size(), languages().size());
         QVERIFY(lang->actions()[0]->isChecked()); // English by default
         QSignalSpy asked(&w, &MainWindow::languageRequested);
         lang->actions()[1]->trigger();
@@ -93,6 +93,13 @@ private slots:
         QVERIFY(applyLanguage("en"));
         LiveFlow lf; MainWindow w(&lf, file());
         QCOMPARE(w.findChild<QPushButton *>("onOff")->text(), QString("Turn on"));
+    }
+    void chineseTranslation() {
+        QVERIFY(applyLanguage("zh_CN"));
+        { LiveFlow lf; MainWindow w(&lf, file());
+          QCOMPARE(w.findChild<QPushButton *>("onOff")->text(), QString::fromUtf8("开启"));
+          QCOMPARE(w.findChild<QComboBox *>("style")->itemText(0), QString::fromUtf8("默认")); }
+        QVERIFY(applyLanguage("en"));
     }
     void lookAppliesParams() {
         LiveFlow lf; MainWindow w(&lf, file());
