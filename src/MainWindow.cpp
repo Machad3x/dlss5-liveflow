@@ -143,7 +143,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     });
     m_warning = new QLabel(tr("In whole-screen mode the effect does not show in recordings or streams (Sunshine/OBS)."));
     m_warning->setObjectName("screenWarning"); m_warning->setWordWrap(true);
+    m_hud = new Toggle; m_hud->setObjectName("hud");
+    m_hud->setToolTip(tr("Shows fps and network time over the video."));
+    m_hud->setChecked(m_s.hud);
+    connect(m_hud, &QCheckBox::toggled, this, [this](bool on) { m_s.hud = on; save(); m_lf->setHud(on); });
     cap->body()->addLayout(capRow); cap->body()->addWidget(m_warning);
+    cap->body()->addLayout(field(tr("Stats HUD"), m_hud));
 
     // EFEITO: look and passes, then a 2x2 grid of sliders with their value, as the original
     auto *eff = new Card(tr("Effect")); eff->setObjectName("effectCard");
@@ -305,6 +310,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_updating = false;
     m_lf->setParams(m_s.params);
     m_lf->setPasses(m_s.passes);
+    m_lf->setHud(m_s.hud);
 
     connect(m_onOff, &QPushButton::clicked, this, &MainWindow::toggle);
     connect(m_look, &QComboBox::currentIndexChanged, this, &MainWindow::applyLook);
@@ -343,6 +349,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     }
     for (QPushButton *b : edge) b->setFixedWidth(qMax(edgeWidth + 40, b->sizeHint().width()));
     connect(m_lf, &LiveFlow::stateChanged, this, &MainWindow::showState);
+    connect(m_lf, &LiveFlow::targetClass, this, &MainWindow::onTargetClass);
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
     connect(m_lf, &LiveFlow::stats, this, [this](double fps, double ms, QSize size) {
         m_status->setText(QString(tr("%1 fps · %2 ms per frame · %3×%4")).arg(fps, 0, 'f', 0).arg(ms, 0, 'f', 1).arg(size.width()).arg(size.height()));
@@ -398,6 +405,12 @@ QWidget *MainWindow::appMenuButton() {
             emit languageRequested(code);
         });
     }
+    menu->addSeparator();
+    m_saveGame = menu->addAction(tr("Save preset for this game"));
+    m_delGame = menu->addAction(tr("Remove this game's preset"));
+    m_saveGame->setEnabled(false); m_delGame->setEnabled(false);
+    connect(m_saveGame, &QAction::triggered, this, [this] { m_s.games[m_gameClass] = m_s.gameProfile(); save(); updateGameActions(); });
+    connect(m_delGame, &QAction::triggered, this, [this] { m_s.games.remove(m_gameClass); save(); updateGameActions(); });
     QAction *about = menu->addAction(tr("About"));
     about->setObjectName("aboutAction");
     connect(about, &QAction::triggered, this, [this] { (new AboutDialog(this))->open(); });
@@ -424,12 +437,52 @@ void MainWindow::fillMonitors() {
 
 void MainWindow::toggle() {
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) m_lf->stop();
-    else m_lf->start(m_s);
+    else {
+        if (m_s.mode == Settings::Mode::Screen) { m_gameClass.clear(); updateGameActions(); } // whole screen: no window to key a preset by
+        m_lf->start(m_s);
+    }
 }
 
 void MainWindow::restartIfOn() {
     if (m_updating) return;
+    if (m_s.mode == Settings::Mode::Screen) { m_gameClass.clear(); updateGameActions(); }
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) { m_lf->stop(); m_lf->start(m_s); }
+}
+
+void MainWindow::onTargetClass(const QString &cls) {
+    if (cls == m_gameClass) return;
+    m_gameClass = cls;
+    updateGameActions();
+    // the game has a stored preset: it takes over the effect now (a restart covers the fields the worker reads at start)
+    if (!cls.isEmpty() && m_lf->state() == LiveFlow::State::Running && m_s.games.contains(cls)) applyGamePreset(cls);
+}
+
+void MainWindow::updateGameActions() {
+    m_saveGame->setEnabled(!m_gameClass.isEmpty());
+    m_delGame->setEnabled(m_s.games.contains(m_gameClass));
+}
+
+void MainWindow::applyGamePreset(const QString &cls) {
+    m_s.applyGameProfile(m_s.games.value(cls));
+    const bool was = m_updating; m_updating = true;
+    const int li = m_look->findData(m_s.look);
+    m_look->setCurrentIndex(li >= 0 ? li : m_look->count() - 1);
+    m_presetName = li >= 0 && m_s.look != custom() ? m_s.look : "Natural";
+    showParams(m_s.params);
+    m_fg->setChecked(m_s.fgEnabled);
+    m_fgEngine->setCurrentIndex(qMax(0, m_fgEngine->findData(m_s.fgEngine)));
+    showFgNote(m_s.fgEngine);
+    m_mult->setCurrentIndex(qBound(2, m_s.fgMultiplier, 6) - 2);
+    m_passes->setCurrentIndex(qBound(1, m_s.passes, 3) - 1);
+    // the network card's combos live as constructor locals: reached by their object names
+    if (QCheckBox *up = findChild<QCheckBox *>("upscaler")) { const QSignalBlocker b(up); up->setChecked(m_s.upscaler); }
+    if (QComboBox *mo = findChild<QComboBox *>("model")) mo->setCurrentIndex(m_s.model);
+    if (QComboBox *r = findChild<QComboBox *>("resScale")) r->setCurrentIndex(r->findData(m_s.upscaler ? m_s.resScale : 100));
+    if (QComboBox *sr = findChild<QComboBox *>("srModel")) sr->setCurrentIndex(qMax(0, sr->findData(m_s.srPreset)));
+    m_updating = was;
+    m_lf->setParams(m_s.params);
+    m_lf->setPasses(m_s.passes);
+    restartIfOn();
 }
 
 void MainWindow::showParams(const LookParams &p) {

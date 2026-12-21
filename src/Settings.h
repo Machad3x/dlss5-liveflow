@@ -2,6 +2,8 @@
 #include <QScreen>
 #include "Looks.h"
 #include <QByteArray>
+#include <QJsonObject>
+#include <QMap>
 #include <QString>
 
 LookParams defaultParams(); // Natural with the original's starting intensity 1.8
@@ -21,13 +23,17 @@ public:
     int srPreset = 0;      // DLSS SR model: 0 DLSS's pick per mode, 10-13 presets J, K, L, M
     int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)
     int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
+    bool hud = false; // fps and network time drawn over the video
     QString dllPath, winePath;
     QString monitor; // Whole screen: a QScreen name, or "" = Auto (the primary monitor)
     QString language = "en"; // a code from languages(): "en" or "pt_BR"
     QByteArray restoreToken;
+    QMap<QString, QJsonObject> games; // captured window's class -> pipeline overrides, applied when it is captured
 
     static Settings load(const QString &path); // missing or corrupt file -> defaults
     bool save(const QString &path) const;
+    QJsonObject gameProfile() const; // the pipeline fields only: what a game profile stores
+    void applyGameProfile(const QJsonObject &o); // keys the object lacks keep their current value
 };
 
 QString settingsPath();

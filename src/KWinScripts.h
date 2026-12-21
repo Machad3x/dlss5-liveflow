@@ -22,6 +22,7 @@ public:
     void unloadFollow();
 signals:
     void targetGeometry(QRect logicalRect, bool visible);
+    void targetClass(QString resourceClass); // the captured window's class, for per-game presets
 private:
     bool load(const QString &name, const QString &source);
     void unload(const QString &name);

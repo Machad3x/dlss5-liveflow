@@ -46,6 +46,21 @@ private slots:
         QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("{\"fgMultiplier\": 9}"); f.close();
         QCOMPARE(Settings::load(p).fgMultiplier, 6);
     }
+    void gameProfiles() {
+        QTemporaryDir d; const QString p = d.filePath("settings.json");
+        Settings s; s.look = "Strong / Cinematic"; s.fgEnabled = true; s.fgMultiplier = 4; s.resScale = 50;
+        s.games["celeste"] = s.gameProfile();
+        s.dllPath = "/x/y.dll"; s.restoreToken = QByteArray("tok", 3); // machine-level: never in a profile
+        QVERIFY(s.save(p));
+        const Settings t = Settings::load(p);
+        QCOMPARE(t.games.size(), 1); QVERIFY(t.games.contains("celeste"));
+        QCOMPARE(t.dllPath, s.dllPath); QCOMPARE(t.restoreToken, s.restoreToken);
+        Settings u = t;
+        u.applyGameProfile(t.games["celeste"]);
+        QCOMPARE(u.look, QString("Strong / Cinematic"));
+        QCOMPARE(u.fgEnabled, true); QCOMPARE(u.fgMultiplier, 4); QCOMPARE(u.resScale, 50);
+        QCOMPARE(u.dllPath, s.dllPath); QCOMPARE(u.restoreToken, s.restoreToken); // absent keys keep their value
+    }
 };
 QTEST_APPLESS_MAIN(TestSettings)
 #include "test_settings.moc"

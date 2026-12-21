@@ -11,6 +11,7 @@ private slots:
         QVERIFY(s.contains("frameGeometryChanged"));
         QVERIFY(s.contains("minimizedChanged"));
         QVERIFY(s.contains("callDBus(\"org.dlss5.LiveFlow\""));
+        QVERIFY(s.contains("targetClass")); // the captured window's class, for the per-game presets
         QVERIFY(s.contains("windowActivated.connect(report)")); // Alt+Tab away hides the overlay
         QVERIFY(s.contains("workspace.activeWindow === target"));
         QVERIFY(!s.contains("pid"));                             // our own surfaces never count as focus: the overlay is one

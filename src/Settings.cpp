@@ -14,13 +14,10 @@ LookParams defaultParams() {
     return p;
 }
 
-Settings Settings::load(const QString &path) {
-    Settings s;
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly)) return s;
-    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
-    if (o.isEmpty()) return s;
+static void applyJson(Settings &s, const QJsonObject &o) {
     auto str = [&](const char *k, QString &v) { if (o.contains(k)) v = o[k].toString(); };
+    auto boolean = [&](const char *k, bool &v) { if (o.contains(k)) v = o[k].toBool(v); };
+    auto integer = [&](const char *k, int &v) { if (o.contains(k)) v = o[k].toInt(v); };
     str("look", s.look);
     const QJsonObject p = o["params"].toObject();
     if (!p.isEmpty()) {
@@ -31,23 +28,38 @@ Settings Settings::load(const QString &path) {
         pn("localStructure", s.params.localStructure); pn("skinStructure", s.params.skinStructure);
         s.params = clampParams(s.params);
     }
-    s.mode = o["mode"].toString() == "screen" ? Mode::Screen : Mode::Window;
-    s.fgEnabled = o["fgEnabled"].toBool(false);
-    s.fgEngine = o["fgEngine"].toString();
+    if (o.contains("mode")) s.mode = o["mode"].toString() == "screen" ? Settings::Mode::Screen : Settings::Mode::Window;
+    boolean("fgEnabled", s.fgEnabled);
+    str("fgEngine", s.fgEngine);
     if (s.fgEngine != "dlss" && s.fgEngine != "fsr") s.fgEngine = "flow";
-    s.fgMultiplier = std::clamp(o["fgMultiplier"].toInt(2), 2, 6);
-    s.passes = std::clamp(o["passes"].toInt(1), 1, 3);
-    s.model = std::clamp(o["model"].toInt(0), 0, 1);
-    s.resScale = o["resScale"].toInt(67);
+    integer("fgMultiplier", s.fgMultiplier);
+    s.fgMultiplier = std::clamp(s.fgMultiplier, 2, 6);
+    integer("passes", s.passes);
+    s.passes = std::clamp(s.passes, 1, 3);
+    integer("model", s.model);
+    s.model = std::clamp(s.model, 0, 1);
+    integer("resScale", s.resScale);
     if (s.resScale != 33 && s.resScale != 50 && s.resScale != 58 && s.resScale != 100) s.resScale = 67;
-    s.srPreset = o["srPreset"].toInt(0);
+    integer("srPreset", s.srPreset);
     if (s.srPreset < 10 || s.srPreset > 13) s.srPreset = 0;
-    s.upscaler = o["upscaler"].toBool(false);
+    boolean("upscaler", s.upscaler);
+    boolean("hud", s.hud);
     str("dllPath", s.dllPath);
     str("winePath", s.winePath);
     str("language", s.language);
     str("monitor", s.monitor);
-    s.restoreToken = QByteArray::fromBase64(o["restoreToken"].toString().toLatin1());
+    if (o.contains("restoreToken")) s.restoreToken = QByteArray::fromBase64(o["restoreToken"].toString().toLatin1());
+}
+
+Settings Settings::load(const QString &path) {
+    Settings s;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return s;
+    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+    if (o.isEmpty()) return s;
+    applyJson(s, o);
+    const QJsonObject g = o["games"].toObject();
+    for (auto it = g.begin(); it != g.end(); ++it) s.games[it.key()] = it.value().toObject();
     return s;
 }
 
@@ -56,14 +68,28 @@ bool Settings::save(const QString &path) const {
                   {"localTone", params.localTone}, {"localStructure", params.localStructure},
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
-                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"dllPath", dllPath},
+                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hud", hud}, {"dllPath", dllPath},
                   {"winePath", winePath}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
+    QJsonObject g;
+    for (auto it = games.constBegin(); it != games.constEnd(); ++it) g[it.key()] = it.value();
+    o.insert("games", g);
     QDir().mkpath(QFileInfo(path).absolutePath());
     QSaveFile f(path); // atomic: never leaves a half-written settings file
     if (!f.open(QIODevice::WriteOnly)) return false;
     f.write(QJsonDocument(o).toJson());
     return f.commit();
 }
+
+QJsonObject Settings::gameProfile() const {
+    // the pipeline fields only: the machine-level ones (DLL, Wine, language, monitor, mode) stay global
+    QJsonObject p{{"style", params.style}, {"autoMask", params.autoMask}, {"intensity", params.intensity},
+                  {"localTone", params.localTone}, {"localStructure", params.localStructure},
+                  {"skinStructure", params.skinStructure}};
+    return {{"look", look}, {"params", p}, {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier},
+            {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}};
+}
+
+void Settings::applyGameProfile(const QJsonObject &o) { applyJson(*this, o); }
 
 QString settingsPath() {
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.json";

@@ -20,6 +20,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QPainter>
 #include <QScreen>
 #include <QStandardPaths>
 
@@ -98,6 +99,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     m_statsTimer.setInterval(1000);
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
         emit stats(m_frames, m_netMs, m_size);
+        if (m_hud) renderHud();
         if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
                               .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames));
         m_frames = 0; m_shownFrames = 0;
@@ -174,6 +176,20 @@ void LiveFlow::submitPending() {
     }
 }
 
+void LiveFlow::renderHud() {
+    const QString text = QString(QCoreApplication::translate("LiveFlow", "%1 fps · %2 ms")).arg(m_frames).arg(m_netMs, 0, 'f', 1);
+    QFont f = QGuiApplication::font(); f.setPixelSize(28); f.setBold(true);
+    const QFontMetrics m(f);
+    m_hudImg = QImage(m.horizontalAdvance(text) + 24, m.height() + 16, QImage::Format_ARGB32_Premultiplied);
+    m_hudImg.fill(Qt::transparent);
+    QPainter p(&m_hudImg);
+    p.setFont(f);
+    p.setPen(QColor(0, 0, 0, 170)); // shadow: readable over any game
+    p.drawText(m_hudImg.rect().translated(2, 2), Qt::AlignCenter, text);
+    p.setPen(Qt::white);
+    p.drawText(m_hudImg.rect(), Qt::AlignCenter, text);
+}
+
 void LiveFlow::onResult(const QImage &img, float gpuMs) {
     if (m_state != State::Running) return;
     m_hideTimer.stop(); m_stallTimer.stop();
@@ -193,6 +209,8 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
     frames << shown;
     if (at.size() != frames.size()) at = QList<qint64>(frames.size(), 0);
     m_shownFrames += int(frames.size());
+    if (m_hud && !m_hudImg.isNull()) // over the frames, after the generator: the text never goes into the network
+        for (QImage &f : frames) { QPainter p(&f); p.drawImage(24, 20, m_hudImg); }
     if (m_overlay) m_overlay->presentFrames(frames, at);
     m_frames++; m_netMs = gpuMs; m_size = img.size();
     m_latencyMs = double(m_clock.elapsed() - m_submittedAt);
@@ -287,6 +305,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
             if (!m_realOverlay || m_state != State::Running) return;
             if (visible && !r.isEmpty()) m_realOverlay->setTarget(r); else m_realOverlay->waitForTarget();
         });
+        connect(m_kwin.get(), &KWinScripts::targetClass, this, &LiveFlow::targetClass);
     }
     const Settings::Mode mode = s.mode;
     log(QString("start mode=%1 dll=%2 (%3) wine=%4 arch=0x%5").arg(mode == Settings::Mode::Window ? "window" : "screen", s.dllPath, dll.version, wine.label).arg(arch, 0, 16));

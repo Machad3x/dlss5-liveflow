@@ -24,6 +24,9 @@ private:
     void chooseFgEngine(const QString &engine);
     void showFgNote(const QString &engine);
     void updateSr(); // downloads only when NVIDIA's file differs from ours
+    void updateGameActions(); // the per-game preset actions follow the captured window
+    void applyGamePreset(const QString &cls); // the captured window's stored preset into the UI and a running Live Flow
+    void onTargetClass(const QString &cls);
 public:
     void toggle();
 signals:
@@ -65,6 +68,9 @@ private:
     QLabel *m_fgNote = nullptr;
     QSlider *m_intensity, *m_tone, *m_structure, *m_skin;
     QCheckBox *m_fg;
+    QCheckBox *m_hud = nullptr; // fps and network time over the video
+    QString m_gameClass;        // captured window's class (window mode), for the per-game presets
+    class QAction *m_saveGame = nullptr, *m_delGame = nullptr;
     QSystemTrayIcon *m_tray = nullptr;
     const QPixmap &background(bool dark);
     bool m_dark = true;

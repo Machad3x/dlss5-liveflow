@@ -49,6 +49,7 @@ function report() {
     const g = sameSize(target.frameGeometry) && !sameSize(target.clientGeometry) ? target.frameGeometry : target.clientGeometry;
     callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry",
              Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height), !target.minimized && focused());
+    callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetClass", target.resourceClass || "");
 }
 if (target) {
     target.frameGeometryChanged.connect(report);
@@ -71,6 +72,7 @@ public slots:
     Q_SCRIPTABLE void targetGeometry(double x, double y, double w, double h, bool visible) {
         targetGeometry(qRound(x), qRound(y), qRound(w), qRound(h), visible);
     }
+    Q_SCRIPTABLE void targetClass(const QString &c) { emit m_owner->targetClass(c); }
 private:
     KWinScripts *m_owner;
 };

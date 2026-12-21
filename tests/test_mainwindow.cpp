@@ -26,7 +26,7 @@ private slots:
         QVERIFY(b && b->menu());
         QStringList texts;
         for (QAction *a : b->menu()->actions()) texts << a->text();
-        QCOMPARE(texts, QStringList({"Language", "About"}));
+        QCOMPARE(texts, QStringList({"Language", "", "Save preset for this game", "Remove this game's preset", "About"}));
         QMenu *lang = b->menu()->actions()[0]->menu();
         QCOMPARE(lang->actions().size(), languages().size());
         QVERIFY(lang->actions()[0]->isChecked()); // English by default
@@ -34,7 +34,7 @@ private slots:
         lang->actions()[1]->trigger();
         QCOMPARE(asked.size(), 1); QCOMPARE(asked[0][0].toString(), QString("pt_BR"));
         QCOMPARE(Settings::load(file()).language, QString("pt_BR"));
-        b->menu()->actions()[1]->trigger(); // About: a modal dialog in front of the window
+        b->menu()->actions()[4]->trigger(); // About: a modal dialog in front of the window
         auto *about = w.findChild<AboutDialog *>();
         QVERIFY(about); QVERIFY(about->isModal()); QCOMPARE(about->parentWidget(), &w);
         QVERIFY(about->findChild<QLabel *>("aboutLinks")->text().contains(AboutDialog::kRepo));

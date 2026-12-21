@@ -50,17 +50,20 @@ public:
     void attachGpu(VkCompute &vk);
     void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
+    void setHud(bool on) { m_hud = on; if (!on) m_hudImg = {}; } // fps and network time over the video
     State state() const { return m_state; }
 signals:
     void stateChanged(LiveFlow::State state, QString message);
     void stats(double fps, double netMs, QSize size);
     void restoreTokenChanged(QByteArray token);
     void notice(QString message); // something the user should know; Live Flow keeps running
+    void targetClass(QString resourceClass); // window mode: the captured window's class, for per-game presets
 private:
     void setState(State s, const QString &msg = {});
     void onFrame(QSharedPointer<QImage> img);
     void onResult(const QImage &img, float gpuMs);
     void submitPending();
+    void renderHud(); // the stats image over every frame, redrawn once per second
     void finish(State s, const QString &msg);
     void startPrepared(const Settings &s, const NgxDllInfo &dll, const WineInfo &wine, const QString &exe, const QString &prefix, unsigned arch);
     void log(const QString &line);
@@ -89,6 +92,8 @@ private:
     QElapsedTimer m_clock;
     qint64 m_submittedAt = 0;
     int m_frames = 0; double m_netMs = 0, m_latencyMs = 0, m_assistMs = 0; QSize m_size;
+    bool m_hud = false;
+    QImage m_hudImg; // both guarded by the GUI thread (stats timer and onResult share it)
     QFile m_log;
     // owned by start()
     std::unique_ptr<VkCompute> m_vk;
