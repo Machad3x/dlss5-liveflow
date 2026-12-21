@@ -9,7 +9,7 @@
 QStringList defaultWineRoots() {
     const QString h = QDir::homePath();
     return {h + "/.local/share/Steam/compatibilitytools.d", h + "/.steam/root/compatibilitytools.d",
-            h + "/.local/share/Steam/steamapps/common"};
+            h + "/.local/share/Steam/steamapps/common", "/usr/share/steam/compatibilitytools.d"};
 }
 
 QList<WineInfo> findWines(const QStringList &roots) {
