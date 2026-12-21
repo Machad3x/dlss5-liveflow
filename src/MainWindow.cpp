@@ -574,13 +574,10 @@ void MainWindow::downloadSr(std::function<void(bool ok)> done) {
 }
 
 void MainWindow::showFgNote(const QString &engine) {
-    if (engine == "dlss")
-        m_fgNote->setText(tr("NVIDIA DLSS Frame Generation. It gets no motion data from the game here, so fast motion and the HUD "
-                             "come out softer than with FLOW MFG."));
-    else if (engine == "fsr")
+    if (engine == "fsr")
         m_fgNote->setText(tr("AMD FSR 3.1 frame generation, on FLOW MFG's motion estimate. x2 only; the HUD comes out softer "
                              "than with FLOW MFG."));
-    m_fgNote->setVisible(engine != "flow");
+    m_fgNote->setVisible(engine == "fsr");
 }
 
 void MainWindow::chooseFgEngine(const QString &engine) {
@@ -601,7 +598,7 @@ void MainWindow::chooseFgEngine(const QString &engine) {
     m_s.fgEngine = engine; save(); showNote();
     if (m_s.fgEnabled && dlssgOpenNeeded()) {
         // RTX 20/30: dlssg-open has to be in place when the app starts (DlssgOpen.h)
-        m_fgNote->setText(tr("Restarting the app to turn DLSS Frame Generation on for this GPU…"));
+        m_fgNote->setText(tr("Restarting the app to turn DLSS Frame Generation on for this GPU…")); m_fgNote->show();
         m_lf->stop();
         QTimer::singleShot(300, this, [] { dlssgOpenRelaunch(QCoreApplication::arguments()); });
         return;
