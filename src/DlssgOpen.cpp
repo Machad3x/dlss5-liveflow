@@ -26,7 +26,7 @@ QString dlssgOpenDir() {
     return {};
 }
 
-// NVML's architecture of the first GPU: 5 Turing, 7 Ampere, 8 Ada, 10 Blackwell; 0 when unknown (no NVIDIA driver).
+// NVML's architecture of the first GPU: 6 Turing, 7 Ampere, 8 Ada, 10 Blackwell; 0 when unknown (no NVIDIA driver).
 static unsigned gpuArch() {
     void *h = dlopen("libnvidia-ml.so.1", RTLD_NOW | RTLD_LOCAL);
     if (!h) return 0;
@@ -51,7 +51,7 @@ bool dlssgOpenActive() { return qEnvironmentVariableIsSet(kFlag); }
 bool dlssgOpenNeeded() {
     if (dlssgOpenActive() || dlssgOpenDir().isEmpty()) return false;
     const unsigned arch = gpuArch();
-    return arch == 5 || arch == 7; // Turing, Ampere; Ada and newer run DLSS FG natively
+    return arch == 6 || arch == 7; // Turing, Ampere; Ada and newer run DLSS FG natively
 }
 
 void dlssgOpenRelaunch(const QStringList &args) {
@@ -64,7 +64,7 @@ void dlssgOpenRelaunch(const QStringList &args) {
     prepend("LD_LIBRARY_PATH", dir);
     prepend("VK_ADD_LAYER_PATH", dir);
     prepend("VK_INSTANCE_LAYERS", kLayer);
-    qputenv("DLSSG_OPEN_RETARGET_SM", arch == 5 ? "75" : "86");
+    qputenv("DLSSG_OPEN_RETARGET_SM", arch == 6 ? "75" : "86");
     qputenv("DLSSG_OPEN_GPU_ARCH", "GB200"); // as Blackwell: NGX then offers multi frame generation (up to 6x)
     qputenv(kFlag, "1");
     QList<QByteArray> store;
