@@ -746,42 +746,47 @@
 <context>
     <name>WineEnv</name>
     <message>
-        <location filename="../src/WineEnv.cpp" line="27"/>
-        <source>System Wine</source>
-        <translation>Wine do sistema</translation>
+        <location filename="../src/WineEnv.cpp" line="19"/>
+        <source>(system)</source>
+        <translation>(sistema)</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="39"/>
+        <location filename="../src/WineEnv.cpp" line="31"/>
+        <source>Wine</source>
+        <translation>Wine</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="43"/>
         <source>Running Wine failed (%1): %2</source>
         <translation>Falha ao executar o Wine (%1): %2</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="53"/>
+        <location filename="../src/WineEnv.cpp" line="57"/>
         <source>%1 not found (install the NVIDIA driver with Wine support).</source>
         <translation>Não encontrei %1 (instale o driver NVIDIA com suporte a Wine).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="55"/>
+        <location filename="../src/WineEnv.cpp" line="59"/>
         <source>Could not copy the NGX runtime into the prefix.</source>
         <translation>Não foi possível copiar o runtime NGX para o prefixo.</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="75"/>
+        <location filename="../src/WineEnv.cpp" line="79"/>
         <source>Could not query the NVIDIA GPU (nvidia-smi).</source>
         <translation>Não foi possível consultar a GPU NVIDIA (nvidia-smi).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="77"/>
+        <location filename="../src/WineEnv.cpp" line="81"/>
         <source>This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).</source>
         <translation>Esta GPU não é suportada pela rede do DLSS 5 (precisa de uma RTX 20 ou mais nova).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="117"/>
+        <location filename="../src/WineEnv.cpp" line="121"/>
         <source>DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.</source>
         <translation>O DLSS Super Resolution precisa de um Proton (com DXVK-NVAPI); o Wine escolhido não tem.</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="122"/>
+        <location filename="../src/WineEnv.cpp" line="126"/>
         <source>Could not copy DXVK-NVAPI into the prefix.</source>
         <translation>Não foi possível copiar o DXVK-NVAPI para o prefixo.</translation>
     </message>

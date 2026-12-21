@@ -6,25 +6,29 @@
 #include "DlssgOpen.h"
 #include <QStandardPaths>
 
+static const char *const kSystemCompatRoot = "/usr/share/steam/compatibilitytools.d";
+
 QStringList defaultWineRoots() {
     const QString h = QDir::homePath();
     return {h + "/.local/share/Steam/compatibilitytools.d", h + "/.steam/root/compatibilitytools.d",
-            h + "/.local/share/Steam/steamapps/common", "/usr/share/steam/compatibilitytools.d"};
+            h + "/.local/share/Steam/steamapps/common", kSystemCompatRoot};
 }
 
 QList<WineInfo> findWines(const QStringList &roots) {
     QList<WineInfo> found;
+    const QString sysMark = QCoreApplication::translate("WineEnv", "(system)");
     for (const QString &root : roots)
         for (const QFileInfo &d : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
             const QString bin = d.absoluteFilePath() + "/files/bin/wine";
-            if (QFileInfo(bin).isExecutable() && !std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.label == d.fileName(); }))
-                found << WineInfo{bin, d.fileName()};
+            const QString label = root == kSystemCompatRoot ? d.fileName() + ' ' + sysMark : d.fileName();
+            if (QFileInfo(bin).isExecutable() && !std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.label == label; }))
+                found << WineInfo{bin, label};
         }
     std::stable_sort(found.begin(), found.end(), [](const WineInfo &a, const WineInfo &b) {
         return a.label.contains("CachyOS", Qt::CaseInsensitive) > b.label.contains("CachyOS", Qt::CaseInsensitive);
     });
     const QString sys = QStandardPaths::findExecutable("wine");
-    if (!sys.isEmpty()) found << WineInfo{sys, QCoreApplication::translate("WineEnv", "System Wine")};
+    if (!sys.isEmpty()) found << WineInfo{sys, QCoreApplication::translate("WineEnv", "Wine") + ' ' + sysMark};
     return found;
 }
 
