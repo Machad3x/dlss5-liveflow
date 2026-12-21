@@ -38,6 +38,14 @@
 
 namespace {
 QString custom() { return MainWindow::tr("Custom"); } // the last look: the sliders moved away from every preset
+// The look combo shows these translated names; its item data keeps the English key that settings store.
+QString lookDisplay(const QString &key) {
+    if (key == QLatin1String("Faithful")) return MainWindow::tr("Faithful");
+    if (key == QLatin1String("Natural")) return MainWindow::tr("Natural");
+    if (key == QLatin1String("Strong / Cinematic")) return MainWindow::tr("Strong / Cinematic");
+    if (key == QLatin1String("Extreme / Overdrive")) return MainWindow::tr("Extreme / Overdrive");
+    return key;
+}
 // The grid every card body sits on: two equal columns.
 QGridLayout *twoColumns() {
     auto *g = new QGridLayout; g->setHorizontalSpacing(28); g->setVerticalSpacing(12);
@@ -140,14 +148,14 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     // EFEITO: look and passes, then a 2x2 grid of sliders with their value, as the original
     auto *eff = new Card(tr("Effect")); eff->setObjectName("effectCard");
     m_look = new Combo; m_look->setObjectName("look");
-    for (const auto &l : looks()) m_look->addItem(l.first);
+    for (const auto &l : looks()) m_look->addItem(lookDisplay(l.first), l.first);
     m_look->addItem(custom());
     m_passes = new Combo; m_passes->setObjectName("passes");
     for (int i = 1; i <= 3; i++) m_passes->addItem(QString("%1x").arg(i), i);
     m_passes->setToolTip(tr("How many times the network runs on each frame. Each extra pass costs another full network run."));
     auto *grid = twoColumns();
     m_style = new Combo; m_style->setObjectName("style"); // DLSSNR.Style, as the original's Modelo
-    for (const QString &n : {tr("Default"), QString("Natural"), QString("Cinematic")}) m_style->addItem(n);
+    for (const QString &n : {tr("Default"), tr("Natural"), tr("Cinematic")}) m_style->addItem(n);
     grid->addLayout(field(tr("Look"), m_look, true), 0, 0); grid->addLayout(field(tr("Style"), m_style), 0, 1);
     m_intensity = slider("intensity", 0, 300); m_tone = slider("localTone", 0, 200);
     m_structure = slider("localStructure", 0, 200); m_skin = slider("skinStructure", -100, 250);
@@ -172,7 +180,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_mult = new Combo; m_mult->setObjectName("fgMultiplier");
     for (int i = 2; i <= 6; i++) m_mult->addItem(QString("x%1").arg(i), i);
     for (QComboBox *c : {m_passes, m_mult}) c->setFixedWidth(104); // the toggle's width: one right-hand column of controls
-    m_style->setFixedWidth(132); // fits "Cinematic"
+    m_style->setFixedWidth(170); // fits "Cinematográfico", the longest style name across languages
     auto *fgGrid = twoColumns();
     m_fgEngine = new Combo; m_fgEngine->setObjectName("fgEngine");
     m_fgEngine->addItem("FLOW MFG", QString("flow"));
@@ -236,7 +244,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     netGrid->addLayout(field(tr("Upscaling"), m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), res, true), 1, 1);
     auto *srModel = new Combo; srModel->setObjectName("srModel");
     srModel->setToolTip(tr("DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance."));
-    for (auto [n, p] : {std::pair{tr("Automatic"), 0}, {QString("Preset J"), 10}, {QString("Preset K"), 11}, {QString("Preset L"), 12}, {QString("Preset M"), 13}}) srModel->addItem(n, p);
+    for (auto [n, p] : {std::pair{tr("Automatic"), 0}, {tr("Preset %1").arg(QLatin1String("J")), 10}, {tr("Preset %1").arg(QLatin1String("K")), 11}, {tr("Preset %1").arg(QLatin1String("L")), 12}, {tr("Preset %1").arg(QLatin1String("M")), 13}}) srModel->addItem(n, p);
     srModel->setCurrentIndex(qMax(0, srModel->findData(m_s.srPreset)));
     netGrid->addLayout(field(tr("SR model"), srModel, true), 2, 1);
     connect(srModel, &QComboBox::currentIndexChanged, this, [this, srModel] { m_s.srPreset = srModel->currentData().toInt(); save(); restartIfOn(); });
@@ -285,7 +293,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     (m_s.mode == Settings::Mode::Screen ? m_screen : m_window)->setChecked(true);
     m_changeWindow->setVisible(m_s.mode != Settings::Mode::Screen); m_monitorField->setVisible(m_s.mode == Settings::Mode::Screen);
     m_warning->setVisible(m_s.mode == Settings::Mode::Screen);
-    const int li = m_look->findText(m_s.look);
+    const int li = m_look->findData(m_s.look);
     m_look->setCurrentIndex(li >= 0 ? li : m_look->count() - 1);
     m_presetName = li >= 0 && m_s.look != custom() ? m_s.look : "Natural";
     showParams(m_s.params);
@@ -302,7 +310,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(m_look, &QComboBox::currentIndexChanged, this, &MainWindow::applyLook);
     for (QSlider *s : {m_intensity, m_tone, m_structure, m_skin}) connect(s, &QSlider::valueChanged, this, &MainWindow::onSlider);
     connect(m_style, &QComboBox::currentIndexChanged, this, &MainWindow::onSlider);
-    connect(m_back, &QPushButton::clicked, this, [this] { m_look->setCurrentText(m_presetName); applyLook(m_look->currentIndex()); });
+    connect(m_back, &QPushButton::clicked, this, [this] { m_look->setCurrentIndex(m_look->findData(m_presetName)); applyLook(m_look->currentIndex()); });
     connect(m_screen, &QRadioButton::toggled, this, [this](bool screen) {
         m_warning->setVisible(screen);
         m_changeWindow->setVisible(!screen); m_monitorField->setVisible(screen);
@@ -434,8 +442,9 @@ void MainWindow::showParams(const LookParams &p) {
 
 void MainWindow::applyLook(int index) {
     if (m_updating) return;
-    const QString name = m_look->itemText(index);
-    if (name == custom()) return;
+    const QVariant data = m_look->itemData(index);
+    if (!data.isValid()) return; // the Custom item carries no preset data
+    const QString name = data.toString();
     bool found = false;
     LookParams p = lookByName(name, &found);
     if (!found) return;
