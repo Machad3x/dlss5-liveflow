@@ -66,7 +66,7 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     p2->leave = [this] { return prepareWine(); };
     addPage(p2);
 
-    auto *p3 = new Page; p3->setTitle("Teste");
+    auto *p3 = new Page; p3->setTitle(tr("Test"));
     p3->setSubTitle(tr("An image goes through the network to confirm everything works."));
     auto *l3 = new QVBoxLayout(p3);
     m_testStatus = new QLabel; m_testStatus->setWordWrap(true);
@@ -118,7 +118,7 @@ void SetupWizard::runSelftest() {
     QProcess proc;
     proc.setProcessEnvironment(workerEnvironment(defaultPrefixPath(), arch));
     proc.setProcessChannelMode(QProcess::MergedChannels);
-    m_testStatus->setText("Testando…");
+    m_testStatus->setText(tr("Testing…"));
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QApplication::processEvents();
     proc.start(winePath(), {exe, "--selftest", m_dll, in, out});
@@ -129,5 +129,5 @@ void SetupWizard::runSelftest() {
     const QRegularExpressionMatch code = QRegularExpression("SELFTEST FAIL (\\S+)").match(log);
     const QString why = !finished ? QString(tr("Wine did not answer within 60 s."))
                       : code.hasMatch() ? WorkerClient::describeError(code.captured(1)) : log.trimmed().right(400);
-    m_testStatus->setText(m_testOk ? "Pronto!" : tr("The test failed: ") + why);
+    m_testStatus->setText(m_testOk ? tr("Done!") : tr("The test failed: ") + why);
 }
