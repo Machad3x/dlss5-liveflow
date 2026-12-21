@@ -388,6 +388,16 @@
         <translation>均衡（58%）</translation>
     </message>
     <message>
+        <location filename="../src/MainWindow.cpp" line="241"/>
+        <source>Ultra Performance (33%)</source>
+        <translation>超级性能（33%）</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="241"/>
+        <source>Performance (50%)</source>
+        <translation>性能（50%）</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="242"/>
         <source>Quality (67%)</source>
         <translation>质量（67%）</translation>

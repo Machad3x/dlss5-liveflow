@@ -238,8 +238,8 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_upscaler->setToolTip(tr("Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window's size."));
     m_upscaler->setChecked(m_s.upscaler);
     auto *res = new Combo; res->setObjectName("resScale");
-    for (auto [n, p] : {std::pair{QString("Ultra Performance (33%)"), 33}, {QString("Performance (50%)"), 50}, {tr("Balanced (58%)"), 58},
-                        {tr("Quality (67%)"), 67}, {QString("DLAA (100%)"), 100}})
+    for (auto [n, p] : {std::pair{tr("Ultra Performance (33%)"), 33}, {tr("Performance (50%)"), 50}, {tr("Balanced (58%)"), 58},
+                        {tr("Quality (67%)"), 67}, {QString("DLAA (100%)"), 100}}) // DLAA is NVIDIA's abbreviation, stays as-is
         res->addItem(n, p);
     netGrid->addLayout(field(tr("Upscaling"), m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), res, true), 1, 1);
     auto *srModel = new Combo; srModel->setObjectName("srModel");

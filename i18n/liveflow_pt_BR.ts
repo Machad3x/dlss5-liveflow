@@ -382,6 +382,16 @@
         <translation>Equilibrado (58%)</translation>
     </message>
     <message>
+        <location filename="../src/MainWindow.cpp" line="241"/>
+        <source>Ultra Performance (33%)</source>
+        <translation>Ultra Performance (33%)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="241"/>
+        <source>Performance (50%)</source>
+        <translation>Performance (50%)</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="242"/>
         <source>Quality (67%)</source>
         <translation>Qualidade (67%)</translation>
