@@ -39,7 +39,9 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     auto *l1 = new QVBoxLayout(p1);
     auto *row = new QHBoxLayout;
     auto *file = new QPushButton(tr("Choose file…")), *folder = new QPushButton(tr("Choose folder…"));
-    row->addWidget(file); row->addWidget(folder); row->addStretch();
+    auto *download = new QPushButton(tr("Download"));
+    download->setToolTip(tr("Downloads the latest nvngx_dlssnr.dll from the app's releases, verified by SHA256SUMS."));
+    row->addWidget(file); row->addWidget(folder); row->addWidget(download); row->addStretch();
     m_dllStatus = new QLabel; m_dllStatus->setObjectName("dllStatus"); m_dllStatus->setWordWrap(true);
     l1->addLayout(row); l1->addWidget(m_dllStatus); l1->addStretch();
     p1->done = [this] { return !m_dll.isEmpty(); };
@@ -50,6 +52,21 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     connect(folder, &QPushButton::clicked, this, [this, p1] {
         const QString d = QFileDialog::getExistingDirectory(this, tr("DLSS 5 folder"), QDir::homePath());
         if (!d.isEmpty()) { chooseDll(d); p1->changed(); }
+    });
+    connect(download, &QPushButton::clicked, this, [this, p1, download] {
+        download->setEnabled(false);
+        m_dllStatus->setText(tr("Downloading the DLSS 5 network…"));
+        fetchNrRelease([this, p1, download](NrRelease rel) {
+            if (!rel.ok) { download->setEnabled(true); m_dllStatus->setText(rel.error); return; }
+            installNrRelease(rel, m_ngxDir, [this, p1, download](bool ok, const QString &msg) {
+                download->setEnabled(true);
+                m_dllStatus->setText(msg);
+                if (!ok) return;
+                m_dll = m_ngxDir + "/nvngx_dlssnr.dll";
+                m_origin = "downloaded";
+                p1->changed();
+            });
+        });
     });
     addPage(p1);
 
@@ -83,6 +100,7 @@ QString SetupWizard::winePath() const { return m_wines->currentData().toString()
 bool SetupWizard::chooseDll(const QString &path) {
     const NgxInstall r = installNgxDll(path, m_ngxDir);
     m_dll = r.ok ? r.path : QString();
+    m_origin = r.ok ? "manual" : QString(); // picked by hand: no updater for this one
     m_dllStatus->setText(r.message);
     return r.ok;
 }

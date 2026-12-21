@@ -24,6 +24,14 @@ private:
     void chooseFgEngine(const QString &engine);
     void showFgNote(const QString &engine);
     void updateSr(); // downloads only when NVIDIA's file differs from ours
+    void downloadDll();  // first-time: fetch the app's release, verify, install (origin "downloaded")
+    void checkDllUpdate(); // offered only for downloaded DLLs: install a newer release
+    void removeDll();      // forget the DLL; the download option comes back
+    void showDllInfo();
+    void updateDllButtons(); // which of download/update/remove the origin allows
+    void dllBusyFailed(const QString &error);
+    void manualGpuChoice();  // a hand pick turns autoGpu off
+    void applyGpuAuto();     // model + scale from the GPU generation when autoGpu
     void updateGameActions(); // the per-game preset actions follow the captured window
     void applyGamePreset(const QString &cls); // the captured window's stored preset into the UI and a running Live Flow
     void onTargetClass(const QString &cls);
@@ -50,9 +58,10 @@ private:
     QWidget *appMenuButton();
     LiveFlow *m_lf;
     QString m_file, m_ngxDir;
-    QLabel *m_dllInfo = nullptr, *m_srWarning = nullptr, *m_srInfo = nullptr;
-    QPushButton *m_srDownload = nullptr;
-    QCheckBox *m_upscaler = nullptr;
+    QLabel *m_dllInfo = nullptr, *m_srWarning = nullptr, *m_srInfo = nullptr, *m_dllNote = nullptr;
+    QPushButton *m_srDownload = nullptr, *m_dllDownload = nullptr, *m_dllUpdate = nullptr, *m_dllRemove = nullptr, *m_changeDll = nullptr;
+    QCheckBox *m_upscaler = nullptr, *m_autoGpu = nullptr;
+    QComboBox *m_model = nullptr, *m_res = nullptr;
     class QNetworkAccessManager *m_net = nullptr;
     bool m_srBusy = false;
     Settings m_s;

@@ -25,7 +25,9 @@ public:
     int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
     bool hudFps = false, hudFrameTime = false, hudNet = false, hudLatency = false; // stats drawn over the video; any of them shows the HUD
     bool hudOn() const { return hudFps || hudFrameTime || hudNet || hudLatency; }
+    bool autoGpu = true;  // model and resolution scale follow the detected GPU generation
     QString dllPath, winePath;
+    QString dllOrigin; // "downloaded", "manual" or "" (none): only a downloaded DLL gets the updater
     QString monitor; // Whole screen: a QScreen name, or "" = Auto (the primary monitor)
     QString language = "en"; // a code from languages(): "en" or "pt_BR"
     QByteArray restoreToken;
@@ -35,6 +37,8 @@ public:
     bool save(const QString &path) const;
     QJsonObject gameProfile() const; // the pipeline fields only: what a game profile stores
     void applyGameProfile(const QJsonObject &o); // keys the object lacks keep their current value
+    // The CLI's declarative config: --preset applies a look by name, --game a stored profile by key.
+    void applyCliSelection(const QString &preset, const QString &game);
 };
 
 QString settingsPath();

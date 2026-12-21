@@ -73,6 +73,18 @@ unsigned archFromComputeCap(const QString &cc) {
     return 0;
 }
 
+void suggestGpuPipeline(unsigned arch, int &model, int &resScale) {
+    // RTX 20 (Turing) and 30 (Ampere) get the fast model at a lower share; 40 (Ada) and 50 (Blackwell)
+    // have headroom for the quality model at the higher share. Unknown arch: leave the choice as-is.
+    switch (arch) {
+    case 0x160: model = 0; resScale = 50; break;
+    case 0x170: model = 0; resScale = 58; break;
+    case 0x190:
+    case 0x1B0: model = 1; resScale = 67; break;
+    default: break;
+    }
+}
+
 unsigned detectGpuArch(QString *err) {
     QProcess p;
     p.start("nvidia-smi", {"--query-gpu=compute_cap", "--format=csv,noheader"});

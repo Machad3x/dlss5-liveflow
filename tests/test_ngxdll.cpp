@@ -72,6 +72,14 @@ private slots:
         QVERIFY(!info.ok);
         QVERIFY2(info.error.contains("not supported"), qPrintable(info.error));
     }
+    void versionCompare() {
+        QVERIFY(versionNewer("310.9.15", "310.9.16"));
+        QVERIFY(!versionNewer("310.9.16", "310.9.16"));
+        QVERIFY(!versionNewer("310.9.16.1", "310.9.16"));
+        QVERIFY(!versionNewer("310.10.0", "310.9.17"));
+        QVERIFY(versionNewer("310.9.16", "310.9.16.1")); // a missing part counts as 0
+        QVERIFY(versionNewer("", "310.9.16"));           // no version of our own: always newer
+    }
     void findInModFiles() {
         QTemporaryDir d;
         touch(d.filePath("mod files/dlss 5/new/nvngx_dlssnr.dll"));

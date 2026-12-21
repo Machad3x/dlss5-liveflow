@@ -1,5 +1,6 @@
 #pragma once
 #include <QString>
+#include <functional>
 
 struct NgxDllInfo { bool ok = false; QString error; QString version; };
 
@@ -26,3 +27,14 @@ inline constexpr const char *kSrDllUrl = "https://raw.githubusercontent.com/NVID
 // Finds, validates and copies the DLL into ngxDir/nvngx_dlssnr.dll; a failed copy keeps the DLL already there.
 struct NgxInstall { bool ok = false; QString path, message; }; // message: pt-BR, for the user either way
 NgxInstall installNgxDll(const QString &fileOrDir, const QString &ngxDir);
+
+// The app's own releases: where nvngx_dlssnr.dll ships, with SHA256SUMS to verify it.
+inline constexpr const char *kNrReleaseApi = "https://api.github.com/repos/Machad3x/dlss5-liveflow/releases/latest";
+// True when `want` is strictly newer than `have` (dot-separated numbers; missing parts count as 0).
+bool versionNewer(const QString &have, const QString &want);
+struct NrRelease { bool ok = false; QString error, version, zipUrl, sumsUrl; }; // the latest published DLL
+// Asks GitHub which nvngx_dlssnr.dll is the latest published one (tag "dll-x.y.z.w").
+void fetchNrRelease(const std::function<void(NrRelease)> &done);
+// Downloads that release, verifies it against SHA256SUMS, unpacks and installs it into ngxDir.
+void installNrRelease(const NrRelease &rel, const QString &ngxDir,
+                      const std::function<void(bool ok, const QString &msg)> &done);

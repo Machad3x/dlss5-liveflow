@@ -5,6 +5,7 @@
 #include "MainWindow.h"
 #include "NgxDll.h"
 #include "SetupWizard.h"
+#include "WineEnv.h"
 #include "Shortcuts.h"
 #include "Style.h"
 #include "Language.h"
@@ -35,11 +36,15 @@ int main(int argc, char **argv) {
     cli.addOption({"fg", QCoreApplication::translate("main", "With --headless-on: FLOW MFG with this multiplier (2-6)."), "n"});
     cli.addOption({"fg-engine", QCoreApplication::translate("main", "With --headless-on: frame generator, flow, dlss or fsr."), "name"});
     cli.addOption({"passes", QCoreApplication::translate("main", "With --headless-on: network passes per frame (1-3)."), "n"});
+    cli.addOption({"preset", QCoreApplication::translate("main", "Look preset to apply (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive)."), "name"});
+    cli.addOption({"game", QCoreApplication::translate("main", "Game whose stored preset to apply (its window class or name)."), "class"});
     cli.process(app);
 
     if (cli.isSet("headless-on")) {
         Settings s = Settings::load(settingsPath());
         if (cli.isSet("dll")) s.dllPath = cli.value("dll");
+        if (cli.isSet("preset") || cli.isSet("game")) { s.applyCliSelection(cli.value("preset"), cli.value("game")); s.save(settingsPath()); }
+        if (s.autoGpu) { int m = s.model, r = s.resScale; suggestGpuPipeline(detectGpuArch(nullptr), m, r); s.model = m; s.resScale = r; }
         if (cli.isSet("screen")) s.mode = Settings::Mode::Screen;
         if (cli.isSet("fg")) { s.fgEnabled = true; s.fgMultiplier = cli.value("fg").toInt(); }
         if (cli.isSet("passes")) s.passes = qBound(1, cli.value("passes").toInt(), 3);
@@ -58,11 +63,12 @@ int main(int argc, char **argv) {
         return app.exec();
     }
     Settings s = Settings::load(settingsPath());
+    if (cli.isSet("preset") || cli.isSet("game")) { s.applyCliSelection(cli.value("preset"), cli.value("game")); s.save(settingsPath()); }
     if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments()); // RTX 20/30
     if (!validateNgxDll(s.dllPath).ok) {
         SetupWizard wiz(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx");
         if (wiz.exec() != QDialog::Accepted) return 0;
-        s.dllPath = wiz.dllPath(); s.winePath = wiz.winePath();
+        s.dllPath = wiz.dllPath(); s.winePath = wiz.winePath(); s.dllOrigin = wiz.dllOrigin();
         s.save(settingsPath());
     }
     auto *lf = new LiveFlow(&app);

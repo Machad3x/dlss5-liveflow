@@ -46,6 +46,8 @@ static void applyJson(Settings &s, const QJsonObject &o) {
     boolean("hudFps", s.hudFps); boolean("hudFrameTime", s.hudFrameTime); boolean("hudNet", s.hudNet); boolean("hudLatency", s.hudLatency);
     if (o.contains("hud") && !o.contains("hudFps")) s.hudFps = o["hud"].toBool(); // file from before the HUD card
     str("dllPath", s.dllPath);
+    str("dllOrigin", s.dllOrigin);
+    boolean("autoGpu", s.autoGpu);
     str("winePath", s.winePath);
     str("language", s.language);
     str("monitor", s.monitor);
@@ -69,7 +71,7 @@ bool Settings::save(const QString &path) const {
                   {"localTone", params.localTone}, {"localStructure", params.localStructure},
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
-                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath},
+                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath}, {"dllOrigin", dllOrigin}, {"autoGpu", autoGpu},
                   {"winePath", winePath}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QJsonObject g;
     for (auto it = games.constBegin(); it != games.constEnd(); ++it) g[it.key()] = it.value();
@@ -91,6 +93,15 @@ QJsonObject Settings::gameProfile() const {
 }
 
 void Settings::applyGameProfile(const QJsonObject &o) { applyJson(*this, o); }
+
+void Settings::applyCliSelection(const QString &preset, const QString &game) {
+    if (!preset.isEmpty()) {
+        bool found = false;
+        const LookParams p = lookByName(preset, &found);
+        if (found) { look = preset; params = p; }
+    }
+    if (!game.isEmpty() && games.contains(game)) applyGameProfile(games[game]);
+}
 
 QString settingsPath() {
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.json";

@@ -140,13 +140,13 @@ private slots:
         QVERIFY(f.readAll().contains("\"passes\": 2"));
     }
     void upscalingChoice() {
-        { Settings s; s.upscaler = true; s.resScale = 50; s.save(file()); }
+        { Settings s; s.upscaler = true; s.resScale = 50; s.autoGpu = false; s.save(file()); }
         LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-up"));
         auto *up = w.findChild<QCheckBox *>("upscaler");
         auto *res = w.findChild<QComboBox *>("resScale");
         QVERIFY(up && res);
         QCOMPARE(res->count(), 5);
-        { Settings off; off.upscaler = false; off.save(dir.filePath("off.json"));
+        { Settings off; off.upscaler = false; off.autoGpu = false; off.save(dir.filePath("off.json"));
           LiveFlow lf2; MainWindow w2(&lf2, dir.filePath("off.json"), dir.filePath("ngx-up"));
           auto *r2 = w2.findChild<QComboBox *>("resScale");
           for (QLabel *l : w2.findChildren<QLabel *>()) if (l->buddy() == r2) QVERIFY(!l->isEnabled()); } // greyed from the start // Ultra Performance, Performance, Equilibrado, Qualidade, DLAA
@@ -173,13 +173,35 @@ private slots:
         QVERIFY(!s.upscaler); QCOMPARE(s.netScale(), 100);
     }
     void modelSaved() {
-        { LiveFlow lf; MainWindow w(&lf, file());
+        { Settings s; s.autoGpu = false; s.save(file());
+          LiveFlow lf; MainWindow w(&lf, file());
           auto *m = w.findChild<QComboBox *>("model");
           QVERIFY(m); QCOMPARE(m->count(), 2); QCOMPARE(m->currentIndex(), 0);
           m->setCurrentIndex(1); }
         QCOMPARE(Settings::load(file()).model, 1);
         LiveFlow lf; MainWindow w(&lf, file());
         QCOMPARE(w.findChild<QComboBox *>("model")->currentIndex(), 1);
+    }
+    void dllButtonsFollowOrigin() { // downloaded: update; manual: change/remove; none: download
+        { Settings s; s.dllOrigin = "downloaded"; s.dllPath = "/x/nvngx_dlssnr.dll"; s.save(file()); }
+        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.show();
+          QVERIFY(w.findChild<QPushButton *>("dllUpdate")->isVisible());
+          QVERIFY(!w.findChild<QPushButton *>("dllDownload")->isVisible());
+          QVERIFY(w.findChild<QPushButton *>("dllRemove")->isVisible()); }
+        { Settings s; s.dllOrigin = "manual"; s.save(file()); }
+        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.show();
+          QVERIFY(!w.findChild<QPushButton *>("dllUpdate")->isVisible());
+          QVERIFY(!w.findChild<QPushButton *>("dllDownload")->isVisible());
+          QVERIFY(w.findChild<QPushButton *>("dllRemove")->isVisible()); }
+        { Settings s; s.save(file()); } // removed: the download option comes back
+        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.show();
+          QVERIFY(w.findChild<QPushButton *>("dllDownload")->isVisible());
+          QVERIFY(!w.findChild<QPushButton *>("dllUpdate")->isVisible());
+          QVERIFY(!w.findChild<QPushButton *>("dllRemove")->isVisible());
+          auto *m = w.findChild<QComboBox *>("model"); // choosing by hand turns auto off
+          m->setCurrentIndex(m->currentIndex() == 0 ? 1 : 0);
+          QCOMPARE(Settings::load(file()).autoGpu, false);
+          QVERIFY(!w.findChild<QCheckBox *>("autoGpu")->isChecked()); }
     }
     void styleChoice() {
         LiveFlow lf; MainWindow w(&lf, file());

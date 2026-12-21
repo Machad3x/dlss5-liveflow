@@ -9,6 +9,15 @@ extern "C" {
 #include <QFile>
 #include <QCryptographicHash>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QProcess>
+#include <QSaveFile>
+#include <QTemporaryDir>
 #include <cstring>
 
 namespace {
@@ -148,3 +157,111 @@ QString gitBlobSha1(const QString &path) {
 }
 
 QString dlssFgDir() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/dlssg"; }
+
+bool versionNewer(const QString &have, const QString &want) {
+    const auto parts = [](const QString &v) {
+        QList<int> p;
+        for (const QString &s : v.split('.')) p << s.toInt();
+        return p;
+    };
+    const QList<int> a = parts(have), b = parts(want);
+    for (int i = 0; i < b.size(); i++) {
+        const int x = i < a.size() ? a[i] : 0;
+        if (b[i] > x) return true;
+        if (b[i] < x) return false;
+    }
+    return false;
+}
+
+namespace {
+// url into path (kept on failure); no progress, the callers have their own status lines.
+void getTo(QNetworkAccessManager *net, const QUrl &url, const QString &path,
+           const std::function<void(bool ok, const QString &err)> &done) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    auto *file = new QSaveFile(path);
+    file->open(QIODevice::WriteOnly);
+    QNetworkReply *r = net->get(QNetworkRequest(url));
+    QObject::connect(r, &QNetworkReply::readyRead, file, [r, file] { file->write(r->readAll()); });
+    QObject::connect(r, &QNetworkReply::finished, file, [r, file, done] {
+        r->deleteLater();
+        file->write(r->readAll());
+        const bool ok = r->error() == QNetworkReply::NoError && file->commit();
+        if (!ok) file->cancelWriting();
+        file->deleteLater();
+        done(ok, r->errorString());
+    });
+}
+} // namespace
+
+void fetchNrRelease(const std::function<void(NrRelease)> &done) {
+    auto *net = new QNetworkAccessManager; // deleted with the reply
+    QNetworkRequest q{QUrl(kNrReleaseApi)};
+    q.setRawHeader("Accept", "application/vnd.github+json");
+    q.setHeader(QNetworkRequest::UserAgentHeader, "dlss5-liveflow");
+    QNetworkReply *r = net->get(q);
+    QObject::connect(r, &QNetworkReply::finished, net, [net, r, done] {
+        NrRelease rel;
+        r->deleteLater(); net->deleteLater();
+        const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
+        if (r->error() != QNetworkReply::NoError || o.isEmpty()) { rel.error = r->errorString(); done(rel); return; }
+        rel.version = o["tag_name"].toString();
+        if (rel.version.startsWith("dll-")) rel.version.remove(0, 4);
+        for (const QJsonValue &v : o["assets"].toArray()) {
+            const QJsonObject a = v.toObject();
+            const QString n = a["name"].toString();
+            if (n.endsWith(".zip")) rel.zipUrl = a["browser_download_url"].toString();
+            if (n == "SHA256SUMS") rel.sumsUrl = a["browser_download_url"].toString();
+        }
+        if (rel.version.isEmpty() || rel.zipUrl.isEmpty() || rel.sumsUrl.isEmpty())
+            rel.error = QCoreApplication::translate("NgxDll", "The latest release has no DLL or checksums.");
+        rel.ok = rel.error.isEmpty();
+        done(rel);
+    });
+}
+
+void installNrRelease(const NrRelease &rel, const QString &ngxDir,
+                      const std::function<void(bool ok, const QString &msg)> &done) {
+    auto *net = new QNetworkAccessManager;
+    auto tmp = std::make_shared<QTemporaryDir>(); // removed when the last lambda below lets go
+    if (!tmp->isValid()) { net->deleteLater(); done(false, QCoreApplication::translate("NgxDll", "No space for the temporary download.")); return; }
+    const QString zip = tmp->filePath("release.zip"), sums = tmp->filePath("SHA256SUMS");
+    getTo(net, rel.sumsUrl, sums, [net, tmp, rel, zip, sums, ngxDir, done](bool ok, const QString &err) {
+        if (!ok) { net->deleteLater(); done(false, err); return; }
+        getTo(net, rel.zipUrl, zip, [net, tmp, zip, sums, ngxDir, done](bool ok2, const QString &err2) {
+            if (!ok2) { net->deleteLater(); done(false, err2); return; }
+            // The release's own contract: SHA256SUMS lists "<hash>  <file>".
+            QString want;
+            QFile sf(sums);
+            if (sf.open(QIODevice::ReadOnly)) {
+                const QFileInfo zi(zip);
+                for (const QString &line : QString::fromUtf8(sf.readAll()).split('\n')) {
+                    const QStringList t = line.simplified().split(' ');
+                    if (t.size() >= 2 && t.last() == zi.fileName()) want = t.first();
+                }
+            }
+            QFile zf(zip);
+            QCryptographicHash h(QCryptographicHash::Sha256);
+            const QString got = zf.open(QIODevice::ReadOnly) && h.addData(&zf)
+                                  ? QString::fromLatin1(h.result().toHex()) : QString();
+            if (want.isEmpty() || got.isEmpty() || got.compare(want, Qt::CaseInsensitive) != 0) {
+                net->deleteLater();
+                done(false, QCoreApplication::translate("NgxDll", "Checksum mismatch: the download was rejected."));
+                return;
+            }
+            const QString out = tmp->filePath("out");
+            QDir().mkpath(out);
+            auto run = [](const QString &prog, const QStringList &args) {
+                QProcess p;
+                p.start(prog, args);
+                if (!p.waitForStarted(3000)) return false;
+                p.waitForFinished(30000);
+                return p.exitCode() == 0;
+            };
+            const bool unpacked = run("unzip", {"-oq", zip, "-d", out}) || run("bsdtar", {"-xf", zip, "-C", out});
+            const NgxInstall inst = unpacked ? installNgxDll(out, ngxDir)
+                                             : NgxInstall{false, {}, QCoreApplication::translate("NgxDll", "Could not unpack the release (no unzip nor bsdtar?).")};
+            net->deleteLater();
+            done(inst.ok, inst.message);
+        });
+    });
+}

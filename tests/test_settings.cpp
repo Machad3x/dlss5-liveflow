@@ -73,6 +73,28 @@ private slots:
         QCOMPARE(u.fgEnabled, true); QCOMPARE(u.fgMultiplier, 4); QCOMPARE(u.resScale, 50);
         QCOMPARE(u.dllPath, s.dllPath); QCOMPARE(u.restoreToken, s.restoreToken); // absent keys keep their value
     }
+    void dllOriginAndAutoGpu() {
+        QTemporaryDir d; const QString p = d.filePath("settings.json");
+        Settings s; s.dllOrigin = "downloaded"; s.autoGpu = false;
+        QVERIFY(s.save(p));
+        const Settings t = Settings::load(p);
+        QCOMPARE(t.dllOrigin, QString("downloaded")); QCOMPARE(t.autoGpu, false);
+        QVERIFY(Settings().autoGpu); // on by default
+    }
+    void cliSelection() {
+        QTemporaryDir d; const QString p = d.filePath("settings.json");
+        Settings s; s.look = "Natural"; s.fgEnabled = true; s.games["foo"] = s.gameProfile();
+        QVERIFY(s.save(p));
+        Settings u = Settings::load(p);
+        u.applyCliSelection("Faithful", QString());
+        QCOMPARE(u.look, QString("Faithful"));
+        u.applyCliSelection("Not a look", QString()); // unknown: kept
+        QCOMPARE(u.look, QString("Faithful"));
+        u.applyCliSelection(QString(), "foo");
+        QCOMPARE(u.look, QString("Natural")); QCOMPARE(u.fgEnabled, true);
+        u.applyCliSelection(QString(), "nope"); // unknown game: kept
+        QCOMPARE(u.look, QString("Natural"));
+    }
 };
 QTEST_APPLESS_MAIN(TestSettings)
 #include "test_settings.moc"

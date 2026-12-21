@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include <QSignalBlocker>
+#include <QFile>
 #include <QFileInfo>
 #include <QTimer>
 #include "DlssgOpen.h"
@@ -219,19 +220,37 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     auto *netCard = new Card(tr("DLSS 5 network"));
     auto *netRow = new QHBoxLayout;
     m_dllInfo = new QLabel; m_dllInfo->setObjectName("dllInfo");
-    const NgxDllInfo cur = validateNgxDll(m_s.dllPath);
-    m_dllInfo->setText(cur.ok ? QString(tr("nvngx_dlssnr.dll  ·  version %1")).arg(cur.version) : QString(tr("No valid DLL chosen")));
-    auto *changeDll = new QPushButton(tr("Change DLL")); changeDll->setObjectName("changeDll"); changeDll->setCursor(Qt::PointingHandCursor);
-    changeDll->setToolTip(tr("Picks another nvngx_dlssnr.dll (or the folder holding it)."));
-    netRow->addWidget(m_dllInfo); netRow->addStretch(); netRow->addWidget(changeDll);
-    auto *model = new Combo; model->setObjectName("model");
-    model->addItem(tr("Fast"), 0); model->addItem(tr("Quality"), 1);
-    model->setFixedWidth(132); // fits tr("Quality")
-    model->setToolTip(tr("The 310.9.16 DLL has two models. Quality costs about twice the network time per frame."));
-    model->setCurrentIndex(m_s.model);
-    connect(model, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.model = i; save(); restartIfOn(); });
-
+    netRow->addWidget(m_dllInfo); netRow->addStretch();
+    auto dllBtn = [netRow](const char *name, const QString &text, const QString &tip) {
+        auto *b = new QPushButton(text); b->setObjectName(name); b->setCursor(Qt::PointingHandCursor); b->setToolTip(tip);
+        netRow->addWidget(b); return b;
+    };
+    // The updater only shows for DLLs this app downloaded; manual ones get Change/Remove only.
+    m_dllDownload = dllBtn("dllDownload", tr("Download"), tr("Downloads the latest nvngx_dlssnr.dll from the app's releases, verified by SHA256SUMS."));
+    m_dllUpdate = dllBtn("dllUpdate", tr("Update"), tr("Checks the app's releases for a newer nvngx_dlssnr.dll."));
+    m_dllRemove = dllBtn("dllRemove", tr("Remove"), tr("Forgets the DLL. The download option comes back."));
+    m_changeDll = dllBtn("changeDll", tr("Change DLL"), tr("Picks another nvngx_dlssnr.dll (or the folder holding it)."));
+    connect(m_changeDll, &QPushButton::clicked, this, [this] {
+        const QString f = QFileDialog::getOpenFileName(this, "nvngx_dlssnr.dll", QFileInfo(m_s.dllPath).absolutePath(), "DLL (*.dll)");
+        if (!f.isEmpty()) useDll(f);
+    });
+    connect(m_dllDownload, &QPushButton::clicked, this, &MainWindow::downloadDll);
+    connect(m_dllUpdate, &QPushButton::clicked, this, &MainWindow::checkDllUpdate);
+    connect(m_dllRemove, &QPushButton::clicked, this, &MainWindow::removeDll);
+    m_dllNote = new QLabel; m_dllNote->setObjectName("dllNote"); m_dllNote->setWordWrap(true); m_dllNote->hide();
     netCard->body()->addLayout(netRow);
+    netCard->body()->addWidget(m_dllNote);
+    showDllInfo();
+    updateDllButtons();
+    m_model = new Combo; m_model->setObjectName("model");
+    m_model->addItem(tr("Fast"), 0); m_model->addItem(tr("Quality"), 1);
+    m_model->setFixedWidth(132); // fits tr("Quality")
+    m_model->setToolTip(tr("The 310.9.16 DLL has two models. Quality costs about twice the network time per frame."));
+    m_model->setCurrentIndex(m_s.model);
+    connect(m_model, &QComboBox::currentIndexChanged, this, [this](int i) {
+        manualGpuChoice(); m_s.model = i; save(); restartIfOn();
+    });
+
     // DLSS SR: NVIDIA's nvngx_dlss.dll, downloaded from its public SDK (first use of Upscaling, or here)
     auto *srRow = new QHBoxLayout;
     m_srInfo = new QLabel; m_srInfo->setObjectName("srInfo");
@@ -251,17 +270,17 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(wine, &QComboBox::currentIndexChanged, this, [this, wine] { m_s.winePath = wine->currentData().toString(); save(); restartIfOn(); });
     netCard->body()->addLayout(field(tr("Wine / Proton"), wine, true));
     auto *netGrid = twoColumns();
-    netGrid->addLayout(field(tr("Model"), model), 0, 0); netGrid->addLayout(field(tr("Passes"), m_passes), 0, 1);
+    netGrid->addLayout(field(tr("Model"), m_model), 0, 0); netGrid->addLayout(field(tr("Passes"), m_passes), 0, 1);
     // Upscaling: off runs the network at the window's size; on runs it at the chosen share and DLSS SR
     // (with sub-pixel jitter) rebuilds the full size.
     m_upscaler = new Toggle; m_upscaler->setObjectName("upscaler");
     m_upscaler->setToolTip(tr("Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window's size."));
     m_upscaler->setChecked(m_s.upscaler);
-    auto *res = new Combo; res->setObjectName("resScale");
+    m_res = new Combo; m_res->setObjectName("resScale");
     for (auto [n, p] : {std::pair{tr("Ultra Performance (33%)"), 33}, {tr("Performance (50%)"), 50}, {tr("Balanced (58%)"), 58},
                         {tr("Quality (67%)"), 67}, {QString("DLAA (100%)"), 100}}) // DLAA is NVIDIA's abbreviation, stays as-is
-        res->addItem(n, p);
-    netGrid->addLayout(field(tr("Upscaling"), m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), res, true), 1, 1);
+        m_res->addItem(n, p);
+    netGrid->addLayout(field(tr("Upscaling"), m_upscaler), 1, 0); netGrid->addLayout(field(tr("Resolution"), m_res, true), 1, 1);
     auto *srModel = new Combo; srModel->setObjectName("srModel");
     srModel->setToolTip(tr("DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance."));
     for (auto [n, p] : {std::pair{tr("Automatic"), 0}, {tr("Preset %1").arg(QLatin1String("J")), 10}, {tr("Preset %1").arg(QLatin1String("K")), 11}, {tr("Preset %1").arg(QLatin1String("L")), 12}, {tr("Preset %1").arg(QLatin1String("M")), 13}}) srModel->addItem(n, p);
@@ -271,17 +290,18 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     netCard->body()->addLayout(netGrid);
     m_srWarning = new QLabel; m_srWarning->setObjectName("srWarning"); m_srWarning->setWordWrap(true); m_srWarning->hide();
     netCard->body()->addWidget(m_srWarning);
-    connect(res, &QComboBox::currentIndexChanged, this, [this, res] {
+    connect(m_res, &QComboBox::currentIndexChanged, this, [this] {
+        manualGpuChoice();
         if (!m_s.upscaler) return; // showing DLAA (100%) while off; the choice stays for when it is on
-        m_s.resScale = res->currentData().toInt(); m_lf->setResScale(m_s.netScale()); save();
+        m_s.resScale = m_res->currentData().toInt(); m_lf->setResScale(m_s.netScale()); save();
     });
     // Off: the network runs at full size, so Resolução shows DLAA (100%) and both choices sit greyed out.
-    auto applyUp = [this, res, srModel, netCard] {
-        const QSignalBlocker b(res);
-        res->setCurrentIndex(res->findData(m_s.upscaler ? m_s.resScale : 100));
-        res->setEnabled(m_s.upscaler); srModel->setEnabled(m_s.upscaler);
+    auto applyUp = [this, srModel, netCard] {
+        const QSignalBlocker b(m_res);
+        m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? m_s.resScale : 100));
+        m_res->setEnabled(m_s.upscaler); srModel->setEnabled(m_s.upscaler);
         for (QLabel *l : netCard->findChildren<QLabel *>()) // their names grey out with them (the card may not be in the window yet)
-            if (l->buddy() == res || l->buddy() == srModel) l->setEnabled(m_s.upscaler);
+            if (l->buddy() == m_res || l->buddy() == srModel) l->setEnabled(m_s.upscaler);
         m_lf->setResScale(m_s.netScale());
     };
     connect(m_upscaler, &QCheckBox::toggled, this, [this, applyUp](bool on) {
@@ -297,11 +317,16 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         m_srWarning->hide();
         m_s.upscaler = on; save(); applyUp(); restartIfOn(); // the worker loads DLSS SR at start
     });
-    applyUp();
-    connect(changeDll, &QPushButton::clicked, this, [this] {
-        const QString f = QFileDialog::getOpenFileName(this, "nvngx_dlssnr.dll", QFileInfo(m_s.dllPath).absolutePath(), "DLL (*.dll)");
-        if (!f.isEmpty()) useDll(f);
+    m_autoGpu = new Toggle; m_autoGpu->setObjectName("autoGpu");
+    m_autoGpu->setToolTip(tr("Picks the model and the resolution share from the GPU generation. Choosing by hand turns it off."));
+    m_autoGpu->setChecked(m_s.autoGpu);
+    netGrid->addLayout(field(tr("Auto (GPU)"), m_autoGpu), 2, 0);
+    connect(m_autoGpu, &QCheckBox::toggled, this, [this](bool on) {
+        m_s.autoGpu = on; save();
+        if (on) applyGpuAuto();
     });
+    applyGpuAuto();
+    applyUp();
 
     for (Card *c : {cap, hudCard, eff, fgCard, netCard}) { c->setFixedWidth(620); cards->addWidget(c); }
     auto *hint = new QLabel(tr("Ctrl+Alt+L turns it on and off from anywhere. Closing the window keeps the app in the tray."));
@@ -577,11 +602,103 @@ bool MainWindow::useDll(const QString &fileOrDir) {
     if (!r.ok) { m_error->setText(r.message); m_error->show(); return false; }
     m_error->hide();
     m_s.dllPath = r.path;
+    m_s.dllOrigin = "manual"; // picked by hand: no updater for this one
     save();
-    const NgxDllInfo info = validateNgxDll(r.path);
-    m_dllInfo->setText(QString(tr("nvngx_dlssnr.dll  ·  version %1")).arg(info.version));
+    showDllInfo();
+    updateDllButtons();
     restartIfOn(); // the worker loads the DLL at start
     return true;
+}
+
+void MainWindow::showDllInfo() {
+    const NgxDllInfo cur = validateNgxDll(m_s.dllPath);
+    m_dllInfo->setText(cur.ok ? QString(tr("nvngx_dlssnr.dll  ·  version %1")).arg(cur.version)
+                              : QString(tr("No valid DLL chosen")));
+}
+
+// The updater only makes sense for DLLs this app downloaded; manual ones get Change/Remove, and
+// removing brings the download option back.
+void MainWindow::updateDllButtons() {
+    m_dllDownload->setVisible(m_s.dllOrigin.isEmpty());
+    m_dllUpdate->setVisible(m_s.dllOrigin == "downloaded");
+    m_dllRemove->setVisible(!m_s.dllOrigin.isEmpty());
+}
+
+void MainWindow::removeDll() {
+    m_s.dllPath.clear();
+    m_s.dllOrigin.clear();
+    save();
+    QFile::remove(m_ngxDir + "/nvngx_dlssnr.dll"); // installNgxDll always copies it there, so it is the app's own copy
+    m_dllNote->hide();
+    showDllInfo();
+    updateDllButtons();
+    restartIfOn();
+}
+
+void MainWindow::downloadDll() {
+    m_dllNote->hide();
+    for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(false);
+    fetchNrRelease([this](NrRelease rel) {
+        if (!rel.ok) { dllBusyFailed(rel.error); return; }
+        m_dllNote->setText(tr("Downloading the DLSS 5 network…")); m_dllNote->show();
+        installNrRelease(rel, m_ngxDir, [this](bool ok, const QString &msg) {
+            for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
+            if (!ok) { m_dllNote->setText(msg); m_dllNote->show(); return; }
+            m_s.dllPath = m_ngxDir + "/nvngx_dlssnr.dll";
+            m_s.dllOrigin = "downloaded";
+            save();
+            m_dllNote->setText(msg); m_dllNote->show();
+            showDllInfo();
+            updateDllButtons();
+            restartIfOn();
+        });
+    });
+}
+
+void MainWindow::checkDllUpdate() {
+    for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(false);
+    fetchNrRelease([this](NrRelease rel) {
+        if (!rel.ok) { dllBusyFailed(rel.error); return; }
+        if (!versionNewer(dllFileVersion(m_s.dllPath), rel.version)) {
+            for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
+            m_dllNote->setText(tr("The DLSS 5 network is up to date (version %1).").arg(rel.version));
+            m_dllNote->show();
+            return;
+        }
+        installNrRelease(rel, m_ngxDir, [this](bool ok, const QString &msg) {
+            for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
+            m_dllNote->setText(msg); m_dllNote->show();
+            if (ok) { m_s.dllOrigin = "downloaded"; save(); showDllInfo(); restartIfOn(); }
+        });
+    });
+}
+
+void MainWindow::dllBusyFailed(const QString &error) {
+    for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
+    m_dllNote->setText(error); m_dllNote->show();
+}
+
+// Choosing the model or the resolution by hand means the user knows better than the GPU guess.
+void MainWindow::manualGpuChoice() {
+    if (!m_s.autoGpu) return;
+    m_s.autoGpu = false;
+    const QSignalBlocker b(m_autoGpu);
+    m_autoGpu->setChecked(false);
+}
+
+void MainWindow::applyGpuAuto() {
+    if (!m_s.autoGpu) return;
+    int model = m_s.model, scale = m_s.resScale;
+    suggestGpuPipeline(detectGpuArch(nullptr), model, scale); // unknown GPU: keeps the stored choice
+    if (model == m_s.model && scale == m_s.resScale) return;
+    m_s.model = model; m_s.resScale = scale; save();
+    {
+        const QSignalBlocker b1(m_model), b2(m_res);
+        m_model->setCurrentIndex(model);
+        m_res->setCurrentIndex(m_res->findData(scale));
+    }
+    m_lf->setResScale(m_s.netScale());
+    restartIfOn();
 }
 
 void MainWindow::updateSr() {
