@@ -68,7 +68,6 @@ private:
     QLabel *m_fgNote = nullptr;
     QSlider *m_intensity, *m_tone, *m_structure, *m_skin;
     QCheckBox *m_fg;
-    QCheckBox *m_hud = nullptr; // fps and network time over the video
     QString m_gameClass;        // captured window's class (window mode), for the per-game presets
     class QAction *m_saveGame = nullptr, *m_delGame = nullptr;
     QSystemTrayIcon *m_tray = nullptr;

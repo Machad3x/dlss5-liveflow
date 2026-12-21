@@ -46,6 +46,18 @@ private slots:
         QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("{\"fgMultiplier\": 9}"); f.close();
         QCOMPARE(Settings::load(p).fgMultiplier, 6);
     }
+    void hudFlags() {
+        QTemporaryDir d; const QString p = d.filePath("settings.json");
+        Settings s; s.hudNet = true; s.hudLatency = true; QVERIFY(s.hudOn());
+        QVERIFY(s.save(p));
+        const Settings t = Settings::load(p);
+        QCOMPARE(t.hudNet, true); QCOMPARE(t.hudLatency, true); QCOMPARE(t.hudFps, false);
+        // a file from before the HUD card: the old single "hud" becomes hudFps
+        QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(R"({"hud":true})"); f.close();
+        const Settings l = Settings::load(p);
+        QCOMPARE(l.hudFps, true); QCOMPARE(l.hudNet, false); QVERIFY(l.hudOn());
+    }
     void gameProfiles() {
         QTemporaryDir d; const QString p = d.filePath("settings.json");
         Settings s; s.look = "Strong / Cinematic"; s.fgEnabled = true; s.fgMultiplier = 4; s.resScale = 50;

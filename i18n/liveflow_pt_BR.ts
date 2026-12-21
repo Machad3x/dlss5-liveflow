@@ -88,69 +88,89 @@
 <context>
     <name>LiveFlow</name>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="98"/>
+        <location filename="../src/LiveFlow.cpp" line="99"/>
         <source>The network stopped responding.</source>
         <translation>A rede parou de responder.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="131"/>
-        <location filename="../src/LiveFlow.cpp" line="335"/>
+        <location filename="../src/LiveFlow.cpp" line="132"/>
+        <location filename="../src/LiveFlow.cpp" line="343"/>
         <source>Screen sharing was interrupted.</source>
         <translation>O compartilhamento da tela foi interrompido.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="131"/>
+        <location filename="../src/LiveFlow.cpp" line="132"/>
         <source>The captured window was closed.</source>
         <translation>A janela capturada foi fechada.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="180"/>
-        <source>%1 fps · %2 ms</source>
-        <translation>%1 fps · %2 ms</translation>
+        <location filename="../src/LiveFlow.cpp" line="183"/>
+        <source>%1 (%2) fps</source>
+        <translation>%1 (%2) fps</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="258"/>
+        <location filename="../src/LiveFlow.cpp" line="184"/>
+        <source>%1 fps</source>
+        <translation>%1 fps</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="185"/>
+        <source>%1 ms/frame</source>
+        <translation>%1 ms/quadro</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="186"/>
+        <source>DLSS %1 ms</source>
+        <translation>DLSS %1 ms</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="187"/>
+        <source>Input %1 ms</source>
+        <translation>Entrada %1 ms</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="266"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLL do DLSS 5: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="262"/>
+        <location filename="../src/LiveFlow.cpp" line="270"/>
         <source>No Wine/Proton found.</source>
         <translation>Nenhum Wine/Proton encontrado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="264"/>
+        <location filename="../src/LiveFlow.cpp" line="272"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="340"/>
-        <location filename="../src/LiveFlow.cpp" line="351"/>
+        <location filename="../src/LiveFlow.cpp" line="348"/>
+        <location filename="../src/LiveFlow.cpp" line="359"/>
         <source>Could not open PipeWire.</source>
         <translation>Não foi possível abrir o PipeWire.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="373"/>
+        <location filename="../src/LiveFlow.cpp" line="381"/>
         <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under DLSS 5 network.</source>
         <translation>A nvngx_dlss.dll do DLSS Super Resolution não foi baixada. Ligue-o de novo em Rede do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="378"/>
+        <location filename="../src/LiveFlow.cpp" line="386"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>Não foi possível preparar o processo da rede para o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="383"/>
+        <location filename="../src/LiveFlow.cpp" line="391"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="401"/>
+        <location filename="../src/LiveFlow.cpp" line="409"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS Frame Generation indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="414"/>
+        <location filename="../src/LiveFlow.cpp" line="422"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>Geração de quadros FSR 3.1 indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
@@ -174,7 +194,7 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="44"/>
-        <location filename="../src/MainWindow.cpp" line="163"/>
+        <location filename="../src/MainWindow.cpp" line="178"/>
         <source>Natural</source>
         <translation>Natural</translation>
     </message>
@@ -190,13 +210,13 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="91"/>
-        <location filename="../src/MainWindow.cpp" line="380"/>
+        <location filename="../src/MainWindow.cpp" line="395"/>
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="92"/>
-        <location filename="../src/MainWindow.cpp" line="376"/>
+        <location filename="../src/MainWindow.cpp" line="391"/>
         <source>Turn on</source>
         <translation>Ligar</translation>
     </message>
@@ -241,359 +261,394 @@
         <translation>No modo tela inteira o efeito não aparece em gravações nem no streaming (Sunshine/OBS).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="147"/>
-        <source>Shows fps and network time over the video.</source>
-        <translation>Mostra fps e o tempo da rede sobre o vídeo.</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="151"/>
-        <source>Stats HUD</source>
-        <translation>HUD de desempenho</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="154"/>
+        <location filename="../src/MainWindow.cpp" line="169"/>
         <source>Effect</source>
         <translation>Efeito</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="160"/>
+        <location filename="../src/MainWindow.cpp" line="175"/>
         <source>How many times the network runs on each frame. Each extra pass costs another full network run.</source>
         <translation>Quantas vezes a rede é aplicada sobre o quadro. Cada passada a mais custa outra execução inteira da rede.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="163"/>
+        <location filename="../src/MainWindow.cpp" line="178"/>
         <source>Default</source>
         <translation>Padrão</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="163"/>
+        <location filename="../src/MainWindow.cpp" line="178"/>
         <source>Cinematic</source>
         <translation>Cinematográfico</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="164"/>
+        <location filename="../src/MainWindow.cpp" line="179"/>
         <source>Look</source>
         <translation>Visual</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="164"/>
+        <location filename="../src/MainWindow.cpp" line="179"/>
         <source>Style</source>
         <translation>Estilo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="167"/>
+        <location filename="../src/MainWindow.cpp" line="182"/>
         <source>Intensity</source>
         <translation>Intensidade</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="167"/>
+        <location filename="../src/MainWindow.cpp" line="182"/>
         <source>Local tone</source>
         <translation>Tom local</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="168"/>
+        <location filename="../src/MainWindow.cpp" line="183"/>
         <source>Local structure</source>
         <translation>Estrutura local</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="168"/>
+        <location filename="../src/MainWindow.cpp" line="183"/>
         <source>Skin structure</source>
         <translation>Estrutura da pele</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="179"/>
+        <location filename="../src/MainWindow.cpp" line="194"/>
         <source>Back to the look</source>
         <translation>Voltar ao visual</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="194"/>
+        <location filename="../src/MainWindow.cpp" line="209"/>
         <source>FLOW MFG is made for captured images; DLSS FG is NVIDIA&apos;s (downloaded on first use); FSR 3.1 FG is AMD&apos;s (x2 only).</source>
         <translation>O FLOW MFG é feito para imagens capturadas; o DLSS FG é o da NVIDIA (baixado no primeiro uso); o FSR 3.1 FG é o da AMD (só x2).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="196"/>
+        <location filename="../src/MainWindow.cpp" line="211"/>
         <source>Multiplier</source>
         <translation>Multiplicador</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="197"/>
+        <location filename="../src/MainWindow.cpp" line="212"/>
         <source>Generator</source>
         <translation>Gerador</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="204"/>
+        <location filename="../src/MainWindow.cpp" line="219"/>
         <source>DLSS 5 network</source>
         <translation>Rede do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="208"/>
-        <location filename="../src/MainWindow.cpp" line="567"/>
+        <location filename="../src/MainWindow.cpp" line="223"/>
+        <location filename="../src/MainWindow.cpp" line="582"/>
         <source>nvngx_dlssnr.dll  ·  version %1</source>
         <translation>nvngx_dlssnr.dll  ·  versão %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="208"/>
+        <location filename="../src/MainWindow.cpp" line="223"/>
         <source>No valid DLL chosen</source>
         <translation>Nenhuma DLL válida escolhida</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="209"/>
+        <location filename="../src/MainWindow.cpp" line="224"/>
         <source>Change DLL</source>
         <translation>Trocar DLL</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="210"/>
+        <location filename="../src/MainWindow.cpp" line="225"/>
         <source>Picks another nvngx_dlssnr.dll (or the folder holding it).</source>
         <translation>Escolhe outra nvngx_dlssnr.dll (ou a pasta que a contém).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="213"/>
+        <location filename="../src/MainWindow.cpp" line="228"/>
         <source>Fast</source>
         <translation>Rápido</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="213"/>
+        <location filename="../src/MainWindow.cpp" line="228"/>
         <source>Quality</source>
         <translation>Qualidade</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="215"/>
+        <location filename="../src/MainWindow.cpp" line="230"/>
         <source>The 310.9.16 DLL has two models. Quality costs about twice the network time per frame.</source>
         <translation>A DLL 310.9.16 traz dois modelos. O de qualidade custa cerca de 2x o tempo da rede por quadro.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="224"/>
+        <location filename="../src/MainWindow.cpp" line="239"/>
         <source>Downloads nvngx_dlss.dll (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
         <translation>Baixa a nvngx_dlss.dll (~60 MB) do SDK público do DLSS da NVIDIA no GitHub.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="231"/>
+        <location filename="../src/MainWindow.cpp" line="246"/>
         <source>The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton.</source>
         <translation>O Wine ou Proton em que a rede roda. O DLSS Super Resolution precisa de um Proton.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="237"/>
+        <location filename="../src/MainWindow.cpp" line="252"/>
         <source>Wine / Proton</source>
         <translation>Wine / Proton</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="239"/>
+        <location filename="../src/MainWindow.cpp" line="254"/>
         <source>Model</source>
         <translation>Modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="239"/>
+        <location filename="../src/MainWindow.cpp" line="254"/>
         <source>Passes</source>
         <translation>Passadas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="243"/>
+        <location filename="../src/MainWindow.cpp" line="258"/>
         <source>Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window&apos;s size.</source>
         <translation>Roda a rede numa resolução menor e usa o DLSS Super Resolution da NVIDIA (baixado na primeira vez) para voltar ao tamanho da janela.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="246"/>
+        <location filename="../src/MainWindow.cpp" line="261"/>
         <source>Balanced (58%)</source>
         <translation>Equilibrado (58%)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="246"/>
+        <location filename="../src/MainWindow.cpp" line="261"/>
         <source>Ultra Performance (33%)</source>
         <translation>Ultra Performance (33%)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="246"/>
+        <location filename="../src/MainWindow.cpp" line="261"/>
         <source>Performance (50%)</source>
         <translation>Performance (50%)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="247"/>
+        <location filename="../src/MainWindow.cpp" line="262"/>
         <source>Quality (67%)</source>
         <translation>Qualidade (67%)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="249"/>
+        <location filename="../src/MainWindow.cpp" line="264"/>
         <source>Resolution</source>
         <translation>Resolução</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="249"/>
+        <location filename="../src/MainWindow.cpp" line="264"/>
         <source>Upscaling</source>
         <translation>Upscaling</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="251"/>
+        <location filename="../src/MainWindow.cpp" line="266"/>
         <source>DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance.</source>
         <translation>Modelo do DLSS SR. Automático segue a NVIDIA: K em Qualidade e Equilibrado, M em Performance, L em Ultra Performance.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="252"/>
+        <location filename="../src/MainWindow.cpp" line="267"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="252"/>
-        <location filename="../src/MainWindow.cpp" line="252"/>
-        <location filename="../src/MainWindow.cpp" line="252"/>
-        <location filename="../src/MainWindow.cpp" line="252"/>
+        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="267"/>
         <source>Preset %1</source>
         <translation>Predefinição %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="254"/>
+        <location filename="../src/MainWindow.cpp" line="269"/>
         <source>SR model</source>
         <translation>Modelo SR</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="292"/>
+        <location filename="../src/MainWindow.cpp" line="307"/>
         <source>Ctrl+Alt+L turns it on and off from anywhere. Closing the window keeps the app in the tray.</source>
         <translation>Ctrl+Alt+L liga e desliga de qualquer lugar. Fechar a janela deixa o app na bandeja.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="376"/>
+        <location filename="../src/MainWindow.cpp" line="391"/>
         <source>Turn off</source>
         <translation>Desligar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="379"/>
+        <location filename="../src/MainWindow.cpp" line="394"/>
         <source>Starting…</source>
         <translation>Ligando…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="409"/>
+        <location filename="../src/MainWindow.cpp" line="424"/>
         <source>Save preset for this game</source>
         <translation>Salvar predefinição para este jogo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="410"/>
+        <location filename="../src/MainWindow.cpp" line="425"/>
         <source>Remove this game&apos;s preset</source>
         <translation>Remover a predefinição deste jogo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="604"/>
+        <location filename="../src/MainWindow.cpp" line="619"/>
         <source>Downloading %1…</source>
         <translation>Baixando %1…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="612"/>
+        <location filename="../src/MainWindow.cpp" line="627"/>
         <source>Downloading %1… %2%</source>
         <translation>Baixando %1… %2%</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="628"/>
+        <location filename="../src/MainWindow.cpp" line="643"/>
         <source>NVIDIA DLSS Super Resolution (~60 MB)</source>
         <translation>NVIDIA DLSS Super Resolution (~60 MB)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="640"/>
+        <location filename="../src/MainWindow.cpp" line="655"/>
         <source>AMD FSR 3.1 frame generation, on FLOW MFG&apos;s motion estimate. x2 only; the HUD comes out softer than with FLOW MFG.</source>
         <translation>Geração de quadros AMD FSR 3.1, sobre a estimativa de movimento do FLOW MFG. Só x2; o HUD sai mais borrado que no FLOW MFG.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="651"/>
+        <location filename="../src/MainWindow.cpp" line="666"/>
         <source>NVIDIA DLSS Frame Generation (~7 MB)</source>
         <translation>NVIDIA DLSS Frame Generation (~7 MB)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="656"/>
+        <location filename="../src/MainWindow.cpp" line="671"/>
         <source>Could not download DLSS Frame Generation: </source>
         <translation>Não foi possível baixar o DLSS Frame Generation: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="663"/>
+        <location filename="../src/MainWindow.cpp" line="678"/>
         <source>Restarting the app to turn DLSS Frame Generation on for this GPU…</source>
         <translation>Reiniciando o app para ativar o DLSS Frame Generation nesta GPU…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="355"/>
+        <location filename="../src/MainWindow.cpp" line="370"/>
         <source>%1 fps · %2 ms per frame · %3×%4</source>
         <translation>%1 fps · %2 ms por quadro · %3×%4</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="183"/>
-        <location filename="../src/MainWindow.cpp" line="196"/>
+        <location filename="../src/MainWindow.cpp" line="149"/>
+        <source>HUD / Overlay</source>
+        <translation>HUD / Overlay</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="151"/>
+        <source>FPS</source>
+        <translation>FPS</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="151"/>
+        <source>Frame time</source>
+        <translation>Tempo de quadro</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="152"/>
+        <source>DLSS time</source>
+        <translation>Tempo DLSS</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="152"/>
+        <source>Input latency</source>
+        <translation>Latência de entrada</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="154"/>
+        <source>Real frames per second, with the generated ones in parentheses.</source>
+        <translation>Quadros por segundo reais, com os gerados entre parênteses.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="155"/>
+        <source>Average time between real frames.</source>
+        <translation>Tempo médio entre os quadros reais.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="156"/>
+        <source>Time the DLSS network takes per frame.</source>
+        <translation>Tempo que a rede DLSS leva por quadro.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="157"/>
+        <source>Capture to processed frame: the game&apos;s own latency before capture is not counted.</source>
+        <translation>Da captura até o quadro processado: a latência do próprio jogo antes da captura não é contada.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="198"/>
+        <location filename="../src/MainWindow.cpp" line="211"/>
         <source>Frame generation</source>
         <translation>Geração de quadros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="362"/>
+        <location filename="../src/MainWindow.cpp" line="377"/>
         <source>Turn on/off</source>
         <translation>Ligar/Desligar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="363"/>
+        <location filename="../src/MainWindow.cpp" line="378"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="364"/>
+        <location filename="../src/MainWindow.cpp" line="379"/>
         <source>Quit</source>
         <translation>Sair</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="386"/>
+        <location filename="../src/MainWindow.cpp" line="401"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="395"/>
+        <location filename="../src/MainWindow.cpp" line="410"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="414"/>
+        <location filename="../src/MainWindow.cpp" line="429"/>
         <source>About</source>
         <translation>Sobre</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="428"/>
+        <location filename="../src/MainWindow.cpp" line="443"/>
         <source>Auto (primary: %1)</source>
         <translation>Auto (primário: %1)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="432"/>
+        <location filename="../src/MainWindow.cpp" line="447"/>
         <source>%1 (not connected)</source>
         <translation>%1 (desconectado)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="578"/>
+        <location filename="../src/MainWindow.cpp" line="593"/>
         <source>Checking for a newer DLSS Super Resolution…</source>
         <translation>Procurando uma versão mais nova do DLSS Super Resolution…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="588"/>
+        <location filename="../src/MainWindow.cpp" line="603"/>
         <source>Could not check for updates: </source>
         <translation>Não consegui procurar atualizações: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="590"/>
+        <location filename="../src/MainWindow.cpp" line="605"/>
         <source>DLSS Super Resolution is up to date.</source>
         <translation>O DLSS Super Resolution já está atualizado.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="598"/>
+        <location filename="../src/MainWindow.cpp" line="613"/>
         <source>DLSS Super Resolution  ·  version %1</source>
         <translation>DLSS Super Resolution  ·  versão %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="598"/>
+        <location filename="../src/MainWindow.cpp" line="613"/>
         <source>DLSS Super Resolution  ·  not downloaded</source>
         <translation>DLSS Super Resolution  ·  não baixado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="348"/>
-        <location filename="../src/MainWindow.cpp" line="599"/>
+        <location filename="../src/MainWindow.cpp" line="363"/>
+        <location filename="../src/MainWindow.cpp" line="614"/>
         <source>Update</source>
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="348"/>
-        <location filename="../src/MainWindow.cpp" line="599"/>
+        <location filename="../src/MainWindow.cpp" line="363"/>
+        <location filename="../src/MainWindow.cpp" line="614"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="633"/>
+        <location filename="../src/MainWindow.cpp" line="648"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>Não consegui baixar o DLSS Super Resolution: </translation>
     </message>

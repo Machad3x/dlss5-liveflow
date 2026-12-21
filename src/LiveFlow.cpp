@@ -18,6 +18,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QStringList>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QPainter>
@@ -99,7 +100,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     m_statsTimer.setInterval(1000);
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
         emit stats(m_frames, m_netMs, m_size);
-        if (m_hud) renderHud();
+        if (hudOn()) renderHud();
         if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
                               .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames));
         m_frames = 0; m_shownFrames = 0;
@@ -170,24 +171,31 @@ void LiveFlow::submitPending() {
         m_lastSize = net;
         m_inFlightReset = reset;
         m_pending.reset();
-        m_submittedAt = m_clock.elapsed();
+        m_capturedAt = m_clock.elapsed();
         m_hideTimer.start(); // the network stalled if no result comes back in time
         m_stallTimer.start();
     }
 }
 
 void LiveFlow::renderHud() {
-    const QString text = QString(QCoreApplication::translate("LiveFlow", "%1 fps · %2 ms")).arg(m_frames).arg(m_netMs, 0, 'f', 1);
+    QStringList lines; // one per enabled stat; fps shows real with generated in parentheses
+    if (m_hudFps) lines << (m_shownFrames > m_frames
+        ? QString(QCoreApplication::translate("LiveFlow", "%1 (%2) fps")).arg(m_frames).arg(m_shownFrames)
+        : QString(QCoreApplication::translate("LiveFlow", "%1 fps")).arg(m_frames));
+    if (m_hudFrame && m_frames) lines << QString(QCoreApplication::translate("LiveFlow", "%1 ms/frame")).arg(1000.0 / m_frames, 0, 'f', 1);
+    if (m_hudNet) lines << QString(QCoreApplication::translate("LiveFlow", "DLSS %1 ms")).arg(m_netMs, 0, 'f', 1);
+    if (m_hudLat) lines << QString(QCoreApplication::translate("LiveFlow", "Input %1 ms")).arg(m_latencyMs, 0, 'f', 1);
     QFont f = QGuiApplication::font(); f.setPixelSize(28); f.setBold(true);
     const QFontMetrics m(f);
-    m_hudImg = QImage(m.horizontalAdvance(text) + 24, m.height() + 16, QImage::Format_ARGB32_Premultiplied);
+    int w = 0; for (const QString &l : lines) w = qMax(w, m.horizontalAdvance(l));
+    m_hudImg = QImage(w + 24, m.height() * lines.size() + 16, QImage::Format_ARGB32_Premultiplied);
     m_hudImg.fill(Qt::transparent);
     QPainter p(&m_hudImg);
     p.setFont(f);
     p.setPen(QColor(0, 0, 0, 170)); // shadow: readable over any game
-    p.drawText(m_hudImg.rect().translated(2, 2), Qt::AlignCenter, text);
+    for (int i = 0; i < lines.size(); ++i) p.drawText(QRect(2, 2 + i * m.height(), m_hudImg.width() - 4, m.height()), Qt::AlignCenter, lines[i]);
     p.setPen(Qt::white);
-    p.drawText(m_hudImg.rect(), Qt::AlignCenter, text);
+    for (int i = 0; i < lines.size(); ++i) p.drawText(QRect(0, i * m.height(), m_hudImg.width(), m.height()), Qt::AlignCenter, lines[i]);
 }
 
 void LiveFlow::onResult(const QImage &img, float gpuMs) {
@@ -209,11 +217,11 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
     frames << shown;
     if (at.size() != frames.size()) at = QList<qint64>(frames.size(), 0);
     m_shownFrames += int(frames.size());
-    if (m_hud && !m_hudImg.isNull()) // over the frames, after the generator: the text never goes into the network
+    if (hudOn() && !m_hudImg.isNull()) // over the frames, after the generator: the text never goes into the network
         for (QImage &f : frames) { QPainter p(&f); p.drawImage(24, 20, m_hudImg); }
     if (m_overlay) m_overlay->presentFrames(frames, at);
     m_frames++; m_netMs = gpuMs; m_size = img.size();
-    m_latencyMs = double(m_clock.elapsed() - m_submittedAt);
+    m_latencyMs = double(m_clock.elapsed() - m_capturedAt); // capture to processed: the closest thing to input latency an external app can see
     submitPending();
 }
 

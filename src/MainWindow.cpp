@@ -143,12 +143,27 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     });
     m_warning = new QLabel(tr("In whole-screen mode the effect does not show in recordings or streams (Sunshine/OBS)."));
     m_warning->setObjectName("screenWarning"); m_warning->setWordWrap(true);
-    m_hud = new Toggle; m_hud->setObjectName("hud");
-    m_hud->setToolTip(tr("Shows fps and network time over the video."));
-    m_hud->setChecked(m_s.hud);
-    connect(m_hud, &QCheckBox::toggled, this, [this](bool on) { m_s.hud = on; save(); m_lf->setHud(on); });
     cap->body()->addLayout(capRow); cap->body()->addWidget(m_warning);
-    cap->body()->addLayout(field(tr("Stats HUD"), m_hud));
+
+    // HUD / OVERLAY: which stats are drawn over the video, one line each
+    auto *hudCard = new Card(tr("HUD / Overlay"));
+    const std::pair<QString, bool Settings::*> hudFields[] = {
+        {tr("FPS"), &Settings::hudFps}, {tr("Frame time"), &Settings::hudFrameTime},
+        {tr("DLSS time"), &Settings::hudNet}, {tr("Input latency"), &Settings::hudLatency}};
+    const QStringList hudTips = {
+        tr("Real frames per second, with the generated ones in parentheses."),
+        tr("Average time between real frames."),
+        tr("Time the DLSS network takes per frame."),
+        tr("Capture to processed frame: the game's own latency before capture is not counted.")};
+    const QStringList hudNames = {"hudFps", "hudFrameTime", "hudNet", "hudLatency"};
+    for (int i = 0; i < 4; i++) {
+        auto *t = new Toggle; t->setObjectName(hudNames[i]);
+        t->setToolTip(hudTips[i]);
+        t->setChecked(m_s.*(hudFields[i].second));
+        bool Settings::*fld = hudFields[i].second;
+        connect(t, &QCheckBox::toggled, this, [this, fld](bool on) { m_s.*fld = on; save(); m_lf->setHud(m_s); });
+        hudCard->body()->addLayout(field(hudFields[i].first, t));
+    }
 
     // EFEITO: look and passes, then a 2x2 grid of sliders with their value, as the original
     auto *eff = new Card(tr("Effect")); eff->setObjectName("effectCard");
@@ -288,7 +303,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         if (!f.isEmpty()) useDll(f);
     });
 
-    for (Card *c : {cap, eff, fgCard, netCard}) { c->setFixedWidth(620); cards->addWidget(c); }
+    for (Card *c : {cap, hudCard, eff, fgCard, netCard}) { c->setFixedWidth(620); cards->addWidget(c); }
     auto *hint = new QLabel(tr("Ctrl+Alt+L turns it on and off from anywhere. Closing the window keeps the app in the tray."));
     hint->setObjectName("hint"); hint->setAlignment(Qt::AlignCenter);
     cards->addWidget(hint, 0, Qt::AlignHCenter);
@@ -310,7 +325,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_updating = false;
     m_lf->setParams(m_s.params);
     m_lf->setPasses(m_s.passes);
-    m_lf->setHud(m_s.hud);
+    m_lf->setHud(m_s);
 
     connect(m_onOff, &QPushButton::clicked, this, &MainWindow::toggle);
     connect(m_look, &QComboBox::currentIndexChanged, this, &MainWindow::applyLook);

@@ -23,7 +23,8 @@ public:
     int srPreset = 0;      // DLSS SR model: 0 DLSS's pick per mode, 10-13 presets J, K, L, M
     int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)
     int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
-    bool hud = false; // fps and network time drawn over the video
+    bool hudFps = false, hudFrameTime = false, hudNet = false, hudLatency = false; // stats drawn over the video; any of them shows the HUD
+    bool hudOn() const { return hudFps || hudFrameTime || hudNet || hudLatency; }
     QString dllPath, winePath;
     QString monitor; // Whole screen: a QScreen name, or "" = Auto (the primary monitor)
     QString language = "en"; // a code from languages(): "en" or "pt_BR"
