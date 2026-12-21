@@ -73,14 +73,15 @@ unsigned archFromComputeCap(const QString &cc) {
     return 0;
 }
 
-void suggestGpuPipeline(unsigned arch, int &model, int &resScale) {
-    // RTX 20 (Turing) and 30 (Ampere) get the fast model at a lower share; 40 (Ada) and 50 (Blackwell)
-    // have headroom for the quality model at the higher share. Unknown arch: leave the choice as-is.
+void suggestGpuPipeline(unsigned arch, int &model, int &resScale, int &srPreset) {
+    // RTX 20 (Turing) and 30 (Ampere) get the fast model; 40 (Ada) and 50 (Blackwell) have headroom
+    // for the quality model. The share is Balanced on 20 and Quality on 30+, with SR preset K on
+    // 20/30 and M on 40+. Unknown arch: leave the choices as-is.
     switch (arch) {
-    case 0x160: model = 0; resScale = 50; break;
-    case 0x170: model = 0; resScale = 58; break;
+    case 0x160: model = 0; resScale = 58; srPreset = 11; break; // RTX 20: Balanced, K
+    case 0x170: model = 0; resScale = 67; srPreset = 11; break; // RTX 30: Quality, K
     case 0x190:
-    case 0x1B0: model = 1; resScale = 67; break;
+    case 0x1B0: model = 1; resScale = 67; srPreset = 13; break; // RTX 40/50: Quality, M
     default: break;
     }
 }

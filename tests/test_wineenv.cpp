@@ -52,6 +52,19 @@ private slots:
         QCOMPARE(archFromComputeCap("7.5"), 0x160u);
         QCOMPARE(archFromComputeCap("6.1"), 0u);
     }
+    void gpuAutoSuggestions() {
+        int m, r, p;
+        m = r = p = -1; suggestGpuPipeline(0x160, m, r, p); // RTX 20: fast, Balanced, K
+        QCOMPARE(m, 0); QCOMPARE(r, 58); QCOMPARE(p, 11);
+        m = r = p = -1; suggestGpuPipeline(0x170, m, r, p); // RTX 30: fast, Quality, K
+        QCOMPARE(m, 0); QCOMPARE(r, 67); QCOMPARE(p, 11);
+        m = r = p = -1; suggestGpuPipeline(0x190, m, r, p); // RTX 40: quality, Quality, M
+        QCOMPARE(m, 1); QCOMPARE(r, 67); QCOMPARE(p, 13);
+        m = r = p = -1; suggestGpuPipeline(0x1B0, m, r, p); // RTX 50: quality, Quality, M
+        QCOMPARE(m, 1); QCOMPARE(r, 67); QCOMPARE(p, 13);
+        m = r = p = -1; suggestGpuPipeline(0, m, r, p);     // unknown: leaves the choices as-is
+        QCOMPARE(m, -1); QCOMPARE(r, -1); QCOMPARE(p, -1);
+    }
     void environment() {
         const QProcessEnvironment e = workerEnvironment("/p", 0x170);
         QCOMPARE(e.value("WINEPREFIX"), QString("/p"));

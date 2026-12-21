@@ -16,8 +16,8 @@ bool hasDxvkNvapi(const WineInfo &wine);
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
 unsigned archFromComputeCap(const QString &cc); // NVIDIA architecture id the DLL expects, 0 = unsupported
 unsigned detectGpuArch(QString *err);
-// Suggested network model and upscaler scale for a GPU generation (0 = leave as-is when unknown).
-void suggestGpuPipeline(unsigned arch, int &model, int &resScale);
+// Suggested network model, upscaler scale and SR preset for a GPU generation (unknown: leaves them as-is).
+void suggestGpuPipeline(unsigned arch, int &model, int &resScale, int &srPreset);
 QString defaultPrefixPath();
 // DLSS Super Resolution goes through the driver's NGX core, which needs NVAPI: copies DXVK-NVAPI and the
 // DXVK/vkd3d-proton it links against from wine's Proton into the prefix. Fails for a wine without them.

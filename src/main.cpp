@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
         Settings s = Settings::load(settingsPath());
         if (cli.isSet("dll")) s.dllPath = cli.value("dll");
         if (cli.isSet("preset") || cli.isSet("game")) { s.applyCliSelection(cli.value("preset"), cli.value("game")); s.save(settingsPath()); }
-        if (s.autoGpu) { int m = s.model, r = s.resScale; suggestGpuPipeline(detectGpuArch(nullptr), m, r); s.model = m; s.resScale = r; }
+        if (s.autoGpu) { int m = s.model, r = s.resScale, p = s.srPreset; suggestGpuPipeline(detectGpuArch(nullptr), m, r, p); s.model = m; s.resScale = r; s.srPreset = p; }
         if (cli.isSet("screen")) s.mode = Settings::Mode::Screen;
         if (cli.isSet("fg")) { s.fgEnabled = true; s.fgMultiplier = cli.value("fg").toInt(); }
         if (cli.isSet("passes")) s.passes = qBound(1, cli.value("passes").toInt(), 3);
