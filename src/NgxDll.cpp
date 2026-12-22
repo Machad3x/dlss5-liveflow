@@ -73,6 +73,7 @@ NgxDllInfo validateNgxDll(const QString &path) {
         const qint64 s = pe.secTable + i * 40;
         if (s + 40 > pe.size || std::memcmp(pe.d + s, ".rsrc", 5) != 0) continue;
         quint32 rsize = 0, raw = 0; pe.rd(s + 16, rsize); pe.rd(s + 20, raw);
+        if (qint64(raw) >= pe.size) continue; // a corrupt .rsrc header can point the search outside the mapping
         static const uchar magicSig[] = {0xBD, 0x04, 0xEF, 0xFE};
         const uchar *beg = pe.d + raw, *end = pe.d + qMin<qint64>(pe.size, qint64(raw) + rsize);
         const uchar *hit = std::search(beg, end, magicSig, magicSig + 4);
