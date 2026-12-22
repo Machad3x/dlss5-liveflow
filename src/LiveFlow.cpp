@@ -132,6 +132,9 @@ void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, 
     const QString endMsg = mode == Settings::Mode::Screen ? QCoreApplication::translate("LiveFlow", "Screen sharing was interrupted.") : QCoreApplication::translate("LiveFlow", "The captured window was closed.");
     connect(source, &IFrameSource::ended, this, [this, endMsg] { finish(State::Off, endMsg); });
     connect(worker, &INetWorker::result, this, &LiveFlow::onResult);
+    // run() owns the worker's failures from here on: drop the handler startPrepared installed for the
+    // Starting window, so one failed() emits stateChanged(Error) exactly once instead of twice.
+    QObject::disconnect(worker, &INetWorker::failed, this, nullptr);
     connect(worker, &INetWorker::failed, this, [this](const QString &why) { finish(State::Error, why); });
     m_statsTimer.start();
     setState(State::Running);

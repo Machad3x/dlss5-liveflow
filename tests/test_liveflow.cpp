@@ -124,6 +124,19 @@ private slots:
         QVERIFY(src.closed);
         QCOMPARE(st.last()[1].toString(), QString("A rede falhou."));
     }
+    void runTakesOverTheFailHandler() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        bool preparedFired = false;
+        int errors = 0;
+        // The handler startPrepared installs on the worker for the Starting window.
+        QObject::connect(&w, &INetWorker::failed, &lf, [&preparedFired](const QString &) { preparedFired = true; });
+        QObject::connect(&lf, &LiveFlow::stateChanged, &lf, [&](LiveFlow::State s, const QString &) { if (s == LiveFlow::State::Error) errors++; });
+        lf.run(&src, &w, &ov); // run() takes over failure handling...
+        emit w.failed("A rede falhou.");
+        QVERIFY(!preparedFired); // ...so the pre-run handler is replaced, not stacked behind it
+        QCOMPARE(errors, 1);     // one failure -> exactly one Error transition
+        QCOMPARE(lf.state(), LiveFlow::State::Error);
+    }
     void screenStreamEndMessage() {
         FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
         QSignalSpy st(&lf, &LiveFlow::stateChanged);
