@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 #include <QSignalBlocker>
+#include <QPointer>
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
@@ -638,10 +639,13 @@ void MainWindow::removeDll() {
 void MainWindow::downloadDll() {
     m_dllNote->hide();
     for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(false);
-    fetchNrRelease([this](NrRelease rel) {
+    QPointer<MainWindow> guard(this); // the window may die mid-download (language switch, close)
+    fetchNrRelease([this, guard](NrRelease rel) {
+        if (!guard) return;
         if (!rel.ok) { dllBusyFailed(rel.error); return; }
         m_dllNote->setText(tr("Downloading the DLSS 5 network…")); m_dllNote->show();
-        installNrRelease(rel, m_ngxDir, [this](bool ok, const QString &msg) {
+        installNrRelease(rel, m_ngxDir, [this, guard](bool ok, const QString &msg) {
+            if (!guard) return;
             for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
             if (!ok) { m_dllNote->setText(msg); m_dllNote->show(); return; }
             m_s.dllPath = m_ngxDir + "/nvngx_dlssnr.dll";
@@ -657,7 +661,9 @@ void MainWindow::downloadDll() {
 
 void MainWindow::checkDllUpdate() {
     for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(false);
-    fetchNrRelease([this](NrRelease rel) {
+    QPointer<MainWindow> guard(this);
+    fetchNrRelease([this, guard](NrRelease rel) {
+        if (!guard) return;
         if (!rel.ok) { dllBusyFailed(rel.error); return; }
         if (!versionNewer(dllFileVersion(m_s.dllPath), rel.version)) {
             for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
@@ -665,7 +671,8 @@ void MainWindow::checkDllUpdate() {
             m_dllNote->show();
             return;
         }
-        installNrRelease(rel, m_ngxDir, [this](bool ok, const QString &msg) {
+        installNrRelease(rel, m_ngxDir, [this, guard](bool ok, const QString &msg) {
+            if (!guard) return;
             for (QPushButton *b : {m_dllDownload, m_dllUpdate, m_dllRemove, m_changeDll}) if (b) b->setEnabled(true);
             m_dllNote->setText(msg); m_dllNote->show();
             if (ok) { m_s.dllOrigin = "downloaded"; save(); showDllInfo(); restartIfOn(); }

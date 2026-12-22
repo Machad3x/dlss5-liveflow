@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QProcess>
+#include <QPointer>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -56,9 +57,12 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     connect(download, &QPushButton::clicked, this, [this, p1, download] {
         download->setEnabled(false);
         m_dllStatus->setText(tr("Downloading the DLSS 5 network…"));
-        fetchNrRelease([this, p1, download](NrRelease rel) {
+        QPointer<SetupWizard> guard(this); // the wizard may be cancelled mid-download
+        fetchNrRelease([this, p1, download, guard](NrRelease rel) {
+            if (!guard) return;
             if (!rel.ok) { download->setEnabled(true); m_dllStatus->setText(rel.error); return; }
-            installNrRelease(rel, m_ngxDir, [this, p1, download](bool ok, const QString &msg) {
+            installNrRelease(rel, m_ngxDir, [this, p1, download, guard](bool ok, const QString &msg) {
+                if (!guard) return;
                 download->setEnabled(true);
                 m_dllStatus->setText(msg);
                 if (!ok) return;
