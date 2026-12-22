@@ -1,5 +1,6 @@
 #include <QtTest>
 #include <QDir>
+#include <QCryptographicHash>
 #include "NgxDll.h"
 
 class TestNgxDll : public QObject {
@@ -79,6 +80,21 @@ private slots:
         QVERIFY(!versionNewer("310.10.0", "310.9.17"));
         QVERIFY(versionNewer("310.9.16", "310.9.16.1")); // a missing part counts as 0
         QVERIFY(versionNewer("", "310.9.16"));           // no version of our own: always newer
+    }
+    void sumsVerification() {
+        QTemporaryDir d;
+        const QString dll = d.filePath("nvngx_dlssnr.dll");
+        touch(dll, "payload");
+        QCryptographicHash h(QCryptographicHash::Sha256); h.addData(QByteArray("payload"));
+        const QString hash = QString::fromLatin1(h.result().toHex());
+        // The release's SHA256SUMS names the file inside the zip, not the zip itself.
+        const QString sums = hash + "  nvngx_dlssnr.dll\n";
+        QVERIFY(matchesSums(sums, dll));                                       // the unpacked file matches
+        QVERIFY(!matchesSums(sums, d.filePath("release.zip")));               // the old bug: the zip name is not in the sums
+        QVERIFY(matchesSums(hash.toUpper() + " *nvngx_dlssnr.dll\n", dll));   // uppercase hash + binary-mode marker
+        QVERIFY(!matchesSums("0000000000000000000000000000000000000000000000000000000000000000  nvngx_dlssnr.dll\n", dll)); // wrong hash
+        QVERIFY(!matchesSums(sums, d.filePath("other.dll")));                 // no entry for this file
+        QVERIFY(!matchesSums(QString(), dll));                                // empty sums
     }
     void findInModFiles() {
         QTemporaryDir d;
