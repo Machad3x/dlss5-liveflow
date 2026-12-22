@@ -219,6 +219,24 @@ void fetchNrRelease(const std::function<void(NrRelease)> &done) {
     });
 }
 
+bool matchesSums(const QString &sumsText, const QString &path) {
+    const QString base = QFileInfo(path).fileName();
+    QString want;
+    for (const QString &line : sumsText.split('\n')) {
+        const QStringList t = line.simplified().split(' ', Qt::SkipEmptyParts);
+        if (t.size() < 2) continue;
+        QString name = t.last();
+        if (name.startsWith('*')) name.remove(0, 1); // binary-mode marker
+        if (name == base) { want = t.first(); break; }
+    }
+    if (want.isEmpty()) return false;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    QCryptographicHash h(QCryptographicHash::Sha256);
+    if (!h.addData(&f)) return false;
+    return QString::fromLatin1(h.result().toHex()).compare(want, Qt::CaseInsensitive) == 0;
+}
+
 void installNrRelease(const NrRelease &rel, const QString &ngxDir,
                       const std::function<void(bool ok, const QString &msg)> &done) {
     auto *net = new QNetworkAccessManager;
@@ -229,25 +247,7 @@ void installNrRelease(const NrRelease &rel, const QString &ngxDir,
         if (!ok) { net->deleteLater(); done(false, err); return; }
         getTo(net, rel.zipUrl, zip, [net, tmp, zip, sums, ngxDir, done](bool ok2, const QString &err2) {
             if (!ok2) { net->deleteLater(); done(false, err2); return; }
-            // The release's own contract: SHA256SUMS lists "<hash>  <file>".
-            QString want;
-            QFile sf(sums);
-            if (sf.open(QIODevice::ReadOnly)) {
-                const QFileInfo zi(zip);
-                for (const QString &line : QString::fromUtf8(sf.readAll()).split('\n')) {
-                    const QStringList t = line.simplified().split(' ');
-                    if (t.size() >= 2 && t.last() == zi.fileName()) want = t.first();
-                }
-            }
-            QFile zf(zip);
-            QCryptographicHash h(QCryptographicHash::Sha256);
-            const QString got = zf.open(QIODevice::ReadOnly) && h.addData(&zf)
-                                  ? QString::fromLatin1(h.result().toHex()) : QString();
-            if (want.isEmpty() || got.isEmpty() || got.compare(want, Qt::CaseInsensitive) != 0) {
-                net->deleteLater();
-                done(false, QCoreApplication::translate("NgxDll", "Checksum mismatch: the download was rejected."));
-                return;
-            }
+            // Unpack first: SHA256SUMS names the file inside the zip (nvngx_dlssnr.dll), not the zip itself.
             const QString out = tmp->filePath("out");
             QDir().mkpath(out);
             auto run = [](const QString &prog, const QStringList &args) {
@@ -257,9 +257,20 @@ void installNrRelease(const NrRelease &rel, const QString &ngxDir,
                 p.waitForFinished(30000);
                 return p.exitCode() == 0;
             };
-            const bool unpacked = run("unzip", {"-oq", zip, "-d", out}) || run("bsdtar", {"-xf", zip, "-C", out});
-            const NgxInstall inst = unpacked ? installNgxDll(out, ngxDir)
-                                             : NgxInstall{false, {}, QCoreApplication::translate("NgxDll", "Could not unpack the release (no unzip nor bsdtar?).")};
+            if (!(run("unzip", {"-oq", zip, "-d", out}) || run("bsdtar", {"-xf", zip, "-C", out}))) {
+                net->deleteLater();
+                done(false, QCoreApplication::translate("NgxDll", "Could not unpack the release (no unzip nor bsdtar?)."));
+                return;
+            }
+            // Verify exactly the bytes about to be installed, against the release's own contract.
+            QFile sf(sums);
+            const QString sumsText = sf.open(QIODevice::ReadOnly) ? QString::fromUtf8(sf.readAll()) : QString();
+            if (!matchesSums(sumsText, findNgxDllIn(out))) {
+                net->deleteLater();
+                done(false, QCoreApplication::translate("NgxDll", "Checksum mismatch: the download was rejected."));
+                return;
+            }
+            const NgxInstall inst = installNgxDll(out, ngxDir);
             net->deleteLater();
             done(inst.ok, inst.message);
         });

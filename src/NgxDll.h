@@ -33,8 +33,10 @@ inline constexpr const char *kNrReleaseApi = "https://api.github.com/repos/Macha
 // True when `want` is strictly newer than `have` (dot-separated numbers; missing parts count as 0).
 bool versionNewer(const QString &have, const QString &want);
 struct NrRelease { bool ok = false; QString error, version, zipUrl, sumsUrl; }; // the latest published DLL
+// True when path's SHA256 matches the SHA256SUMS entry naming it (format "<hash>  <file>"; a leading "*" is allowed).
+bool matchesSums(const QString &sumsText, const QString &path);
 // Asks GitHub which nvngx_dlssnr.dll is the latest published one (tag "dll-x.y.z.w").
 void fetchNrRelease(const std::function<void(NrRelease)> &done);
-// Downloads that release, verifies it against SHA256SUMS, unpacks and installs it into ngxDir.
+// Downloads that release, unpacks it, verifies the unpacked DLL against SHA256SUMS and installs it into ngxDir.
 void installNrRelease(const NrRelease &rel, const QString &ngxDir,
                       const std::function<void(bool ok, const QString &msg)> &done);
