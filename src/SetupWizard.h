@@ -1,6 +1,7 @@
 #pragma once
 #include "WineEnv.h"
 #include <QWizard>
+#include <functional>
 
 class QComboBox; class QLabel; class QPlainTextEdit;
 
@@ -24,4 +25,6 @@ private:
     QComboBox *m_wines;
     QList<WineInfo> m_wineList;
     bool m_wineReady = false, m_testOk = false;
+    bool m_winePreparing = false, m_selftestRunning = false; // one prefix prep / one self-test at a time
+    std::function<void()> m_testPageChanged; // re-checks the test page once the async self-test lands
 };

@@ -19,6 +19,7 @@
 #include <QTemporaryDir>
 #include <QVBoxLayout>
 #include <QWizardPage>
+#include <QtConcurrent>
 
 namespace {
 // A page that is complete only when its predicate says so.
@@ -94,6 +95,7 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     auto *again = new QPushButton(tr("Test again"));
     l3->addWidget(m_testStatus); l3->addWidget(again); l3->addStretch();
     p3->done = [this] { return m_testOk; };
+    m_testPageChanged = [p3] { p3->changed(); }; // the async self-test lands after this function returned
     connect(again, &QPushButton::clicked, this, [this, p3] { runSelftest(); p3->changed(); });
     connect(this, &QWizard::currentIdChanged, this, [this, p3](int id) { if (page(id) == p3 && !m_testOk) { runSelftest(); p3->changed(); } });
     addPage(p3);
@@ -111,45 +113,75 @@ bool SetupWizard::chooseDll(const QString &path) {
 
 bool SetupWizard::prepareWine() {
     if (m_wineReady) return true;
-    const WineInfo wine = m_wineList.value(m_wines->currentIndex());
+    if (m_winePreparing) return false; // a prefix preparation is already running: stay on this page
+    m_winePreparing = true;
+    const int pageId = currentId(); // the page this validation runs on: auto-advance only if it is still current
+    const WineInfo wine = m_wineList.value(m_wines->currentIndex()); // GUI read, on the main thread
     m_wineStatus->setText(tr("Preparing the Wine prefix (may take a minute)…"));
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    QApplication::processEvents();
-    QString err;
-    m_wineReady = prepareWinePrefix(wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &err);
-    QApplication::restoreOverrideCursor();
-    m_wineStatus->setText(m_wineReady ? tr("Prefix ready.") : err);
-    return m_wineReady;
+    QPointer<SetupWizard> guard(this);
+    QtConcurrent::run([wine, guard, pageId] { // wineboot can take minutes: never on the GUI thread
+        QString err;
+        const bool ok = prepareWinePrefix(wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &err);
+        QMetaObject::invokeMethod(qApp, [guard, ok, err, pageId] {
+            QApplication::restoreOverrideCursor(); // the cursor stack is global: restore it even if the wizard is gone
+            if (!guard) return;
+            guard->m_winePreparing = false;
+            guard->m_wineReady = ok;
+            guard->m_wineStatus->setText(ok ? SetupWizard::tr("Prefix ready.") : err);
+            if (ok && guard->currentId() == pageId) guard->next(); // the page the user asked to leave is still current
+        }, Qt::QueuedConnection);
+    });
+    return false;
 }
 
 void SetupWizard::runSelftest() {
+    if (m_selftestRunning) return; // one test at a time: they share the Wine prefix
+    m_selftestRunning = true;
     m_testOk = false;
-    QString err;
-    const unsigned arch = detectGpuArch(&err);
-    const QString exe = workerExePath();
-    if (!arch) { m_testStatus->setText(err); return; }
-    if (exe.isEmpty()) { m_testStatus->setText(tr("The network process (nvngx.dll.exe) was not found next to the app.")); return; }
-    // A 640x360 test picture: gradients and shapes, enough for the network to have something to do.
-    QImage img(640, 360, QImage::Format_RGB888);
-    QPainter p(&img);
-    QLinearGradient g(0, 0, 640, 360); g.setColorAt(0, QColor(40, 70, 120)); g.setColorAt(1, QColor(220, 170, 90));
-    p.fillRect(img.rect(), g); p.setBrush(QColor(200, 60, 60)); p.drawEllipse(200, 90, 180, 180); p.end();
-    QTemporaryDir tmp;
-    const QString in = tmp.filePath("in.ppm"), out = tmp.filePath("out.ppm");
-    img.save(in, "PPM");
-    QProcess proc;
-    proc.setProcessEnvironment(workerEnvironment(defaultPrefixPath(), arch));
-    proc.setProcessChannelMode(QProcess::MergedChannels);
+    const QString wine = winePath(); // GUI reads, on the main thread
+    const QString dll = m_dll;
     m_testStatus->setText(tr("Testing…"));
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    QApplication::processEvents();
-    proc.start(winePath(), {exe, "--selftest", m_dll, in, out});
-    const bool finished = proc.waitForFinished(60000);
-    QApplication::restoreOverrideCursor();
-    const QString log = QString::fromLocal8Bit(proc.readAll());
-    m_testOk = finished && log.contains("SELFTEST OK") && QFileInfo(out).size() > 0;
-    const QRegularExpressionMatch code = QRegularExpression("SELFTEST FAIL (\\S+)").match(log);
-    const QString why = !finished ? QString(tr("Wine did not answer within 60 s."))
-                      : code.hasMatch() ? WorkerClient::describeError(code.captured(1)) : log.trimmed().right(400);
-    m_testStatus->setText(m_testOk ? tr("Done!") : tr("The test failed: ") + why);
+    QPointer<SetupWizard> guard(this);
+    QtConcurrent::run([wine, dll, guard] { // nvidia-smi and the Wine run: never on the GUI thread
+        QString status;
+        bool ok = false;
+        QString err;
+        const unsigned arch = detectGpuArch(&err);
+        const QString exe = workerExePath();
+        if (!arch) {
+            status = err;
+        } else if (exe.isEmpty()) {
+            status = SetupWizard::tr("The network process (nvngx.dll.exe) was not found next to the app.");
+        } else {
+            // A 640x360 test picture: gradients and shapes, enough for the network to have something to do.
+            QImage img(640, 360, QImage::Format_RGB888);
+            QPainter p(&img);
+            QLinearGradient g(0, 0, 640, 360); g.setColorAt(0, QColor(40, 70, 120)); g.setColorAt(1, QColor(220, 170, 90));
+            p.fillRect(img.rect(), g); p.setBrush(QColor(200, 60, 60)); p.drawEllipse(200, 90, 180, 180); p.end();
+            QTemporaryDir tmp;
+            const QString in = tmp.filePath("in.ppm"), out = tmp.filePath("out.ppm");
+            img.save(in, "PPM");
+            QProcess proc;
+            proc.setProcessEnvironment(workerEnvironment(defaultPrefixPath(), arch));
+            proc.setProcessChannelMode(QProcess::MergedChannels);
+            proc.start(wine, {exe, "--selftest", dll, in, out});
+            const bool finished = proc.waitForFinished(60000);
+            const QString log = QString::fromLocal8Bit(proc.readAll());
+            ok = finished && log.contains("SELFTEST OK") && QFileInfo(out).size() > 0;
+            const QRegularExpressionMatch code = QRegularExpression("SELFTEST FAIL (\\S+)").match(log);
+            const QString why = !finished ? QString(SetupWizard::tr("Wine did not answer within 60 s."))
+                              : code.hasMatch() ? WorkerClient::describeError(code.captured(1)) : log.trimmed().right(400);
+            status = ok ? SetupWizard::tr("Done!") : SetupWizard::tr("The test failed: ") + why;
+        }
+        QMetaObject::invokeMethod(qApp, [guard, ok, status] {
+            QApplication::restoreOverrideCursor();
+            if (!guard) return;
+            guard->m_selftestRunning = false;
+            guard->m_testOk = ok;
+            guard->m_testStatus->setText(status);
+            if (guard->m_testPageChanged) guard->m_testPageChanged();
+        }, Qt::QueuedConnection);
+    });
 }
