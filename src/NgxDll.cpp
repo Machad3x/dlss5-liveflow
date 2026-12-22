@@ -181,7 +181,9 @@ void getTo(QNetworkAccessManager *net, const QUrl &url, const QString &path,
     QDir().mkpath(QFileInfo(path).absolutePath());
     auto *file = new QSaveFile(path);
     file->open(QIODevice::WriteOnly);
-    QNetworkReply *r = net->get(QNetworkRequest(url));
+    QNetworkRequest rq{url};
+    rq.setTransferTimeout(QNetworkRequest::DefaultTransferTimeout); // idle timeout: a stalled connection aborts instead of wedging the caller forever
+    QNetworkReply *r = net->get(rq);
     QObject::connect(r, &QNetworkReply::readyRead, file, [r, file] { file->write(r->readAll()); });
     QObject::connect(r, &QNetworkReply::finished, file, [r, file, done] {
         r->deleteLater();
@@ -199,6 +201,7 @@ void fetchNrRelease(const std::function<void(NrRelease)> &done) {
     QNetworkRequest q{QUrl(kNrReleaseApi)};
     q.setRawHeader("Accept", "application/vnd.github+json");
     q.setHeader(QNetworkRequest::UserAgentHeader, "dlss5-liveflow");
+    q.setTransferTimeout(QNetworkRequest::DefaultTransferTimeout); // idle timeout: never let a stalled API call wedge the download buttons
     QNetworkReply *r = net->get(q);
     QObject::connect(r, &QNetworkReply::finished, net, [net, r, done] {
         NrRelease rel;

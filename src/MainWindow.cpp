@@ -752,6 +752,7 @@ void MainWindow::updateSr() {
     QNetworkRequest q{QUrl(kSrDllApi)};
     q.setRawHeader("Accept", "application/vnd.github+json");
     q.setHeader(QNetworkRequest::UserAgentHeader, "dlss5-liveflow");
+    q.setTransferTimeout(QNetworkRequest::DefaultTransferTimeout); // idle timeout: never let a stalled check wedge the buttons
     QNetworkReply *r = m_net->get(q);
     connect(r, &QNetworkReply::finished, this, [this, r, path, get] {
         r->deleteLater();
@@ -779,7 +780,9 @@ void MainWindow::downloadFile(const QUrl &url, const QString &path, const QStrin
     QDir().mkpath(QFileInfo(path).absolutePath());
     auto *file = new QSaveFile(path, this);
     file->open(QIODevice::WriteOnly);
-    QNetworkReply *r = m_net->get(QNetworkRequest(url));
+    QNetworkRequest rq{url};
+    rq.setTransferTimeout(QNetworkRequest::DefaultTransferTimeout); // idle timeout: a stalled download aborts instead of leaving the buttons disabled
+    QNetworkReply *r = m_net->get(rq);
     connect(r, &QNetworkReply::readyRead, this, [r, file] { file->write(r->readAll()); });
     connect(r, &QNetworkReply::downloadProgress, this, [status, what](qint64 got, qint64 total) {
         if (total > 0) status->setText(tr("Downloading %1… %2%").arg(what).arg(got * 100 / total));
