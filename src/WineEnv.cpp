@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
+#include <QtConcurrent/QtConcurrentRun>
 #include "DlssgOpen.h"
 #include <QStandardPaths>
 
@@ -93,6 +94,32 @@ unsigned detectGpuArch(QString *err) {
     const unsigned a = archFromComputeCap(QString::fromLatin1(p.readAllStandardOutput()).section('\n', 0, 0));
     if (!a && err) *err = QCoreApplication::translate("WineEnv", "This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).");
     return a;
+}
+
+namespace {
+// One nvidia-smi run for the whole app; late callers get the cached answer on the main thread.
+QList<std::function<void(unsigned)>> g_archWaiters;
+bool g_archHave = false;
+unsigned g_archValue = 0;
+void deliverGpuArch(unsigned arch) {
+    g_archHave = true; g_archValue = arch;
+    const auto waiters = g_archWaiters;
+    g_archWaiters.clear();
+    for (const auto &w : waiters) w(arch);
+}
+} // namespace
+
+void detectGpuArchOnce(const std::function<void(unsigned arch)> &done) {
+    if (g_archHave) { done(g_archValue); return; }
+    g_archWaiters.append(done);
+    if (g_archWaiters.size() > 1) return; // a detection is already in flight
+    QtConcurrent::run([] {
+        const unsigned arch = detectGpuArch(nullptr);
+        if (auto *app = QCoreApplication::instance())
+            QMetaObject::invokeMethod(app, [arch] { deliverGpuArch(arch); }, Qt::QueuedConnection);
+        else
+            deliverGpuArch(arch);
+    });
 }
 
 QProcessEnvironment workerEnvironment(const QString &prefixDir, unsigned arch) {

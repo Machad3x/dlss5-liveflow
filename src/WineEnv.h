@@ -3,6 +3,7 @@
 #include <QProcessEnvironment>
 #include <QString>
 #include <QStringList>
+#include <functional>
 
 struct WineInfo { QString wineBin; QString label; };
 
@@ -16,6 +17,8 @@ bool hasDxvkNvapi(const WineInfo &wine);
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
 unsigned archFromComputeCap(const QString &cc); // NVIDIA architecture id the DLL expects, 0 = unsupported
 unsigned detectGpuArch(QString *err);
+// Same, but runs nvidia-smi off the GUI thread and caches the answer; done is called on the main thread.
+void detectGpuArchOnce(const std::function<void(unsigned arch)> &done);
 // Suggested network model, upscaler scale and SR preset for a GPU generation (unknown: leaves them as-is).
 void suggestGpuPipeline(unsigned arch, int &model, int &resScale, int &srPreset);
 QString defaultPrefixPath();

@@ -695,21 +695,25 @@ void MainWindow::manualGpuChoice() {
 
 void MainWindow::applyGpuAuto() {
     if (!m_s.autoGpu) return;
-    int model = m_s.model, scale = m_s.resScale, sr = m_s.srPreset;
-    suggestGpuPipeline(detectGpuArch(nullptr), model, scale, sr); // unknown GPU: keeps the stored choice
-    if (model == m_s.model && scale == m_s.resScale && sr == m_s.srPreset) return;
-    m_s.model = model; m_s.resScale = scale; m_s.srPreset = sr; save();
-    if (QComboBox *sm = findChild<QComboBox *>("srModel")) {
-        const QSignalBlocker b(sm);
-        sm->setCurrentIndex(qMax(0, sm->findData(sr)));
-    }
-    {
-        const QSignalBlocker b1(m_model), b2(m_res);
-        m_model->setCurrentIndex(model);
-        m_res->setCurrentIndex(m_res->findData(scale));
-    }
-    m_lf->setResScale(m_s.netScale());
-    restartIfOn();
+    QPointer<MainWindow> guard(this); // nvidia-smi may finish after the window is gone
+    detectGpuArchOnce([this, guard](unsigned arch) {
+        if (!guard || !m_s.autoGpu) return; // window closed, or the user took manual control meanwhile
+        int model = m_s.model, scale = m_s.resScale, sr = m_s.srPreset;
+        suggestGpuPipeline(arch, model, scale, sr); // unknown GPU: keeps the stored choice
+        if (model == m_s.model && scale == m_s.resScale && sr == m_s.srPreset) return;
+        m_s.model = model; m_s.resScale = scale; m_s.srPreset = sr; save();
+        if (QComboBox *sm = findChild<QComboBox *>("srModel")) {
+            const QSignalBlocker b(sm);
+            sm->setCurrentIndex(qMax(0, sm->findData(sr)));
+        }
+        {
+            const QSignalBlocker b1(m_model), b2(m_res);
+            m_model->setCurrentIndex(model);
+            m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? scale : 100)); // off shows DLAA, as applyUp does
+        }
+        m_lf->setResScale(m_s.netScale());
+        restartIfOn();
+    });
 }
 
 void MainWindow::updateSr() {
