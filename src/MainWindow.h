@@ -78,6 +78,9 @@ private:
     QSlider *m_intensity, *m_tone, *m_structure, *m_skin;
     QCheckBox *m_fg;
     QString m_gameClass;        // captured window's class (window mode), for the per-game presets
+    QString m_overrideClass;    // whose profile is merged into m_s right now ("" = none); kept out of the saved file
+    Settings m_preGameOverride; // the user's settings as they were before the first game profile took over
+    Settings m_appliedProfile;  // m_s as the profile left it: fields still equal to it were not touched by the user
     class QAction *m_saveGame = nullptr, *m_delGame = nullptr;
     QSystemTrayIcon *m_tray = nullptr;
     const QPixmap &background(bool dark);

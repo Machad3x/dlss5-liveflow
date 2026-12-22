@@ -504,7 +504,10 @@ void MainWindow::updateGameActions() {
 }
 
 void MainWindow::applyGamePreset(const QString &cls) {
+    if (m_overrideClass.isEmpty()) m_preGameOverride = m_s; // the user's settings before the first game profile took over
     m_s.applyGameProfile(m_s.games.value(cls));
+    m_overrideClass = cls;
+    m_appliedProfile = m_s; // the merged state: from here on, anything the user changes is theirs; the rest is the profile's
     const bool was = m_updating; m_updating = true;
     const int li = m_look->findData(m_s.look);
     m_look->setCurrentIndex(li >= 0 ? li : m_look->count() - 1);
@@ -564,7 +567,30 @@ void MainWindow::onSlider() {
 }
 
 void MainWindow::save() {
-    if (!m_updating) m_s.save(m_file);
+    if (m_updating) return;
+    if (m_overrideClass.isEmpty()) { m_s.save(m_file); return; }
+    // A captured game's profile is merged into m_s for the session, but the profile's own values
+    // must not leak into the stored global settings. A pipeline field still equal to what the
+    // profile left there was not touched by the user: write the pre-override value instead.
+    Settings toSave = m_s;
+    const Settings &ap = m_appliedProfile, &pre = m_preGameOverride;
+    if (m_s.look == ap.look) toSave.look = pre.look;
+    if (m_s.fgEnabled == ap.fgEnabled) toSave.fgEnabled = pre.fgEnabled;
+    if (m_s.fgEngine == ap.fgEngine) toSave.fgEngine = pre.fgEngine;
+    if (m_s.fgMultiplier == ap.fgMultiplier) toSave.fgMultiplier = pre.fgMultiplier;
+    if (m_s.passes == ap.passes) toSave.passes = pre.passes;
+    if (m_s.model == ap.model) toSave.model = pre.model;
+    if (m_s.resScale == ap.resScale) toSave.resScale = pre.resScale;
+    if (m_s.upscaler == ap.upscaler) toSave.upscaler = pre.upscaler;
+    if (m_s.srPreset == ap.srPreset) toSave.srPreset = pre.srPreset;
+    LookParams &tp = toSave.params;
+    if (m_s.params.style == ap.params.style) tp.style = pre.params.style;
+    if (m_s.params.autoMask == ap.params.autoMask) tp.autoMask = pre.params.autoMask;
+    if (m_s.params.intensity == ap.params.intensity) tp.intensity = pre.params.intensity;
+    if (m_s.params.localTone == ap.params.localTone) tp.localTone = pre.params.localTone;
+    if (m_s.params.localStructure == ap.params.localStructure) tp.localStructure = pre.params.localStructure;
+    if (m_s.params.skinStructure == ap.params.skinStructure) tp.skinStructure = pre.params.skinStructure;
+    toSave.save(m_file);
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
