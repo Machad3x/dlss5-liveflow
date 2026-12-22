@@ -2,8 +2,9 @@
 #include <cstring>
 
 bool SceneCut::feed(const QImage &frame) {
-    // 160x90 area-averaged Rec.709 luma
-    const QImage small = frame.scaled(160, 90, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888);
+    // 160x90 Rec.709 luma. Fast not Smooth: SmoothTransformation costs up to ~8 ms scaling a 4K frame,
+    // and the 0.24 cut threshold sits far above the aliasing a point sample adds.
+    const QImage small = frame.scaled(160, 90, Qt::IgnoreAspectRatio, Qt::FastTransformation).convertToFormat(QImage::Format_RGBA8888);
     QByteArray luma(160 * 90, 0);
     for (int y = 0; y < 90; y++) {
         const uchar *s = small.constScanLine(y);
