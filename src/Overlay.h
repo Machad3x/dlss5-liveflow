@@ -70,6 +70,7 @@ private:
     VkFence m_fence[kFrames]{};
     VkSemaphore m_acquired[kFrames]{};
     int m_frame = 0;
+    bool m_gpuFailed = false; // a submit failed to enqueue: this frame's fence will never be signalled, stop waiting on it
     VkTexture m_tex;       // last uploaded frame (re-presented on moves/resizes)
     VkHostBuffer m_staging;
 };

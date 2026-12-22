@@ -9,6 +9,10 @@
 
 Q_LOGGING_CATEGORY(lcOverlay, "lf.overlay", QtWarningMsg)
 
+// Fence waits get a deadline: a submit that failed to enqueue leaves its fence unsignalled for-
+// ever, and an unbounded wait would freeze the present thread — and app shutdown — instead of failing.
+static constexpr uint64_t kFenceTimeoutNs = 2'000'000'000ULL; // 2s: the GPU work awaited here is milliseconds
+
 Overlay::Overlay(VkCompute *vk) : m_vk(vk) {
     setSurfaceType(QSurface::VulkanSurface);
     setVulkanInstance(vk->instance());
@@ -153,7 +157,7 @@ bool Overlay::event(QEvent *e) {
 
 // Waits for this overlay's own GPU work only: vkDeviceWaitIdle would need every queue locked.
 void Overlay::idle() {
-    m_vk->df()->vkWaitForFences(m_vk->device(), kFrames, m_fence, VK_TRUE, UINT64_MAX);
+    m_vk->df()->vkWaitForFences(m_vk->device(), kFrames, m_fence, VK_TRUE, kFenceTimeoutNs);
     std::unique_lock<QMutex> shared;
     if (m_vk->presentQueue() == m_vk->queue()) shared = std::unique_lock<QMutex>(m_vk->queueMutex()); // one-queue GPUs
     m_vk->df()->vkQueueWaitIdle(m_vk->presentQueue());
@@ -266,9 +270,10 @@ bool Overlay::ensureSwapchain(QSize px) {
 
 // Uploads `img` (when given) into m_tex and blits m_tex to the next swapchain image, in one submit.
 bool Overlay::draw(const QImage *img) {
+    if (m_gpuFailed) return false; // a past submit left the fences/semaphores out of sync: stop touching them
     auto *df = m_vk->df(); VkDevice dev = m_vk->device();
     const int fi = m_frame; m_frame = (m_frame + 1) % kFrames;
-    df->vkWaitForFences(dev, 1, &m_fence[fi], VK_TRUE, UINT64_MAX);
+    if (df->vkWaitForFences(dev, 1, &m_fence[fi], VK_TRUE, kFenceTimeoutNs) != VK_SUCCESS) { m_gpuFailed = true; return false; }
     if (img) {
         if (m_tex.size != img->size()) {
             idle(); // the other frame may still read m_tex
@@ -276,7 +281,7 @@ bool Overlay::draw(const QImage *img) {
         }
         const VkDeviceSize bytes = VkDeviceSize(img->width()) * img->height() * 4;
         if (m_staging.size < bytes) { idle(); if (!m_vk->createHostBuffer(m_staging, bytes)) return false; }
-        df->vkWaitForFences(dev, kFrames, m_fence, VK_TRUE, UINT64_MAX); // staging is single-buffered
+        if (df->vkWaitForFences(dev, kFrames, m_fence, VK_TRUE, kFenceTimeoutNs) != VK_SUCCESS) { m_gpuFailed = true; return false; } // staging is single-buffered
         for (int y = 0; y < img->height(); y++)
             std::memcpy(static_cast<uchar *>(m_staging.ptr) + size_t(y) * img->width() * 4, img->constScanLine(y), size_t(img->width()) * 4);
     }
@@ -308,7 +313,7 @@ bool Overlay::draw(const QImage *img) {
     // present can stall GUI-thread GPU work on such a GPU; with two queues nothing is shared).
     std::unique_lock<QMutex> shared;
     if (m_vk->presentQueue() == m_vk->queue()) shared = std::unique_lock<QMutex>(m_vk->queueMutex());
-    if (df->vkQueueSubmit(m_vk->presentQueue(), 1, &si, m_fence[fi]) != VK_SUCCESS) return false;
+    if (df->vkQueueSubmit(m_vk->presentQueue(), 1, &si, m_fence[fi]) != VK_SUCCESS) { m_gpuFailed = true; return false; }
     r = m_present(m_vk->presentQueue(), &pi);
     shared = {};
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { destroySwapchain(); return false; }
