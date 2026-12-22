@@ -63,7 +63,6 @@ private:
     QCheckBox *m_upscaler = nullptr, *m_autoGpu = nullptr;
     QComboBox *m_model = nullptr, *m_res = nullptr;
     class QNetworkAccessManager *m_net = nullptr;
-    bool m_srBusy = false;
     Settings m_s;
     QString m_presetName; // the look "Voltar ao visual" returns to
     bool m_updating = false;

@@ -799,11 +799,11 @@ void MainWindow::downloadFile(const QUrl &url, const QString &path, const QStrin
 
 void MainWindow::downloadSr(std::function<void(bool ok)> done) {
     // nvngx_dlss.dll from NVIDIA's public DLSS SDK, into the app's ngx folder; a failed download keeps the one there.
-    m_srBusy = true; m_upscaler->setEnabled(false); m_srDownload->setEnabled(false);
+    m_upscaler->setEnabled(false); m_srDownload->setEnabled(false);
     const QString path = srDllDir() + "/nvngx_dlss.dll";
     downloadFile(QUrl(kSrDllUrl), path, tr("NVIDIA DLSS Super Resolution (~60 MB)"), m_srWarning, [this, path, done](bool ok, const QString &error) {
         ok = ok && isSrDll(path);
-        m_srBusy = false; m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
+        m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
         showSrInfo();
         if (ok) m_srWarning->hide();
         else { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + error); m_srWarning->show(); }
