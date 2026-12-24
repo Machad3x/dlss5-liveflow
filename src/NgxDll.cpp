@@ -56,7 +56,7 @@ NgxDllInfo validateNgxDll(const QString &path) {
 
     quint32 expRva = 0, nNames = 0, namesRva = 0;
     bool found = false;
-    if (pe.rd(lfanew + 24 + 96, expRva) && expRva) { // DataDirectory[0] (export): PE32+ optional header offset 96, not 112 (resource)
+    if (pe.rd(lfanew + 24 + 112, expRva) && expRva) { // DataDirectory[0] (export): PE32+ optional header offset 112 (96 was a code address, not the export table)
         const qint64 exp = pe.rvaToOff(expRva);
         if (exp >= 0 && pe.rd(exp + 24, nNames) && pe.rd(exp + 32, namesRva)) {
             const qint64 names = pe.rvaToOff(namesRva);
