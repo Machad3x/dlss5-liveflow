@@ -299,7 +299,9 @@ void LiveFlow::start(const Settings &s) {
     if (!dll.ok) return fail(QCoreApplication::translate("LiveFlow", "DLSS 5 DLL: ") + dll.error);
     const QList<WineInfo> wines = findWines();
     WineInfo wine = wines.value(0);
-    for (const WineInfo &w : wines) if (w.wineBin == s.winePath) wine = w;
+    bool picked = false;
+    for (const WineInfo &w : wines) if (w.wineBin == s.winePath) { wine = w; picked = true; }
+    if (!picked && !s.winePath.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "The chosen Wine/Proton was not found: ") + s.winePath);
     if (wine.wineBin.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "No Wine/Proton found."));
     const QString exe = workerExePath();
     if (exe.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "The network process (nvngx.dll.exe) was not found next to the app."));
