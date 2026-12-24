@@ -24,7 +24,7 @@ WorkerClient::~WorkerClient() { stop(); }
 
 bool WorkerClient::start(const WineInfo &wine, const QProcessEnvironment &env, const QString &workerExe, const QString &dllPath, QSize maxSize, bool withSr) {
     QStringList args{workerExe, "--serve", dllPath};
-    if (withSr) args << "--sr"; // goes after the shm path (startProgram appends it): see worker/main.c
+    if (withSr) args << "--sr"; // before the shm path (startProgram appends it): see worker/main.c
     return startProgram(wine.wineBin, args, env, maxSize);
 }
 
@@ -36,7 +36,8 @@ bool WorkerClient::startProgram(const QString &program, const QStringList &extra
     if (counter == 0) removeStaleShm(); // once per app run
     m_shmPath = QString("/dev/shm/dlss5-lf-%1-%2").arg(QCoreApplication::applicationPid()).arg(++counter);
     m_shmSize = lf_shm_bytes(uint32_t(maxSize.width()), uint32_t(maxSize.height()));
-    const int fd = ::open(m_shmPath.toLocal8Bit().constData(), O_RDWR | O_CREAT | O_TRUNC, 0600);
+    ::unlink(m_shmPath.toLocal8Bit().constData()); // O_TRUNC alone keeps an old file's mode (0666): start fresh at 0600
+    const int fd = ::open(m_shmPath.toLocal8Bit().constData(), O_RDWR | O_CREAT | O_EXCL, 0600);
     if (fd < 0 || ::ftruncate(fd, off_t(m_shmSize)) != 0) { if (fd >= 0) ::close(fd); releaseShm(); return false; }
     void *p = ::mmap(nullptr, m_shmSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     ::close(fd);
