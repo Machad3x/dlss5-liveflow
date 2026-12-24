@@ -214,7 +214,7 @@ void Overlay::threadMain() {
 void Overlay::destroySwapchain() {
     auto *df = m_vk->df(); VkDevice dev = m_vk->device();
     for (VkSemaphore s : m_rendered) df->vkDestroySemaphore(dev, s, nullptr);
-    m_rendered.clear(); m_images.clear();
+    m_rendered.clear(); m_images.clear(); m_imgUsed.clear();
     if (m_swapchain) { m_destroySwapchain(dev, m_swapchain, nullptr); m_swapchain = VK_NULL_HANDLE; }
     m_tSurface = VK_NULL_HANDLE; // owned by QVulkanInstance, released with the platform window
     m_extent = {};
@@ -260,6 +260,7 @@ bool Overlay::ensureSwapchain(QSize px) {
     if (old) m_destroySwapchain(dev, old, nullptr);
     uint32_t ni = 0; m_getImages(dev, m_swapchain, &ni, nullptr);
     m_images.resize(ni); m_getImages(dev, m_swapchain, &ni, m_images.data());
+    m_imgUsed.assign(ni, false);
     for (uint32_t i = 0; i < ni; i++) {
         VkSemaphoreCreateInfo si{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, nullptr, 0}; VkSemaphore s;
         df->vkCreateSemaphore(dev, &si, nullptr, &s); m_rendered << s;
@@ -300,7 +301,7 @@ bool Overlay::draw(const QImage *img) {
         df->vkCmdCopyBufferToImage(cb, m_staging.buffer, m_tex.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
         m_vk->barrier(cb, m_tex.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL);
     }
-    m_vk->barrier(cb, m_images[idx], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    m_vk->barrier(cb, m_images[idx], m_imgUsed.value(idx) ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
     VkImageBlit blit{{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {m_tex.size.width(), m_tex.size.height(), 1}},
                      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {int32_t(m_extent.width), int32_t(m_extent.height), 1}}};
     df->vkCmdBlitImage(cb, m_tex.image, VK_IMAGE_LAYOUT_GENERAL, m_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
@@ -314,6 +315,7 @@ bool Overlay::draw(const QImage *img) {
     std::unique_lock<QMutex> shared;
     if (m_vk->presentQueue() == m_vk->queue()) shared = std::unique_lock<QMutex>(m_vk->queueMutex());
     if (df->vkQueueSubmit(m_vk->presentQueue(), 1, &si, m_fence[fi]) != VK_SUCCESS) { m_gpuFailed = true; return false; }
+    m_imgUsed[idx] = true; // presented once: next draw barriers from PRESENT_SRC, not UNDEFINED
     r = m_present(m_vk->presentQueue(), &pi);
     shared = {};
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { destroySwapchain(); return false; }

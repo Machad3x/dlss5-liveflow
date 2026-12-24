@@ -62,6 +62,7 @@ private:
     VkSurfaceKHR m_tSurface = VK_NULL_HANDLE; // surface the swapchain belongs to
     VkSwapchainKHR m_swapchain = VK_NULL_HANDLE;
     QList<VkImage> m_images;
+    QList<bool> m_imgUsed; // present thread only: image already presented once (layout is PRESENT_SRC, not UNDEFINED)
     QList<VkSemaphore> m_rendered; // one per swapchain image
     VkExtent2D m_extent{};
     VkCommandPool m_pool = VK_NULL_HANDLE;
