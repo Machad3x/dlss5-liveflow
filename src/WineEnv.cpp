@@ -22,7 +22,7 @@ QList<WineInfo> findWines(const QStringList &roots) {
         for (const QFileInfo &d : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
             const QString bin = d.absoluteFilePath() + "/files/bin/wine";
             const QString label = root == kSystemCompatRoot ? d.fileName() + ' ' + sysMark : d.fileName();
-            if (QFileInfo(bin).isExecutable() && !std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.label == label; }))
+            if (QFileInfo(bin).isExecutable() && !std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.wineBin == bin; })) // same name in two roots is two installs
                 found << WineInfo{bin, label};
         }
     std::stable_sort(found.begin(), found.end(), [](const WineInfo &a, const WineInfo &b) {
@@ -148,10 +148,6 @@ bool ensureCrashDialogOff(const WineInfo &wine, const QString &prefixDir, QStrin
 static const char *const kSrDlls[][2] = {{"nvapi", "nvapi64"}, {"dxvk", "d3d11"}, {"dxvk", "dxgi"},
                                          {"vkd3d-proton", "d3d12"}, {"vkd3d-proton", "d3d12core"}};
 
-bool hasDxvkNvapi(const WineInfo &wine) {
-    return QFileInfo::exists(QFileInfo(wine.wineBin).absoluteDir().absoluteFilePath("../lib/wine/nvapi/x86_64-windows/nvapi64.dll"));
-}
-
 bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *err) {
     const QString lib = QFileInfo(wine.wineBin).absoluteDir().absoluteFilePath("../lib/wine");
     const QString sys = prefixDir + "/drive_c/windows/system32/";
@@ -161,7 +157,10 @@ bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *e
             if (err) *err = QCoreApplication::translate("WineEnv", "DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.");
             return false;
         }
-        if (QFileInfo::exists(dst) && QFileInfo(dst).size() == QFileInfo(src).size()) continue;
+        if (QFileInfo::exists(dst) && QFileInfo(dst).size() == QFileInfo(src).size()) { // same size is not enough: an updated build of the same size must replace it
+            QFile a(src), b(dst);
+            if (a.open(QIODevice::ReadOnly) && b.open(QIODevice::ReadOnly) && a.readAll() == b.readAll()) continue;
+        }
         QFile::remove(dst);
         if (!QFile::copy(src, dst)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy DXVK-NVAPI into the prefix."); return false; }
     }
