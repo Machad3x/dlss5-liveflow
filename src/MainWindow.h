@@ -4,6 +4,7 @@
 #include "LiveFlow.h"
 #include "Settings.h"
 #include <QPixmap>
+#include <QTimer>
 #include <QWidget>
 
 class QCheckBox; class QComboBox; class QLabel; class QPushButton; class QRadioButton; class QSlider; class QSystemTrayIcon;
@@ -51,6 +52,7 @@ protected:
 private:
     void applyLook(int index);
     void onSlider();
+    QTimer m_saveTimer; // debounces save() while a slider is dragged (300 ms of quiet)
     void showParams(const LookParams &p);
     void save();
     void restartIfOn();

@@ -357,6 +357,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(m_look, &QComboBox::currentIndexChanged, this, &MainWindow::applyLook);
     for (QSlider *s : {m_intensity, m_tone, m_structure, m_skin}) connect(s, &QSlider::valueChanged, this, &MainWindow::onSlider);
     connect(m_style, &QComboBox::currentIndexChanged, this, &MainWindow::onSlider);
+    connect(&m_saveTimer, &QTimer::timeout, this, &MainWindow::save);
     connect(m_back, &QPushButton::clicked, this, [this] { m_look->setCurrentIndex(m_look->findData(m_presetName)); applyLook(m_look->currentIndex()); });
     connect(m_screen, &QRadioButton::toggled, this, [this](bool screen) {
         m_warning->setVisible(screen);
@@ -563,7 +564,7 @@ void MainWindow::onSlider() {
     m_look->setCurrentText(custom());
     m_updating = was;
     m_lf->setParams(m_s.params);
-    save();
+    m_saveTimer.start(300); // save once, after 300 ms without a new tick (dragging fires many)
 }
 
 void MainWindow::save() {
