@@ -35,6 +35,7 @@ bool vk_ctx_create(VkCtx *c, char *err, int errlen) {
     uint32_t qn = 0; vkGetPhysicalDeviceQueueFamilyProperties(c->pd, &qn, NULL);
     VkQueueFamilyProperties qp[16]; if (qn > 16) qn = 16; vkGetPhysicalDeviceQueueFamilyProperties(c->pd, &qn, qp);
     for (c->qfam = 0; c->qfam < qn && !((qp[c->qfam].queueFlags & VK_QUEUE_COMPUTE_BIT) && (qp[c->qfam].queueFlags & VK_QUEUE_GRAPHICS_BIT)); c->qfam++) {}
+    if (c->qfam == qn) { snprintf(err, errlen, "no-vulkan"); return false; } // no queue family with both graphics and compute
     float prio = 1;
     VkDeviceQueueCreateInfo qci = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, 0, 0, c->qfam, 1, &prio};
     VkPhysicalDeviceVulkan13Features f13 = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES};
