@@ -68,6 +68,7 @@ private:
     void finish(State s, const QString &msg);
     void startPrepared(const Settings &s, const NgxDllInfo &dll, const WineInfo &wine, const QString &exe, const QString &prefix, unsigned arch);
     void log(const QString &line);
+    void releaseGpu();
 
     State m_state = State::Off;
     quint64 m_startGen = 0;
@@ -100,6 +101,7 @@ private:
     QFile m_log;
     // owned by start()
     std::unique_ptr<VkCompute> m_vk;
+    bool m_gpuLost = false; // the overlay reported a dead GPU device: the next start makes a new one
     std::unique_ptr<Overlay> m_realOverlay;
     std::unique_ptr<WorkerClient> m_realWorker;
     std::unique_ptr<PwStream> m_realSource;

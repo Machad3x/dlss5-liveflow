@@ -26,6 +26,8 @@ public:
     void hideOverlay() override;
     // Window mode: draw nothing until setTarget() gets a window rect (also after it is minimized).
     void waitForTarget() { m_waiting = true; hideOverlay(); }
+signals:
+    void gpuFailed(); // from the present thread, once: nothing is drawn any more; this overlay and its device are done for
 protected:
     bool event(QEvent *e) override;
     void resizeEvent(QResizeEvent *) override;
@@ -53,6 +55,7 @@ private:
     void destroySwapchain();
     void idle();
     bool draw(const QImage *img);
+    bool failGpu(); // false
     std::thread m_thread;
     PFN_vkCreateSwapchainKHR m_createSwapchain = nullptr;
     PFN_vkDestroySwapchainKHR m_destroySwapchain = nullptr;

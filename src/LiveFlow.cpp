@@ -330,11 +330,18 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     auto fail = [this](const QString &m) { finish(State::Error, m); };
     QString err;
 
+    if (m_gpuLost) releaseGpu();
     if (!m_vk) {
         m_vk = std::make_unique<VkCompute>();
         if (!m_vk->init(&err)) { m_vk.reset(); return fail(err); }
     }
-    if (!m_realOverlay) m_realOverlay = std::make_unique<Overlay>(m_vk.get());
+    if (!m_realOverlay) {
+        m_realOverlay = std::make_unique<Overlay>(m_vk.get());
+        connect(m_realOverlay.get(), &Overlay::gpuFailed, this, [this] {
+            m_gpuLost = true;
+            finish(State::Error, QCoreApplication::translate("LiveFlow", "The GPU stopped responding. Turn it on again to start over."));
+        });
+    }
     attachGpu(*m_vk);
     m_realWorker = std::make_unique<WorkerClient>();
     m_realSource = std::make_unique<PwStream>();
@@ -468,6 +475,11 @@ void LiveFlow::attachGpu(VkCompute &vk) {
 
 LiveFlow::~LiveFlow() {
     stop();
+    releaseGpu();
+}
+
+void LiveFlow::releaseGpu() {
     // in this order: everything holding Vulkan objects goes before the device itself
     m_gen.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset();
+    m_gpuLost = false;
 }

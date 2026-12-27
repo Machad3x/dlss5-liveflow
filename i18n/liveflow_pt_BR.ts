@@ -178,6 +178,10 @@
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>A janela capturada não foi encontrada na tela. Ligue de novo com a janela na frente.</translation>
     </message>
+    <message>
+        <source>The GPU stopped responding. Turn it on again to start over.</source>
+        <translation>A GPU parou de responder. Ligue de novo para recomeçar.</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>

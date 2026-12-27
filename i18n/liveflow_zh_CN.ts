@@ -178,6 +178,10 @@
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>在屏幕上找不到所捕获的窗口。请将该窗口置于最前，然后重新开启。</translation>
     </message>
+    <message>
+        <source>The GPU stopped responding. Turn it on again to start over.</source>
+        <translation>GPU 已停止响应。请重新开启以重新开始。</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>
