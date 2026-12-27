@@ -229,6 +229,15 @@ private slots:
           QCOMPARE(Settings::load(file()).autoGpu, false);
           QVERIFY(!w.findChild<QCheckBox *>("autoGpu")->isChecked()); }
     }
+    void srModelTurnsAutoOff() { // else Auto (GPU) puts its own SR model back when the app opens again
+        const QString f = dir.filePath("sr.json");
+        { Settings s; s.upscaler = true; s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-sr"));
+        auto *sr = w.findChild<QComboBox *>("srModel");
+        sr->setCurrentIndex(sr->findData(12));
+        QCOMPARE(Settings::load(f).srPreset, 12);
+        QVERIFY(!Settings::load(f).autoGpu); QVERIFY(!w.findChild<QCheckBox *>("autoGpu")->isChecked());
+    }
     void styleChoice() {
         LiveFlow lf; MainWindow w(&lf, file());
         auto *st = w.findChild<QComboBox *>("style");

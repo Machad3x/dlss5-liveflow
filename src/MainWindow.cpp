@@ -287,7 +287,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     for (auto [n, p] : {std::pair{tr("Automatic"), 0}, {tr("Preset %1").arg(QLatin1String("J")), 10}, {tr("Preset %1").arg(QLatin1String("K")), 11}, {tr("Preset %1").arg(QLatin1String("L")), 12}, {tr("Preset %1").arg(QLatin1String("M")), 13}}) srModel->addItem(n, p);
     srModel->setCurrentIndex(qMax(0, srModel->findData(m_s.srPreset)));
     netGrid->addLayout(field(tr("SR model"), srModel, true), 2, 1);
-    connect(srModel, &QComboBox::currentIndexChanged, this, [this, srModel] { m_s.srPreset = srModel->currentData().toInt(); save(); restartIfOn(); });
+    connect(srModel, &QComboBox::currentIndexChanged, this, [this, srModel] { manualGpuChoice(); m_s.srPreset = srModel->currentData().toInt(); save(); restartIfOn(); });
     netCard->body()->addLayout(netGrid);
     m_srWarning = new QLabel; m_srWarning->setObjectName("srWarning"); m_srWarning->setWordWrap(true); m_srWarning->hide();
     netCard->body()->addWidget(m_srWarning);
@@ -747,7 +747,7 @@ void MainWindow::dllBusyFailed(const QString &error) {
     m_dllNote->setText(error); m_dllNote->show();
 }
 
-// Choosing the model or the resolution by hand means the user knows better than the GPU guess.
+// Choosing the model, the resolution or the SR model by hand means the user knows better than the GPU guess.
 void MainWindow::manualGpuChoice() {
     if (!m_s.autoGpu) return;
     m_s.autoGpu = false;
