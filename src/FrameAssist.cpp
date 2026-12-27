@@ -65,12 +65,16 @@ QImage FrameAssist::gain(const QImage &net, float g) {
     // with DLSS SR the output is full-size: m_cur is the smaller input, so amplify against the capture
     const VkTexture &base = net.size() == m_cur.size ? m_cur : m_full;
     if (base.size != net.size()) return net;
-    if (!m_vk->upload(net.convertToFormat(QImage::Format_RGBA8888), m_net)) return net;
+    if (!m_vk->stageUpload(net, m_net)) return net;
     if (m_out.size != net.size()) {
         m_vk->destroyTexture(m_out);
         if (!m_vk->createTexture(m_out, net.size(), VK_FORMAT_R8G8B8A8_UNORM)) return net;
     }
-    if (!m_vk->runOnce([&](VkCommandBuffer cb) { m_vk->applyGain(cb, base, m_net, m_out, qBound(1.0f, g, 3.0f)); })) return net;
-    const QImage out = m_vk->download(m_out);
-    return out.isNull() ? net : out;
+    bool read = false; // one submit for the upload, the gain and the readback
+    if (!m_vk->runOnce([&](VkCommandBuffer cb) {
+            m_vk->recordUpload(cb, m_net);
+            m_vk->applyGain(cb, base, m_net, m_out, qBound(1.0f, g, 3.0f));
+            read = m_vk->recordDownload(cb, m_out);
+        }) || !read) return net;
+    return m_vk->readbackImage(m_out);
 }

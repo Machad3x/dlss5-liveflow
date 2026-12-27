@@ -32,10 +32,9 @@ QList<QImage> FrameGen::generate(const QImage &real, int count, double interval,
     QList<QImage> out;
     for (int k = 1; draw && k <= count; k++) {
         const float t = float(k) / float(count + 1);
-        if (!m_vk->runOnce([&](VkCommandBuffer cb) { m_synth.makeFrame(cb, t, m_out); })) return {};
-        const QImage f = m_vk->download(m_out);
-        if (f.isNull()) return {};
-        out << f;
+        bool read = false;
+        if (!m_vk->runOnce([&](VkCommandBuffer cb) { m_synth.makeFrame(cb, t, m_out); read = m_vk->recordDownload(cb, m_out); }) || !read) return {};
+        out << m_vk->readbackImage(m_out);
     }
     return out;
 }
