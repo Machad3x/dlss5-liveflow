@@ -437,7 +437,6 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         QString why;
         if (g->init(dlssFgDir(), &why)) {
             if (g->maxMultiplier() < m_fgMult) log(QString("DLSS FG: at most x%1 on this GPU").arg(g->maxMultiplier()));
-            m_fgMult = qMin(m_fgMult, g->maxMultiplier());
             log(QString("frame generation: DLSS FG (max x%1%2)").arg(g->maxMultiplier()).arg(dlssgOpenActive() ? ", dlssg-open" : ""));
             m_gen = std::move(g);
         } else {
@@ -450,7 +449,6 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         QString why;
         if (g->init(vk, &why)) {
             if (m_fgMult > 2) log("FSR 3.1 FG: x2 only");
-            m_fgMult = 2;
             m_gen = std::move(g);
             log("frame generation: FSR 3.1 FG");
         } else {
@@ -463,6 +461,8 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         if (g->init(vk)) m_gen = std::move(g);
         else log("FLOW MFG unavailable - running without frame generation");
     }
+    // on every start, not only when the generator is made: it is kept from one to the next
+    if (m_gen) m_fgMult = qMin(m_fgMult, m_gen->maxMultiplier());
     if (QScreen *sc = QGuiApplication::primaryScreen()) m_pacer.setRefreshNs(qint64(1e9 / qMax(30.0, sc->refreshRate())));
 }
 

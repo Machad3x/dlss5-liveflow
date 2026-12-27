@@ -49,6 +49,7 @@ public:
     // Motion, gain and FLOW MFG on this device (start() does it; tools running run() directly may too).
     void attachGpu(VkCompute &vk);
     void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
+    int frameGenMultiplier() const { return m_fgMult; } // within what the generator can do once attachGpu() ran
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
     void setHud(const Settings &s) { m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!s.hudOn()) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }

@@ -1,5 +1,6 @@
 #include <QtTest>
 #include "FrameGen.h"
+#include "LiveFlow.h"
 #include <QPainter>
 #include <QRandomGenerator>
 
@@ -75,6 +76,15 @@ private slots:
         QCOMPARE(f.size(), 2);
         QCOMPARE(f[0].size(), QSize(256, 128));
         QCOMPARE(g.generate(square(98), 2, 1 / 30.0, true).size(), 0); // reset (scene cut) starts it over
+    }
+    void multiplierCappedOnEveryStart() { // FSR does x2 only; the generator outlives a stop, the cap must too
+        LiveFlow lf; lf.setFrameGenEngine("fsr");
+        for (int start = 0; start < 2; start++) {
+            lf.setFrameGen(true, 4); lf.attachGpu(vk);
+            QCOMPARE(lf.frameGenMultiplier(), 2);
+        }
+        lf.setFrameGenEngine("flow"); lf.setFrameGen(true, 4); lf.attachGpu(vk);
+        QCOMPARE(lf.frameGenMultiplier(), 4); // and another generator is not held to it
     }
     void smallFastOverStill() {
         // Something small and fast over a background that has stood still for a while: it must be at
