@@ -174,6 +174,10 @@
         <source>Monitor %1 is not connected.</source>
         <translation>O monitor %1 não está conectado.</translation>
     </message>
+    <message>
+        <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
+        <translation>A janela capturada não foi encontrada na tela. Ligue de novo com a janela na frente.</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>

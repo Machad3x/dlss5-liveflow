@@ -34,19 +34,24 @@ workspace.windowAdded.connect(mark);
 QString followScript(const QString &title, QSize size) {
     return QString(R"(// DLSS 5 Live Flow: report the captured window's geometry so the overlay can sit on top of it.
 const TITLE = %1, W = %2, H = %3;
-function sameSize(r) { return W <= 0 || (Math.abs(r.width - W) <= 1 && Math.abs(r.height - H) <= 1); } // no size: any window
+// Plasma 6.3+ streams a window in device pixels, its geometry here is logical: try the size both ways. No size: any window.
+function sameSize(r, w) {
+    return W <= 0 || [1, w.output ? w.output.devicePixelRatio : 1].some(s => Math.abs(r.width * s - W) <= 1 && Math.abs(r.height * s - H) <= 1);
+}
 function pick() {
     const c = workspace.windowList().filter(w => w.normalWindow && (TITLE === "" || w.caption === TITLE) &&
-                                                 (sameSize(w.clientGeometry) || sameSize(w.frameGeometry)));
+                                                 (sameSize(w.clientGeometry, w) || sameSize(w.frameGeometry, w)));
     if (c.indexOf(workspace.activeWindow) >= 0) return workspace.activeWindow;
     return c.length ? c[c.length - 1] : null;
 }
 const target = pick();
+// what the stream shows, decided once: after a resize neither size matches W x H any more
+const useFrame = target && sameSize(target.frameGeometry, target) && !sameSize(target.clientGeometry, target);
 // The overlay stays above everything, so it shows only while the captured window has focus.
 function focused() { return workspace.activeWindow === target; }
 function report() {
-    if (!target) { callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry", 0, 0, 0, 0, false); return; }
-    const g = sameSize(target.frameGeometry) && !sameSize(target.clientGeometry) ? target.frameGeometry : target.clientGeometry;
+    if (!target) { callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetMissing"); return; }
+    const g = useFrame ? target.frameGeometry : target.clientGeometry;
     callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry",
              Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height), !target.minimized && focused());
     callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetClass", target.resourceClass || "");
@@ -72,6 +77,7 @@ public slots:
     Q_SCRIPTABLE void targetGeometry(double x, double y, double w, double h, bool visible) {
         targetGeometry(qRound(x), qRound(y), qRound(w), qRound(h), visible);
     }
+    Q_SCRIPTABLE void targetMissing() { emit m_owner->targetMissing(); }
     Q_SCRIPTABLE void targetClass(const QString &c) { emit m_owner->targetClass(c); }
 private:
     KWinScripts *m_owner;

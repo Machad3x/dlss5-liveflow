@@ -174,6 +174,10 @@
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>FSR 3.1 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
+    <message>
+        <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
+        <translation>在屏幕上找不到所捕获的窗口。请将该窗口置于最前，然后重新开启。</translation>
+    </message>
 </context>
 <context>
     <name>MainWindow</name>

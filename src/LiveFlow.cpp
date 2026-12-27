@@ -347,6 +347,9 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
             if (visible && !r.isEmpty()) m_realOverlay->setTarget(r); else m_realOverlay->waitForTarget();
         });
         connect(m_kwin.get(), &KWinScripts::targetClass, this, &LiveFlow::targetClass);
+        connect(m_kwin.get(), &KWinScripts::targetMissing, this, [this] {
+            if (m_state == State::Running) finish(State::Error, QCoreApplication::translate("LiveFlow", "The captured window was not found on the screen. Turn it on again, with the window in front."));
+        });
     }
     const Settings::Mode mode = s.mode;
     log(QString("start mode=%1 dll=%2 (%3) wine=%4 arch=0x%5").arg(mode == Settings::Mode::Window ? "window" : "screen", s.dllPath, dll.version, wine.label).arg(arch, 0, 16));

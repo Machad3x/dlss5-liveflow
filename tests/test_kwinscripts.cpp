@@ -16,6 +16,11 @@ private slots:
         QVERIFY(s.contains("workspace.activeWindow === target"));
         QVERIFY(!s.contains("pid"));                             // our own surfaces never count as focus: the overlay is one
     }
+    void scaledScreens() { // Plasma streams device pixels, scripts see logical ones
+        const QString s = followScript({}, QSize(1920, 1080));
+        QVERIFY(s.contains("w.output.devicePixelRatio"));
+        QVERIFY(s.contains("\"targetMissing\"")); // and no match is reported, not silent
+    }
     void escaping() {
         QVERIFY(followScript("a\"b\\c\nd", QSize(1, 1)).contains(QStringLiteral("\"a\\\"b\\\\c\\nd\"")));
     }
