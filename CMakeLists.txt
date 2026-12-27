@@ -44,6 +44,8 @@ function(lf_test name)
     qt_add_executable(test_${name} tests/test_${name}.cpp ${ARGN})
     target_link_libraries(test_${name} PRIVATE liveflow_core Qt6::Test)
     add_test(NAME ${name} COMMAND test_${name})
+    # a whole test left out (no Vulkan, no DLL) says "Skipped", not "Passed"
+    set_tests_properties(${name} PROPERTIES SKIP_REGULAR_EXPRESSION "SKIP   : [A-Za-z]+::initTestCase")
 endfunction()
 lf_test(looks)
 lf_test(settings)

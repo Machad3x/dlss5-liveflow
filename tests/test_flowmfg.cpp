@@ -1,5 +1,6 @@
 #include <QtTest>
 #include "FrameGen.h"
+#include "FsrFg.h"
 #include "LiveFlow.h"
 #include <QPainter>
 #include <QRandomGenerator>
@@ -78,6 +79,7 @@ private slots:
         QCOMPARE(g.generate(square(98), 2, 1 / 30.0, true).size(), 0); // reset (scene cut) starts it over
     }
     void multiplierCappedOnEveryStart() { // FSR does x2 only; the generator outlives a stop, the cap must too
+        { FsrFg f; QString why; if (!f.init(vk, &why)) QSKIP(qPrintable("no FSR here: " + why)); } // needs an NVIDIA card
         LiveFlow lf; lf.setFrameGenEngine("fsr");
         for (int start = 0; start < 2; start++) {
             lf.setFrameGen(true, 4); lf.attachGpu(vk);

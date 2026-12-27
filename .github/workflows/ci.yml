@@ -12,10 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: pacman -Syu --needed --noconfirm cmake ninja qt6-base qt6-svg qt6-tools layer-shell-qt pipewire wayland vulkan-icd-loader shaderc vulkan-headers mingw-w64-gcc
+        run: pacman -Syu --needed --noconfirm cmake ninja qt6-base qt6-svg qt6-tools layer-shell-qt pipewire wayland vulkan-icd-loader shaderc vulkan-headers mingw-w64-gcc vulkan-swrast xorg-server-xvfb
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build -j"$(nproc)"
       - name: Test
         run: QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Test the shaders (software Vulkan)
+        shell: bash # with pipefail: tee must not hide a failure
+        # Qt has no Vulkan on "offscreen", hence Xvfb; "Skipped" would mean the driver was not found
+        run: |
+          LF_ANY_GPU=1 QT_QPA_PLATFORM=xcb xvfb-run -a ctest --test-dir build -R '^(gain|motion|flowmfg)$' --output-on-failure | tee gpu.log
+          ! grep -q Skipped gpu.log

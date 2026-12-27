@@ -23,7 +23,7 @@ bool VkCompute::init(QString *err) {
     QList<VkPhysicalDevice> pds(n); f->vkEnumeratePhysicalDevices(m_inst.vkInstance(), &n, pds.data());
     for (VkPhysicalDevice pd : pds) {
         VkPhysicalDeviceProperties p; f->vkGetPhysicalDeviceProperties(pd, &p);
-        if (p.vendorID == 0x10DE) { m_pd = pd; break; }
+        if (p.vendorID == 0x10DE || qEnvironmentVariableIsSet("LF_ANY_GPU")) { m_pd = pd; break; } // LF_ANY_GPU: the tests on a software Vulkan (CI)
     }
     if (!m_pd) { if (err) *err = QCoreApplication::translate("VkCompute", "No NVIDIA GPU found in Vulkan."); return false; }
     uint32_t qn = 0; f->vkGetPhysicalDeviceQueueFamilyProperties(m_pd, &qn, nullptr);
