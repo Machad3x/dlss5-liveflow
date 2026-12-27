@@ -15,8 +15,18 @@
 #include "Settings.h"
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
 #include <QWidget>
 #include <cstdio>
+
+// The app's D-Bus name, which the KWin script also reports to: one process at a time can hold it, and two would
+// fight over settings.json and the script. False when another one runs; without D-Bus the app just goes on.
+static bool onlyInstance() {
+    auto bus = QDBusConnection::sessionBus();
+    return bus.registerService("org.dlss5.LiveFlow") || !bus.interface() || !bus.interface()->isServiceRegistered("org.dlss5.LiveFlow");
+}
 
 int main(int argc, char **argv) {
     if (argc == 3 && qstrcmp(argv[1], "--kwin-cast") == 0) { // internal: see KWinScreencast
@@ -51,6 +61,7 @@ int main(int argc, char **argv) {
         if (cli.isSet("passes")) s.passes = qBound(1, cli.value("passes").toInt(), 3);
         if (cli.isSet("fg-engine")) { const QString e = cli.value("fg-engine"); s.fgEngine = e == "dlss" || e == "fsr" ? e : "flow"; }
         if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments());
+        if (!onlyInstance()) { std::fprintf(stderr, "dlss5-liveflow is already running\n"); return 1; }
         auto *lf = new LiveFlow(&app);
         QObject::connect(lf, &LiveFlow::stateChanged, [&](LiveFlow::State st, const QString &m) {
             std::printf("state %d %s\n", int(st), qPrintable(m)); std::fflush(stdout);
@@ -64,6 +75,12 @@ int main(int argc, char **argv) {
         });
         lf->start(s);
         return app.exec();
+    }
+    if (!onlyInstance()) { // already open, maybe only in the tray: bring that one up instead
+        auto bus = QDBusConnection::sessionBus();
+        bus.send(QDBusMessage::createSignal("/App", "org.dlss5.LiveFlow", "show"));
+        bus.interface()->isServiceRegistered("org.dlss5.LiveFlow"); // a round trip, so the signal is out before we exit
+        return 0;
     }
     Settings s = Settings::load(settingsPath());
     if (cli.isSet("preset")) { s.applyCliSelection(cli.value("preset"), {}); s.save(settingsPath()); }
@@ -83,6 +100,7 @@ int main(int argc, char **argv) {
         w = new MainWindow(lf, settingsPath());
         w->setAttribute(Qt::WA_DeleteOnClose, false);
         QObject::connect(&keys, &Shortcuts::toggled, w, &MainWindow::toggle);
+        QDBusConnection::sessionBus().connect({}, "/App", "org.dlss5.LiveFlow", "show", w, SLOT(bringUp()));
         QObject::connect(w, &MainWindow::languageRequested, w, [&](const QString &code) {
             applyLanguage(code);
             MainWindow *old = w;

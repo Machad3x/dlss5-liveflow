@@ -42,6 +42,8 @@ private:
 public:
     void applyGamePreset(const QString &cls); // that game's stored preset into the UI and a running Live Flow, for this session
     void toggle();
+public slots:
+    void bringUp(); // shown, restored and in front (tray, or the app started again)
 signals:
     // the user picked another language: the app makes the window again in it (settings already saved)
     void languageRequested(const QString &code);

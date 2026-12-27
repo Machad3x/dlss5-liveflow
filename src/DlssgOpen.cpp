@@ -1,4 +1,5 @@
 #include "DlssgOpen.h"
+#include <QDBusConnection>
 #include <QDir>
 #include <QFileInfo>
 #include <dlfcn.h>
@@ -72,6 +73,7 @@ void dlssgOpenRelaunch(const QStringList &args) {
     std::vector<char *> argv;
     for (QByteArray &a : store) argv.push_back(a.data());
     argv.push_back(nullptr);
+    QDBusConnection::sessionBus().unregisterService("org.dlss5.LiveFlow"); // or the new process may still find this one's name
     execv("/proc/self/exe", argv.data());
     for (const char *v : {"VK_INSTANCE_LAYERS", "DLSSG_OPEN_GPU_ARCH", "DLSSG_OPEN_RETARGET_SM", kFlag}) qunsetenv(v); // exec failed
 }

@@ -392,12 +392,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         m_tray = new QSystemTrayIcon(appIcon(), this);
         auto *menu = new QMenu(this);
         menu->addAction(tr("Turn on/off"), this, &MainWindow::toggle);
-        menu->addAction(tr("Open"), this, [this] { showNormal(); raise(); activateWindow(); });
+        menu->addAction(tr("Open"), this, &MainWindow::bringUp);
         menu->addAction(tr("Quit"), qApp, &QApplication::quit);
         m_tray->setContextMenu(menu);
         m_tray->setToolTip("DLSS 5 Live Flow");
         connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
-            if (r == QSystemTrayIcon::Trigger) { if (isVisible()) hide(); else { showNormal(); raise(); activateWindow(); } }
+            if (r == QSystemTrayIcon::Trigger) { if (isVisible()) hide(); else bringUp(); }
         });
         m_tray->show();
     }
@@ -466,6 +466,8 @@ void MainWindow::fillMonitors() {
     }
     m_monitor->setCurrentIndex(qMax(0, i));
 }
+
+void MainWindow::bringUp() { showNormal(); raise(); activateWindow(); }
 
 void MainWindow::toggle() {
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) m_lf->stop();
