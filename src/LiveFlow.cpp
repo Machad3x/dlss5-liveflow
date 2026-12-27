@@ -2,6 +2,7 @@
 #include <QFutureWatcher>
 #include <QtConcurrent/QtConcurrentRun>
 #include <chrono>
+#include <functional>
 #include <unistd.h>
 #include "DlssFg.h"
 #include "FsrFg.h"
@@ -106,6 +107,8 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
         m_frames = 0; m_shownFrames = 0;
     });
     m_clock.start();
+    m_gpuPool.setMaxThreadCount(1);
+    m_gpuPool.setExpiryTimeout(-1); // one thread, kept
 }
 
 
@@ -146,9 +149,26 @@ void LiveFlow::onFrame(QSharedPointer<QImage> img) {
     submitPending();
 }
 
+// The GPU work of one frame takes tens of ms and waits for the card: it runs on m_gpuPool's one thread, and `done`
+// comes back to this thread, unless stop() came in between. Never two at a time (m_gpuBusy), so what only the work
+// touches (m_assist, m_gen, m_pacer, m_sceneCut) needs no lock. Without a GPU there is nothing to wait for: in place.
+void LiveFlow::runGpu(std::function<void()> work, std::function<void()> done) {
+    if (!m_assist && !m_gen) { work(); done(); return; }
+    m_gpuBusy = true;
+    m_gpuJob = QtConcurrent::run(&m_gpuPool, [this, work = std::move(work), done = std::move(done), gen = m_startGen] {
+        work();
+        QMetaObject::invokeMethod(this, [this, done, gen] {
+            if (gen != m_startGen) return;
+            m_gpuBusy = false;
+            done();
+        }, Qt::QueuedConnection);
+    });
+}
+
 void LiveFlow::submitPending() {
-    if (!m_pending || !m_worker || m_worker->busy()) return;
+    if (!m_pending || !m_worker || m_worker->busy() || m_gpuBusy) return;
     const QImage captured = *m_pending;
+    m_pending.reset(); // a frame captured from here on is the next one
     const QSize net = netInputSize(captured.size(), m_resScale, m_maxNet);
     const QSize full = netInputSize(captured.size(), 100, m_maxNet);
     const QSize out = m_upscaler ? full : QSize(); // at 100% DLSS SR runs as DLAA (anti-aliasing only)
@@ -156,28 +176,31 @@ void LiveFlow::submitPending() {
     // sequence, as a game's camera jitter); motion and scene cuts still see the steady frame.
     std::optional<QPointF> jitter;
     if (out.isValid()) jitter = haltonJitter(m_jitterIndex++ % jitterPhases(m_resScale));
-    bool reset = net != m_lastSize;
-    const qint64 t0 = m_clock.nsecsElapsed();
-    QImage toNet;
-    QByteArray mvec;
-    if (!m_assist || !m_assist->prepare(captured, net, jitter, reset, toNet, mvec)) { // no Vulkan: the same on the CPU, without motion
-        mvec.clear();
-        toNet = jitter ? jitteredDownscale(captured, net, *jitter)
-                       : net != captured.size() ? captured.scaled(net, Qt::IgnoreAspectRatio, Qt::SmoothTransformation) : captured;
-    }
-    m_assistMs = (m_clock.nsecsElapsed() - t0) / 1e6;
-    // on the small frame (scaling the capture costs up to 8 ms at 4K); fed every submitted frame so the next compares against this one
-    if (m_sceneCut.feed(toNet)) { reset = true; mvec.clear(); }
-    LfNetParams np = toNetParams(m_params);
-    np.passes = uint32_t(m_passes);
-    if (m_worker->submit(toNet, mvec, np, reset, out, jitter.value_or(QPointF()))) {
+    struct Prep { QImage toNet; QByteArray mvec; bool reset; double ms = 0; };
+    auto r = std::make_shared<Prep>();
+    r->reset = net != m_lastSize;
+    runGpu([this, r, captured, net, jitter] {
+        const qint64 t0 = m_clock.nsecsElapsed();
+        if (!m_assist || !m_assist->prepare(captured, net, jitter, r->reset, r->toNet, r->mvec)) { // no Vulkan: the same on the CPU, without motion
+            r->mvec.clear();
+            r->toNet = jitter ? jitteredDownscale(captured, net, *jitter)
+                              : net != captured.size() ? captured.scaled(net, Qt::IgnoreAspectRatio, Qt::SmoothTransformation) : captured;
+        }
+        r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
+        // on the small frame (scaling the capture costs up to 8 ms at 4K); fed every submitted frame so the next compares against this one
+        if (m_sceneCut.feed(r->toNet)) { r->reset = true; r->mvec.clear(); }
+    }, [this, r, net, out, jitter] {
+        if (m_state != State::Running || !m_worker) return;
+        m_assistMs = r->ms;
+        LfNetParams np = toNetParams(m_params);
+        np.passes = uint32_t(m_passes);
+        if (!m_worker->submit(r->toNet, r->mvec, np, r->reset, out, jitter.value_or(QPointF()))) return;
         m_lastSize = net;
-        m_inFlightReset = reset;
-        m_pending.reset();
+        m_inFlightReset = r->reset;
         m_capturedAt = m_clock.elapsed();
         m_hideTimer.start(); // the network stalled if no result comes back in time
         m_stallTimer.start();
-    }
+    });
 }
 
 void LiveFlow::renderHud() {
@@ -234,28 +257,36 @@ void LiveFlow::renderHud() {
 void LiveFlow::onResult(const QImage &img, float gpuMs) {
     if (m_state != State::Running) return;
     m_hideTimer.stop(); m_stallTimer.stop();
-    const qint64 t0 = m_clock.nsecsElapsed();
-    const QImage shown = m_assist ? m_assist->gain(img, m_params.intensity) : img;
-    QList<QImage> frames;
-    QList<qint64> at;
-    if (m_gen && m_fgMult > 1) {
-        // FLOW MFG: the frames between the last real frame and this one, paced over one real interval
-        m_pacer.onRealFrame(std::chrono::steady_clock::now().time_since_epoch().count());
-        at = m_pacer.schedule(m_fgMult);
-        frames = m_gen->generate(shown, int(at.size()) - 1, m_pacer.intervalNs() / 1e9, m_inFlightReset);
-        if (frames.size() != at.size() - 1) frames.clear();
-    }
-    m_assistMs += (m_clock.nsecsElapsed() - t0) / 1e6;
-    if (frames.isEmpty()) at.clear();
-    frames << shown;
-    if (at.size() != frames.size()) at = QList<qint64>(frames.size(), 0);
-    m_shownFrames += int(frames.size());
-    if (hudOn() && !m_hudImg.isNull()) // over the frames, after the generator: the text never goes into the network
-        for (QImage &f : frames) { QPainter p(&f); p.drawImage(24, 20, m_hudImg); }
-    if (m_overlay) m_overlay->presentFrames(frames, at);
-    m_frames++; m_netMs = gpuMs; m_size = img.size();
-    m_latencyMs = double(m_clock.elapsed() - m_capturedAt); // capture to processed: the closest thing to input latency an external app can see
-    submitPending();
+    struct Shown { QList<QImage> frames; QList<qint64> at; double ms = 0; };
+    auto r = std::make_shared<Shown>();
+    const qint64 arrived = std::chrono::steady_clock::now().time_since_epoch().count();
+    runGpu([this, r, img, arrived, intensity = m_params.intensity, mult = m_fgMult, reset = m_inFlightReset, hud = hudOn() ? m_hudImg : QImage()] {
+        const qint64 t0 = m_clock.nsecsElapsed();
+        const QImage shown = m_assist ? m_assist->gain(img, intensity) : img;
+        QList<QImage> &frames = r->frames;
+        QList<qint64> &at = r->at;
+        if (m_gen && mult > 1) {
+            // FLOW MFG: the frames between the last real frame and this one, paced over one real interval
+            m_pacer.onRealFrame(arrived);
+            at = m_pacer.schedule(mult);
+            frames = m_gen->generate(shown, int(at.size()) - 1, m_pacer.intervalNs() / 1e9, reset);
+            if (frames.size() != at.size() - 1) frames.clear();
+        }
+        r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
+        if (frames.isEmpty()) at.clear();
+        frames << shown;
+        if (at.size() != frames.size()) at = QList<qint64>(frames.size(), 0);
+        if (!hud.isNull()) // over the frames, after the generator: the text never goes into the network
+            for (QImage &f : frames) { QPainter p(&f); p.drawImage(24, 20, hud); }
+    }, [this, r, gpuMs, size = img.size()] {
+        if (m_state != State::Running) return;
+        m_assistMs += r->ms;
+        m_shownFrames += int(r->frames.size());
+        if (m_overlay) m_overlay->presentFrames(r->frames, r->at);
+        m_frames++; m_netMs = gpuMs; m_size = size;
+        m_latencyMs = double(m_clock.elapsed() - m_capturedAt); // capture to processed: the closest thing to input latency an external app can see
+        submitPending();
+    });
 }
 
 void LiveFlow::finish(State s, const QString &msg) {
@@ -266,7 +297,9 @@ void LiveFlow::finish(State s, const QString &msg) {
 }
 
 void LiveFlow::stop() {
-    ++m_startGen; // a start still preparing in the background is dropped
+    ++m_startGen; // a start still preparing in the background is dropped, and a GPU job's result
+    m_gpuJob.waitForFinished(); // tens of ms at most; after it nothing else touches the generator and its device
+    m_gpuBusy = false;
     m_hideTimer.stop(); m_statsTimer.stop(); m_stallTimer.stop();
     if (m_overlay) m_overlay->hideOverlay();
     if (m_source) { disconnect(m_source, nullptr, this, nullptr); m_source->close(); }

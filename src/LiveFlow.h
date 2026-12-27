@@ -9,8 +9,11 @@
 #include "WineEnv.h"
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFuture>
+#include <QThreadPool>
 #include <QPointer>
 #include <QTimer>
+#include <functional>
 #include <memory>
 
 class KWinScripts; class Overlay; class PwStream; class ScreenCast; class VkCompute; class WorkerClient;
@@ -64,6 +67,7 @@ private:
     void onFrame(QSharedPointer<QImage> img);
     void onResult(const QImage &img, float gpuMs);
     void submitPending();
+    void runGpu(std::function<void()> work, std::function<void()> done);
     void renderHud(); // the stats image over every frame, redrawn once per second
     void finish(State s, const QString &msg);
     void startPrepared(const Settings &s, const NgxDllInfo &dll, const WineInfo &wine, const QString &exe, const QString &prefix, unsigned arch);
@@ -90,6 +94,9 @@ private:
     bool m_upscaler = false;
     int m_jitterIndex = 0;
     QSize m_maxNet{2560, 1440};
+    QThreadPool m_gpuPool; // one thread
+    QFuture<void> m_gpuJob;
+    bool m_gpuBusy = false; // GUI thread: a job runs or its result is on the way
     QTimer m_hideTimer, m_statsTimer, m_stallTimer;
     QElapsedTimer m_clock;
     qint64 m_capturedAt = 0; // when this frame was captured into the worker: the latency clock starts here

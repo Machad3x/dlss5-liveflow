@@ -88,6 +88,34 @@ private slots:
         lf.setFrameGenEngine("flow"); lf.setFrameGen(true, 4); lf.attachGpu(vk);
         QCOMPARE(lf.frameGenMultiplier(), 4); // and another generator is not held to it
     }
+    void loopOffTheGuiThread() { // the live loop with a GPU: every frame answered, FG on, and stop() at any moment
+        struct Src : IFrameSource { void close() override {} } src;
+        struct Net : INetWorker { bool in = false; int n = 0; QImage last; bool busy() const override { return in; } void stop() override { in = false; }
+            bool submit(const QImage &i, const QByteArray &, const LfNetParams &, bool, QSize, QPointF) override { in = true; n++; last = i; return true; }
+            void answer() { if (in) { in = false; emit result(last, 1); } } } net;
+        struct Ov : IOverlay { int batches = 0, frames = 0; QThread *on = nullptr; void presentImage(const QImage &) override {} void hideOverlay() override {} void setTarget(QRect) override {}
+            void presentFrames(const QList<QImage> &f, const QList<qint64> &) override { batches++; frames += int(f.size()); on = QThread::currentThread(); } } ov;
+        LiveFlow lf; lf.setFrameGen(true, 2); lf.attachGpu(vk);
+        for (int round = 0; round < 5; round++) {
+            net.n = ov.batches = ov.frames = 0;
+            lf.run(&src, &net, &ov);
+            QElapsedTimer took; took.start();
+            for (int i = 0; i < 6; i++) {
+                emit src.frame(QSharedPointer<QImage>::create(square(20 + 8 * i)), 0);
+                QTRY_COMPARE(net.n, i + 1);
+                QTest::qWait(30); // frames 30 ms apart leave room for a generated one
+                net.answer();
+                QTRY_COMPARE(ov.batches, i + 1);
+            }
+            if (took.elapsed() < 6 * 100) QVERIFY(ov.frames > ov.batches); // some were generated (slower frames, on a CPU, count as pauses)
+            QCOMPARE(ov.on, QThread::currentThread()); // the overlay is a window: GUI thread only
+            emit src.frame(QSharedPointer<QImage>::create(square(90)), 0); // a job is running when it stops
+            const int before = net.n;
+            lf.stop();
+            QTest::qWait(30);
+            QCOMPARE(net.n, before); QCOMPARE(lf.state(), LiveFlow::State::Off); // its result went nowhere
+        }
+    }
     void smallFastOverStill() {
         // Something small and fast over a background that has stood still for a while: it must be at
         // the place between in the generated frame, not hidden by the pixels kept as still.
