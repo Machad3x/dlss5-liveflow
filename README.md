@@ -117,7 +117,7 @@ Arch package: `cd packaging && makepkg -si`, then open "DLSS 5 Live Flow" from t
 
 1. Pick `nvngx_dlssnr.dll` or the folder containing it; it is copied to `~/.local/share/dlss5-liveflow/ngx`.
 2. Pick Wine/Proton; the app sets up its own prefix in `~/.local/share/dlss5-liveflow/prefix`.
-3. A test image goes through the network; "Pronto!" means everything works.
+3. A test image goes through the network; "Done!" means everything works.
 
 Then: **Turn on**, pick the window in KDE's dialog (first time only) and tune the look live.
 `Ctrl+Alt+L` toggles it from anywhere. Closing the window keeps the app in the tray.

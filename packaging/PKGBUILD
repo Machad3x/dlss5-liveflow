@@ -2,10 +2,11 @@
 pkgname=dlss5-liveflow
 pkgver=0.1.0.r24.g4169ddd
 pkgrel=1
-pkgdesc="Live Flow do DLSS 5 no Linux (KDE Wayland): a rede da NVIDIA via Wine sobre uma janela ou a tela"
+pkgdesc="NVIDIA's DLSS 5 network live over a window or the whole screen (KDE Plasma on Wayland, through Wine)"
 arch=('x86_64')
-license=('custom:private')
-depends=('nvidia-utils' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'vulkan-icd-loader' 'wine' 'wayland')
+license=('MIT' 'LicenseRef-NVIDIA-RTX-SDK') # the app; NVIDIA's NGX library linked into it for DLSS FG
+depends=('nvidia-utils' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'wireplumber' 'vulkan-icd-loader' 'wine' 'wayland'
+         'xdg-desktop-portal-kde')
 makedepends=('git' 'cmake' 'mingw-w64-gcc' 'shaderc' 'vulkan-headers' 'qt6-tools')
 options=('!strip' '!debug') # the worker is a Windows PE: leave it to mingw
 source=()
@@ -22,4 +23,8 @@ build() {
 
 package() {
     DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 "$startdir/../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    local ngx; for ngx in build/_deps/nvidia-ngx-*/LICENSE.txt; do # absent in a build without DLSS FG
+        [ ! -f "$ngx" ] || install -Dm644 "$ngx" "$pkgdir/usr/share/licenses/$pkgname/NVIDIA-RTX-SDK.txt"
+    done
 }
