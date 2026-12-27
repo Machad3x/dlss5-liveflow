@@ -33,9 +33,14 @@ private:
     void manualGpuChoice();  // a hand pick turns autoGpu off
     void applyGpuAuto();     // model + scale from the GPU generation when autoGpu
     void updateGameActions(); // the per-game preset actions follow the captured window
-    void applyGamePreset(const QString &cls); // the captured window's stored preset into the UI and a running Live Flow
+    void leaveGame();         // no captured game any more
+    bool dropGamePreset();    // undoes the captured game's preset; true when there was one
+    void showPipeline();      // the pipeline settings into the controls and a running Live Flow
+    void showUpscaling();     // Resolution and SR model follow the Upscaling switch
+    Settings globalSettings() const;
     void onTargetClass(const QString &cls);
 public:
+    void applyGamePreset(const QString &cls); // that game's stored preset into the UI and a running Live Flow, for this session
     void toggle();
 signals:
     // the user picked another language: the app makes the window again in it (settings already saved)

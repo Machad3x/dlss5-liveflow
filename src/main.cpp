@@ -43,8 +43,9 @@ int main(int argc, char **argv) {
     if (cli.isSet("headless-on")) {
         Settings s = Settings::load(settingsPath());
         if (cli.isSet("dll")) s.dllPath = cli.value("dll");
-        if (cli.isSet("preset") || cli.isSet("game")) { s.applyCliSelection(cli.value("preset"), cli.value("game")); s.save(settingsPath()); }
+        if (cli.isSet("preset")) { s.applyCliSelection(cli.value("preset"), {}); s.save(settingsPath()); }
         if (s.autoGpu) { int m = s.model, r = s.resScale, p = s.srPreset; suggestGpuPipeline(detectGpuArch(nullptr), m, r, p); s.model = m; s.resScale = r; s.srPreset = p; }
+        s.applyCliSelection({}, cli.value("game")); // for this run only; over the GPU's suggestion
         if (cli.isSet("screen")) s.mode = Settings::Mode::Screen;
         if (cli.isSet("fg")) { s.fgEnabled = true; s.fgMultiplier = cli.value("fg").toInt(); }
         if (cli.isSet("passes")) s.passes = qBound(1, cli.value("passes").toInt(), 3);
@@ -58,12 +59,14 @@ int main(int argc, char **argv) {
         QObject::connect(lf, &LiveFlow::stats, [](double fps, double ms, QSize sz) {
             std::printf("fps %.0f net %.2f ms %dx%d\n", fps, ms, sz.width(), sz.height()); std::fflush(stdout);
         });
-        QObject::connect(lf, &LiveFlow::restoreTokenChanged, [&s](const QByteArray &t) { s.restoreToken = t; s.save(settingsPath()); });
+        QObject::connect(lf, &LiveFlow::restoreTokenChanged, [](const QByteArray &t) { // the file's settings, not this run's
+            Settings f = Settings::load(settingsPath()); f.restoreToken = t; f.save(settingsPath());
+        });
         lf->start(s);
         return app.exec();
     }
     Settings s = Settings::load(settingsPath());
-    if (cli.isSet("preset") || cli.isSet("game")) { s.applyCliSelection(cli.value("preset"), cli.value("game")); s.save(settingsPath()); }
+    if (cli.isSet("preset")) { s.applyCliSelection(cli.value("preset"), {}); s.save(settingsPath()); }
     if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments()); // RTX 20/30
     if (!validateNgxDll(s.dllPath).ok) {
         SetupWizard wiz(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx");
@@ -91,6 +94,7 @@ int main(int argc, char **argv) {
         w->show();
     };
     open({});
+    if (cli.isSet("game")) w->applyGamePreset(cli.value("game"));
     const int r = app.exec();
     delete w;
     return r;

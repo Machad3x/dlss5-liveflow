@@ -296,27 +296,18 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         if (!m_s.upscaler) return; // showing DLAA (100%) while off; the choice stays for when it is on
         m_s.resScale = m_res->currentData().toInt(); m_lf->setResScale(m_s.netScale()); save();
     });
-    // Off: the network runs at full size, so Resolução shows DLAA (100%) and both choices sit greyed out.
-    auto applyUp = [this, srModel, netCard] {
-        const QSignalBlocker b(m_res);
-        m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? m_s.resScale : 100));
-        m_res->setEnabled(m_s.upscaler); srModel->setEnabled(m_s.upscaler);
-        for (QLabel *l : netCard->findChildren<QLabel *>()) // their names grey out with them (the card may not be in the window yet)
-            if (l->buddy() == m_res || l->buddy() == srModel) l->setEnabled(m_s.upscaler);
-        m_lf->setResScale(m_s.netScale());
-    };
-    connect(m_upscaler, &QCheckBox::toggled, this, [this, applyUp](bool on) {
+    connect(m_upscaler, &QCheckBox::toggled, this, [this](bool on) {
         if (on && !isSrDll(srDllDir() + "/nvngx_dlss.dll")) { // first use: download, then turn on
             const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(false);
-            downloadSr([this, applyUp](bool ok) {
+            downloadSr([this](bool ok) {
                 if (!ok) return;
                 const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(true);
-                m_s.upscaler = true; save(); applyUp(); restartIfOn();
+                m_s.upscaler = true; save(); showUpscaling(); restartIfOn();
             });
             return;
         }
         m_srWarning->hide();
-        m_s.upscaler = on; save(); applyUp(); restartIfOn(); // the worker loads DLSS SR at start
+        m_s.upscaler = on; save(); showUpscaling(); restartIfOn(); // the worker loads DLSS SR at start
     });
     m_autoGpu = new Toggle; m_autoGpu->setObjectName("autoGpu");
     m_autoGpu->setToolTip(tr("Picks the model and the resolution share from the GPU generation. Choosing by hand turns it off."));
@@ -326,10 +317,10 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         m_s.autoGpu = on; save();
         if (on) applyGpuAuto();
     });
-    applyGpuAuto();
-    applyUp();
 
     for (Card *c : {cap, hudCard, eff, fgCard, netCard}) { c->setFixedWidth(620); cards->addWidget(c); }
+    applyGpuAuto();
+    showUpscaling();
     auto *hint = new QLabel(tr("Ctrl+Alt+L turns it on and off from anywhere. Closing the window keeps the app in the tray."));
     hint->setObjectName("hint"); hint->setAlignment(Qt::AlignCenter);
     cards->addWidget(hint, 0, Qt::AlignHCenter);
@@ -479,23 +470,42 @@ void MainWindow::fillMonitors() {
 void MainWindow::toggle() {
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) m_lf->stop();
     else {
-        if (m_s.mode == Settings::Mode::Screen) { m_gameClass.clear(); updateGameActions(); } // whole screen: no window to key a preset by
+        if (m_s.mode == Settings::Mode::Screen) leaveGame(); // whole screen: no window to key a preset by
         m_lf->start(m_s);
     }
 }
 
 void MainWindow::restartIfOn() {
     if (m_updating) return;
-    if (m_s.mode == Settings::Mode::Screen) { m_gameClass.clear(); updateGameActions(); }
+    if (m_s.mode == Settings::Mode::Screen) leaveGame();
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) { m_lf->stop(); m_lf->start(m_s); }
 }
 
 void MainWindow::onTargetClass(const QString &cls) {
     if (cls == m_gameClass) return;
+    const bool restored = dropGamePreset(); // before m_gameClass changes: it tells whose profile is in use
     m_gameClass = cls;
     updateGameActions();
+    if (cls.isEmpty() || m_lf->state() != LiveFlow::State::Running) return;
     // the game has a stored preset: it takes over the effect now (a restart covers the fields the worker reads at start)
-    if (!cls.isEmpty() && m_lf->state() == LiveFlow::State::Running && m_s.games.contains(cls)) applyGamePreset(cls);
+    if (m_s.games.contains(cls)) applyGamePreset(cls);
+    else if (restored) restartIfOn();
+}
+
+void MainWindow::leaveGame() {
+    dropGamePreset();
+    m_gameClass.clear();
+    updateGameActions();
+}
+
+// Back to the user's own settings when the captured game's profile is in use. One asked for with --game is
+// not tied to a window and stays.
+bool MainWindow::dropGamePreset() {
+    if (m_overrideClass.isEmpty() || m_overrideClass != m_gameClass) return false;
+    m_s = globalSettings();
+    m_overrideClass.clear();
+    showPipeline();
+    return true;
 }
 
 void MainWindow::updateGameActions() {
@@ -504,11 +514,23 @@ void MainWindow::updateGameActions() {
 }
 
 void MainWindow::applyGamePreset(const QString &cls) {
-    if (m_overrideClass.isEmpty()) m_preGameOverride = m_s; // the user's settings before the first game profile took over
+    if (!m_s.games.contains(cls) || cls == m_overrideClass) return;
+    m_s = globalSettings(); // over the user's settings, not over another game's profile
+    m_preGameOverride = m_s;
     m_s.applyGameProfile(m_s.games.value(cls));
     m_overrideClass = cls;
     m_appliedProfile = m_s; // the merged state: from here on, anything the user changes is theirs; the rest is the profile's
+    showPipeline();
+    restartIfOn();
+}
+
+// m_s's pipeline fields into the controls and a running Live Flow. Signals are blocked: these are not the user's
+// choices (a combo's handler would turn Auto (GPU) off or start a download).
+void MainWindow::showPipeline() {
     const bool was = m_updating; m_updating = true;
+    auto *srModel = findChild<QComboBox *>("srModel"); // a constructor local
+    const QSignalBlocker b[] = {QSignalBlocker(m_fg), QSignalBlocker(m_fgEngine), QSignalBlocker(m_mult), QSignalBlocker(m_passes),
+                                QSignalBlocker(m_model), QSignalBlocker(m_upscaler), QSignalBlocker(srModel)};
     const int li = m_look->findData(m_s.look);
     m_look->setCurrentIndex(li >= 0 ? li : m_look->count() - 1);
     m_presetName = li >= 0 && m_s.look != custom() ? m_s.look : "Natural";
@@ -518,15 +540,25 @@ void MainWindow::applyGamePreset(const QString &cls) {
     showFgNote(m_s.fgEngine);
     m_mult->setCurrentIndex(qBound(2, m_s.fgMultiplier, 6) - 2);
     m_passes->setCurrentIndex(qBound(1, m_s.passes, 3) - 1);
-    // the network card's combos live as constructor locals: reached by their object names
-    if (QCheckBox *up = findChild<QCheckBox *>("upscaler")) { const QSignalBlocker b(up); up->setChecked(m_s.upscaler); }
-    if (QComboBox *mo = findChild<QComboBox *>("model")) mo->setCurrentIndex(m_s.model);
-    if (QComboBox *r = findChild<QComboBox *>("resScale")) r->setCurrentIndex(r->findData(m_s.upscaler ? m_s.resScale : 100));
-    if (QComboBox *sr = findChild<QComboBox *>("srModel")) sr->setCurrentIndex(qMax(0, sr->findData(m_s.srPreset)));
+    m_model->setCurrentIndex(m_s.model);
+    m_upscaler->setChecked(m_s.upscaler);
+    srModel->setCurrentIndex(qMax(0, srModel->findData(m_s.srPreset)));
+    showUpscaling();
     m_updating = was;
     m_lf->setParams(m_s.params);
     m_lf->setPasses(m_s.passes);
-    restartIfOn();
+}
+
+// Off: the network runs at full size, so Resolution shows DLAA (100%) and both choices sit greyed out.
+void MainWindow::showUpscaling() {
+    const QSignalBlocker b(m_res);
+    m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? m_s.resScale : 100));
+    for (const char *name : {"resScale", "srModel"}) {
+        auto *c = findChild<QComboBox *>(name);
+        c->setEnabled(m_s.upscaler);
+        for (QLabel *l : findChildren<QLabel *>()) if (l->buddy() == c) l->setEnabled(m_s.upscaler); // their names grey out with them
+    }
+    m_lf->setResScale(m_s.netScale());
 }
 
 void MainWindow::showParams(const LookParams &p) {
@@ -567,8 +599,12 @@ void MainWindow::onSlider() {
 }
 
 void MainWindow::save() {
-    if (m_updating) return;
-    if (m_overrideClass.isEmpty()) { m_s.save(m_file); return; }
+    if (!m_updating) globalSettings().save(m_file);
+}
+
+// m_s without the captured game's profile: what is saved, and what returns when the game is left.
+Settings MainWindow::globalSettings() const {
+    if (m_overrideClass.isEmpty()) return m_s;
     // A captured game's profile is merged into m_s for the session, but the profile's own values
     // must not leak into the stored global settings. A pipeline field still equal to what the
     // profile left there was not touched by the user: write the pre-override value instead.
@@ -590,7 +626,7 @@ void MainWindow::save() {
     if (m_s.params.localTone == ap.params.localTone) tp.localTone = pre.params.localTone;
     if (m_s.params.localStructure == ap.params.localStructure) tp.localStructure = pre.params.localStructure;
     if (m_s.params.skinStructure == ap.params.skinStructure) tp.skinStructure = pre.params.skinStructure;
-    toSave.save(m_file);
+    return toSave;
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
@@ -724,6 +760,9 @@ void MainWindow::applyGpuAuto() {
     QPointer<MainWindow> guard(this); // nvidia-smi may finish after the window is gone
     detectGpuArchOnce([this, guard](unsigned arch) {
         if (!guard || !m_s.autoGpu) return; // window closed, or the user took manual control meanwhile
+        if (!m_overrideClass.isEmpty()) { // a game's profile is in use: the suggestion is for the settings under it
+            suggestGpuPipeline(arch, m_preGameOverride.model, m_preGameOverride.resScale, m_preGameOverride.srPreset); save(); return;
+        }
         int model = m_s.model, scale = m_s.resScale, sr = m_s.srPreset;
         suggestGpuPipeline(arch, model, scale, sr); // unknown GPU: keeps the stored choice
         if (model == m_s.model && scale == m_s.resScale && sr == m_s.srPreset) return;
@@ -735,7 +774,7 @@ void MainWindow::applyGpuAuto() {
         {
             const QSignalBlocker b1(m_model), b2(m_res);
             m_model->setCurrentIndex(model);
-            m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? scale : 100)); // off shows DLAA, as applyUp does
+            m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? scale : 100)); // off shows DLAA, as showUpscaling does
         }
         m_lf->setResScale(m_s.netScale());
         restartIfOn();

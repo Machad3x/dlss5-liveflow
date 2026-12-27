@@ -139,6 +139,32 @@ private slots:
         QFile f(file()); QVERIFY(f.open(QIODevice::ReadOnly));
         QVERIFY(f.readAll().contains("\"passes\": 2"));
     }
+    void gameProfileStaysWithItsGame() {
+        struct Src : IFrameSource { void close() override {} } src;
+        struct Net : INetWorker { bool busy() const override { return false; } void stop() override {}
+            bool submit(const QImage &, const QByteArray &, const LfNetParams &, bool, QSize, QPointF) override { return false; } } net;
+        struct Ov : IOverlay { void presentImage(const QImage &) override {} void hideOverlay() override {} void setTarget(QRect) override {} } ov;
+        const QString f = dir.filePath("games.json");
+        { Settings s; s.params.intensity = 1.0f; s.model = 0;
+          Settings g = s; g.params.intensity = 3.0f; g.model = 1; g.passes = 3; g.upscaler = true; s.games["a"] = g.gameProfile();
+          g.params.intensity = 2.0f; g.passes = 1; s.games["c"] = g.gameProfile(); s.autoGpu = true; s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-g"));
+        auto capture = [&](const QString &cls) { lf.run(&src, &net, &ov); emit lf.targetClass(cls); lf.stop(); };
+        auto *res = w.findChild<QComboBox *>("resScale");
+        capture("a");
+        QCOMPARE(lf.params().intensity, 3.0f); QCOMPARE(lf.passes(), 3); QVERIFY(res->isEnabled());
+        w.findChild<QCheckBox *>("hudFps")->setChecked(true); // the user's own change, saved with the global settings
+        QVERIFY(Settings::load(f).autoGpu); QCOMPARE(Settings::load(f).params.intensity, 1.0f);
+        capture("c");
+        QCOMPARE(lf.params().intensity, 2.0f); QCOMPARE(lf.passes(), 1);
+        capture("b"); // no profile: back to the user's settings
+        QCOMPARE(lf.params().intensity, 1.0f); QVERIFY(!res->isEnabled());
+        QCOMPARE(w.findChild<QComboBox *>("model")->currentIndex(), 0);
+        QVERIFY(w.findChild<QCheckBox *>("autoGpu")->isChecked()); QVERIFY(w.findChild<QCheckBox *>("hudFps")->isChecked());
+        w.applyGamePreset("a"); // --game: not tied to the captured window
+        capture("d");
+        QCOMPARE(lf.params().intensity, 3.0f);
+    }
     void upscalingChoice() {
         { Settings s; s.upscaler = true; s.resScale = 50; s.autoGpu = false; s.save(file()); }
         LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-up"));
