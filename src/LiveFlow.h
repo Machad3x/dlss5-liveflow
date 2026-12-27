@@ -16,7 +16,7 @@
 #include <functional>
 #include <memory>
 
-class KWinScripts; class Overlay; class PwStream; class ScreenCast; class VkCompute; class WorkerClient;
+class KWinScripts; class Overlay; class QScreen; class PwStream; class ScreenCast; class VkCompute; class WorkerClient;
 
 // The size the network runs at: scalePercent of the capture (even sides), within cap (the largest screen).
 QSize netInputSize(QSize capture, int scalePercent, QSize cap);
@@ -88,6 +88,8 @@ private:
     std::unique_ptr<IFrameGen> m_gen; // FLOW MFG or DLSS FG; absent without a GPU
     QString m_fgEngine = "flow";
     FramePacer m_pacer;
+    qint64 m_refreshNs = 16666667; // of the monitor the overlay is on; handed to m_pacer with each frame
+    void setRefresh(const QScreen *screen);
     int m_fgMult = 1, m_shownFrames = 0, m_passes = 1;
     bool m_inFlightReset = false; // motion + gain; absent without a GPU (tests)
     int m_resScale = 100;

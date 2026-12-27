@@ -260,13 +260,14 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
     struct Shown { QList<QImage> frames; QList<qint64> at; double ms = 0; };
     auto r = std::make_shared<Shown>();
     const qint64 arrived = std::chrono::steady_clock::now().time_since_epoch().count();
-    runGpu([this, r, img, arrived, intensity = m_params.intensity, mult = m_fgMult, reset = m_inFlightReset, hud = hudOn() ? m_hudImg : QImage()] {
+    runGpu([this, r, img, arrived, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, reset = m_inFlightReset, hud = hudOn() ? m_hudImg : QImage()] {
         const qint64 t0 = m_clock.nsecsElapsed();
         const QImage shown = m_assist ? m_assist->gain(img, intensity) : img;
         QList<QImage> &frames = r->frames;
         QList<qint64> &at = r->at;
         if (m_gen && mult > 1) {
             // FLOW MFG: the frames between the last real frame and this one, paced over one real interval
+            m_pacer.setRefreshNs(refresh);
             m_pacer.onRealFrame(arrived);
             at = m_pacer.schedule(mult);
             frames = m_gen->generate(shown, int(at.size()) - 1, m_pacer.intervalNs() / 1e9, reset);
@@ -385,7 +386,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         connect(m_kwin.get(), &KWinScripts::targetGeometry, this, [this](QRect r, bool visible) {
             log(QString("target %1,%2 %3x%4 visible=%5").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(visible));
             if (!m_realOverlay || m_state != State::Running) return;
-            if (visible && !r.isEmpty()) m_realOverlay->setTarget(r); else m_realOverlay->waitForTarget();
+            if (visible && !r.isEmpty()) { setRefresh(QGuiApplication::screenAt(r.center())); m_realOverlay->setTarget(r); } else m_realOverlay->waitForTarget();
         });
         connect(m_kwin.get(), &KWinScripts::targetClass, this, &LiveFlow::targetClass);
         connect(m_kwin.get(), &KWinScripts::targetMissing, this, [this] {
@@ -397,7 +398,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
 
     connect(m_realWorker.get(), &INetWorker::failed, this, [this](const QString &why) { if (m_state == State::Starting) finish(State::Error, why); });
     QPointer<QScreen> screen = captureScreen(s.monitor);
-    if (screen) m_pacer.setRefreshNs(qint64(1e9 / qMax(30.0, screen->refreshRate())));
+    if (mode == Settings::Mode::Screen) setRefresh(screen); // a window: the monitor it is on, once KWin says where
     connect(m_realWorker.get(), &WorkerClient::started, this, [this, mode, tok = s.restoreToken, screen] {
         if (m_state != State::Starting) return;
         // Whole screen: KWin's own feed of the chosen monitor; the portal (its dialog picks) only without it
@@ -504,7 +505,11 @@ void LiveFlow::attachGpu(VkCompute &vk) {
     }
     // on every start, not only when the generator is made: it is kept from one to the next
     if (m_gen) m_fgMult = qMin(m_fgMult, m_gen->maxMultiplier());
-    if (QScreen *sc = QGuiApplication::primaryScreen()) m_pacer.setRefreshNs(qint64(1e9 / qMax(30.0, sc->refreshRate())));
+    setRefresh(QGuiApplication::primaryScreen());
+}
+
+void LiveFlow::setRefresh(const QScreen *screen) {
+    if (screen) m_refreshNs = qint64(1e9 / qMax(30.0, screen->refreshRate()));
 }
 
 LiveFlow::~LiveFlow() {
