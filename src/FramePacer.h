@@ -13,4 +13,5 @@ public:
     qint64 intervalNs() const { return m_intervalNs; }
 private:
     qint64 m_refreshNs = 16666667, m_last = -1, m_intervalNs = 0;
+    bool m_stalled = false; // the last frame came after a pause
 };

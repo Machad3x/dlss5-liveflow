@@ -258,7 +258,8 @@ bool DlssFg::init(const QString &runtimeDir, QString *why) {
 }
 
 QList<QImage> DlssFg::generate(const QImage &real, int count, double, bool reset) {
-    if (!d->params || count < 1) return {};
+    if (!d->params) return {};
+    if (count < 1) { d->primed = false; return {}; } // this frame is skipped: the next one starts the history over
     const QImage cur = real.format() == QImage::Format_RGBA8888 ? real : real.convertToFormat(QImage::Format_RGBA8888);
     if (cur.size() != d->size && !d->resize(cur.size())) { d->freeSized(); return {}; }
     count = qMin(count, int(d->multiMax));
