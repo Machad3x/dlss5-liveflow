@@ -861,14 +861,15 @@ void MainWindow::chooseFgEngine(const QString &engine) {
     auto showNote = [this, engine] { showFgNote(engine); };
     if (engine != "dlss") { m_s.fgEngine = engine; save(); showNote(); restartIfOn(); return; }
     const QString lib = dlssFgDir() + "/" + kFgLibName;
-    if (!QFileInfo::exists(lib)) {
+    if (!fgLibValid(dlssFgDir())) {
         m_fgEngine->setEnabled(false);
         downloadFile(QUrl(kFgLibUrl), lib, tr("NVIDIA DLSS Frame Generation (~7 MB)"), m_fgNote, [this, engine](bool ok, const QString &error) {
             m_fgEngine->setEnabled(true);
-            if (ok) { chooseFgEngine(engine); return; }
+            const bool valid = ok && fgLibValid(dlssFgDir());
+            if (valid) { chooseFgEngine(engine); return; }
             const QSignalBlocker b(m_fgEngine);
             m_fgEngine->setCurrentIndex(m_fgEngine->findData(m_s.fgEngine));
-            m_fgNote->setText(tr("Could not download DLSS Frame Generation: ") + error); m_fgNote->show();
+            m_fgNote->setText(tr("Could not download DLSS Frame Generation: ") + (ok ? QCoreApplication::translate("NgxDll", "Checksum mismatch: the download was rejected.") : error)); m_fgNote->show();
         });
         return;
     }

@@ -1,6 +1,7 @@
 #ifdef LF_HAVE_DLSS_FG
 #include <vulkan/vulkan.h> // before Qt: its Vulkan headers turn the prototypes off
 #include "DlssFg.h"
+#include "NgxDll.h"
 #include "nvsdk_ngx_vk.h"
 #include "nvsdk_ngx_helpers_vk.h"
 #include "nvsdk_ngx_helpers_dlssg_vk.h"
@@ -163,7 +164,7 @@ int DlssFg::maxMultiplier() const { return int(d->multiMax) + 1; }
 
 bool DlssFg::init(const QString &runtimeDir, QString *why) {
     auto fail = [why](const QString &m) { if (why) *why = m; return false; };
-    if (QDir(runtimeDir).entryList({"libnvidia-ngx-dlssg.so.*"}, QDir::Files).isEmpty())
+    if (!fgLibValid(runtimeDir)) // missing, cut short or not NVIDIA's file: it never gets loaded
         return fail(QCoreApplication::translate("DlssFg", "DLSS Frame Generation is not downloaded."));
     d->dir = QDir::toNativeSeparators(runtimeDir).toStdWString();
     d->paths[0] = d->dir.c_str();

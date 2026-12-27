@@ -96,6 +96,13 @@ private slots:
         QVERIFY(!matchesSums(sums, d.filePath("other.dll")));                 // no entry for this file
         QVERIFY(!matchesSums(QString(), dll));                                // empty sums
     }
+    void fgLibPinned() {
+        QTemporaryDir d;
+        QVERIFY(!fgLibValid(d.path())); // missing
+        QFile f(d.filePath(kFgLibName)); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("not NVIDIA's"); f.close();
+        QVERIFY(!fgLibValid(d.path())); // the right name is not enough
+        QVERIFY(QString(kFgLibUrl).endsWith(kFgLibName)); QVERIFY(!QString(kFgLibUrl).contains("/main/"));
+    }
     void findInModFiles() {
         QTemporaryDir d;
         touch(d.filePath("mod files/dlss 5/new/nvngx_dlssnr.dll"));

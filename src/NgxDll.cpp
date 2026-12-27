@@ -242,6 +242,10 @@ bool matchesSums(const QString &sumsText, const QString &path) {
     return QString::fromLatin1(h.result().toHex()).compare(want, Qt::CaseInsensitive) == 0;
 }
 
+bool fgLibValid(const QString &dir) {
+    return matchesSums(QString("%1  %2").arg(kFgLibSha256, kFgLibName), dir + "/" + kFgLibName);
+}
+
 void installNrRelease(const NrRelease &rel, const QString &ngxDir,
                       const std::function<void(bool ok, const QString &msg)> &done) {
     auto *net = new QNetworkAccessManager;

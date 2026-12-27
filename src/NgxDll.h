@@ -17,11 +17,15 @@ QString dllFileVersion(const QString &path);
 // GitHub's description of that file; its "sha" is the git blob hash, compared with gitBlobSha1() of ours.
 inline constexpr const char *kSrDllApi = "https://api.github.com/repos/NVIDIA/DLSS/contents/lib/Windows_x86_64/rel/nvngx_dlss.dll?ref=main";
 QString gitBlobSha1(const QString &path); // sha1("blob <size>\0" + bytes), "" when unreadable
-// DLSS Frame Generation's native Linux runtime, from NVIDIA's DLSS SDK (DLSS FG option).
+// DLSS Frame Generation's native Linux runtime, from NVIDIA's DLSS SDK (DLSS FG option). It is loaded into this
+// process, so it is pinned: a fixed commit (cmake/nvidia_ngx.cmake's) and the file's SHA256. On main the name changes
+// with each SDK version. A new version: change the three together.
 inline constexpr const char *kFgLibName = "libnvidia-ngx-dlssg.so.310.9.16";
-inline constexpr const char *kFgLibUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/main/lib/Linux_x86_64/rel/libnvidia-ngx-dlssg.so.310.9.16";
+inline constexpr const char *kFgLibUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Linux_x86_64/rel/libnvidia-ngx-dlssg.so.310.9.16";
+inline constexpr const char *kFgLibSha256 = "574839cae01c835de4d5845c36ca9cf75361f8160bd52397142c36a24e29e6f7";
 // Where the app keeps it (and NGX its own files for it).
 QString dlssFgDir();
+bool fgLibValid(const QString &dir); // dir holds exactly that file
 inline constexpr const char *kSrDllUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/main/lib/Windows_x86_64/rel/nvngx_dlss.dll";
 
 // Finds, validates and copies the DLL into ngxDir/nvngx_dlssnr.dll; a failed copy keeps the DLL already there.
