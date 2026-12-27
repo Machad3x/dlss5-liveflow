@@ -268,8 +268,8 @@ void installNrRelease(const NrRelease &rel, const QString &ngxDir,
                     QProcess p;
                     p.start(prog, args);
                     if (!p.waitForStarted(3000)) return false;
-                    p.waitForFinished(30000);
-                    return p.exitCode() == 0;
+                    // a slow disk needs its time; exitCode() alone reads 0 while the process still runs
+                    return p.waitForFinished(300000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0;
                 };
                 if (run("unzip", {"-oq", zip, "-d", out}) || run("bsdtar", {"-xf", zip, "-C", out})) {
                     // Verify exactly the bytes about to be installed, against the release's own contract.
