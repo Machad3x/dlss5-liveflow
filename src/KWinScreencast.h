@@ -23,7 +23,7 @@ signals:
     void closed();
 private:
     QProcess m_helper;
-    bool m_started = false;
+    bool m_started = false, m_answered = true; // streaming; the helper said how it went (or was stopped)
 };
 
 // The helper's main: streams the named screen, prints "node <id>", "unavailable" or "failed <why>",

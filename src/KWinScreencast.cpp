@@ -124,12 +124,17 @@ KWinScreencast::KWinScreencast(QObject *parent) : QObject(parent) {
     connect(&m_helper, &QProcess::readyReadStandardOutput, this, [this] {
         while (m_helper.canReadLine()) {
             const QString line = QString::fromUtf8(m_helper.readLine()).trimmed();
+            if (!line.startsWith("node ") && line != "unavailable" && !line.startsWith("failed ")) continue;
+            m_answered = true;
             if (line.startsWith("node ")) { m_started = true; emit ready(line.mid(5).toUInt()); }
             else if (line == "unavailable") emit unavailable();
-            else if (line.startsWith("failed ")) emit failed(line.mid(7));
+            else emit failed(line.mid(7));
         }
     });
-    connect(&m_helper, &QProcess::finished, this, [this] { if (m_started) { m_started = false; emit closed(); } });
+    connect(&m_helper, &QProcess::finished, this, [this] {
+        if (m_started) { m_started = false; emit closed(); }
+        else if (!m_answered) { m_answered = true; emit unavailable(); } // it died without a word: the portal takes over
+    });
     connect(&m_helper, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) emit unavailable(); });
 }
 
@@ -137,11 +142,12 @@ KWinScreencast::~KWinScreencast() { stop(); }
 
 void KWinScreencast::streamOutput(QScreen *screen) {
     stop();
+    m_answered = false;
     m_helper.start(QCoreApplication::applicationFilePath(), {"--kwin-cast", screen->name()});
 }
 
 void KWinScreencast::stop() {
-    m_started = false;
+    m_started = false; m_answered = true;
     if (m_helper.state() == QProcess::NotRunning) return;
     m_helper.closeWriteChannel(); // the helper ends its feed and exits
     if (!m_helper.waitForFinished(1000)) { m_helper.kill(); m_helper.waitForFinished(500); }

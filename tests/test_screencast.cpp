@@ -1,6 +1,7 @@
 #include <QtTest>
 #include "PwStream.h"
 #include "ScreenCast.h"
+#include "KWinScreencast.h"
 
 class TestScreenCast : public QObject {
     Q_OBJECT
@@ -10,6 +11,15 @@ private slots:
         QCOMPARE(pwRows(800, 400, 100, 10, 4000), 8);   // the chunk offset eats two rows
         QCOMPARE(pwRows(4000, 400, 100, 10, 4000), 0);
         QCOMPARE(pwRows(0, -400, 100, 10, 4000), 0);    // bottom-up layouts are not handled: no rows
+    }
+    void helperDyingFallsBack() { // the helper is this executable, and a test does not know --kwin-cast: it exits without an answer
+        KWinScreencast k; QSignalSpy un(&k, &KWinScreencast::unavailable), ended(&k, &KWinScreencast::closed);
+        k.streamOutput(QGuiApplication::primaryScreen());
+        QTRY_COMPARE(un.size(), 1);
+        QCOMPARE(ended.size(), 0);
+        k.streamOutput(QGuiApplication::primaryScreen()); k.stop(); // stopped on purpose: nothing to fall back from
+        QTest::qWait(100);
+        QCOMPARE(un.size(), 1);
     }
     void denied() {
         QCOMPARE(parseStartResponse(1, {}).error, CaptureError::Denied);
@@ -34,5 +44,5 @@ private slots:
         QCOMPARE(QByteArray((const char *)dst, 8), QByteArray("\x03\x02\x01\xff\x1e\x14\x0a\xff", 8));
     }
 };
-QTEST_APPLESS_MAIN(TestScreenCast)
+QTEST_MAIN(TestScreenCast)
 #include "test_screencast.moc"
