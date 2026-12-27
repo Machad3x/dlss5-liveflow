@@ -49,17 +49,27 @@ const target = pick();
 const useFrame = target && sameSize(target.frameGeometry, target) && !sameSize(target.clientGeometry, target);
 // The overlay stays above everything, so it shows only while the captured window has focus.
 function focused() { return workspace.activeWindow === target; }
+// Plasma 6.5+ streams the window's popups with it: one reaching past the window's edge makes the picture larger than
+// the window, and the overlay would squeeze it in. The window shows as it is until the popup is gone.
+function ours(w) { for (let p = w.popupWindow ? w.transientFor : null; p; p = p.transientFor) if (p === target) return true; return false; }
+function popupOutside() {
+    const f = target.frameGeometry;
+    return workspace.windowList().some(w => ours(w) && (w.frameGeometry.x < f.x || w.frameGeometry.y < f.y ||
+        w.frameGeometry.x + w.frameGeometry.width > f.x + f.width || w.frameGeometry.y + w.frameGeometry.height > f.y + f.height));
+}
 function report() {
     if (!target) { callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetMissing"); return; }
     const g = useFrame ? target.frameGeometry : target.clientGeometry;
     callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry",
-             Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height), !target.minimized && focused());
+             Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height), !target.minimized && focused() && !popupOutside());
     callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetClass", target.resourceClass || "");
 }
 if (target) {
     target.frameGeometryChanged.connect(report);
     target.minimizedChanged.connect(report);
     workspace.windowActivated.connect(report);
+    workspace.windowAdded.connect(w => { if (ours(w)) { w.frameGeometryChanged.connect(report); w.closed.connect(report); report(); } });
+    workspace.windowRemoved.connect(report);
     target.closed.connect(() => callDBus("org.dlss5.LiveFlow", "/LiveFlow", "org.dlss5.LiveFlow", "targetGeometry", 0, 0, 0, 0, false));
 }
 report();

@@ -21,6 +21,11 @@ private slots:
         QVERIFY(s.contains("w.output.devicePixelRatio"));
         QVERIFY(s.contains("\"targetMissing\"")); // and no match is reported, not silent
     }
+    void popups() {
+        const QString s = followScript({}, QSize(100, 100));
+        QVERIFY(s.contains("!popupOutside()"));
+        QVERIFY(s.contains("workspace.windowAdded.connect")); QVERIFY(s.contains("workspace.windowRemoved.connect(report)"));
+    }
     void escaping() {
         QVERIFY(followScript("a\"b\\c\nd", QSize(1, 1)).contains(QStringLiteral("\"a\\\"b\\\\c\\nd\"")));
     }
