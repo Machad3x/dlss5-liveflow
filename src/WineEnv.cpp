@@ -47,19 +47,34 @@ static bool runWine(const WineInfo &wine, const QString &prefix, const QStringLi
     return true;
 }
 
+// dst becomes a copy of src unless it already is one (by content: another version may have the same size); a failed
+// copy leaves the old file.
+static bool copyIfChanged(const QString &src, const QString &dst) {
+    QFile a(src), b(dst);
+    if (!a.open(QIODevice::ReadOnly)) return false;
+    if (b.open(QIODevice::ReadOnly) && a.size() == b.size() && a.readAll() == b.readAll()) return true;
+    const QString part = dst + ".part";
+    QFile::remove(part);
+    if (QFile::copy(src, part) && (!QFile::exists(dst) || QFile::remove(dst)) && QFile::rename(part, dst)) return true;
+    QFile::remove(part);
+    return false;
+}
+
+bool refreshNgxRuntime(const QString &prefixDir, const QString &nvidiaWineDir, QString *err) {
+    for (const char *name : {"_nvngx.dll", "nvngx.dll"}) {
+        const QString src = nvidiaWineDir + "/" + name;
+        if (!QFileInfo::exists(src)) { if (err) *err = QString(QCoreApplication::translate("WineEnv", "%1 not found (install the NVIDIA driver with Wine support).")).arg(src); return false; }
+        if (!copyIfChanged(src, prefixDir + "/drive_c/windows/system32/" + name)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy the NGX runtime into the prefix."); return false; }
+    }
+    return true;
+}
+
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err) {
     if (!QFileInfo::exists(prefixDir + "/system.reg")) {
         QDir().mkpath(prefixDir);
         if (!runWine(wine, prefixDir, {"wineboot", "-u"}, err)) return false;
     }
-    const QString sys32 = prefixDir + "/drive_c/windows/system32";
-    for (const char *name : {"_nvngx.dll", "nvngx.dll"}) {
-        const QString src = nvidiaWineDir + "/" + name, dst = sys32 + "/" + name;
-        if (!QFileInfo::exists(src)) { if (err) *err = QString(QCoreApplication::translate("WineEnv", "%1 not found (install the NVIDIA driver with Wine support).")).arg(src); return false; }
-        QFile::remove(dst);
-        if (!QFile::copy(src, dst)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy the NGX runtime into the prefix."); return false; }
-    }
-    return ensureCrashDialogOff(wine, prefixDir, err) &&
+    return refreshNgxRuntime(prefixDir, nvidiaWineDir, err) && ensureCrashDialogOff(wine, prefixDir, err) &&
            runWine(wine, prefixDir, {"reg", "add", R"(HKLM\SOFTWARE\NVIDIA Corporation\Global\NGXCore)", "/v", "FullPath",
                                      "/t", "REG_SZ", "/d", R"(C:\Windows\System32)", "/f"}, err);
 }
@@ -161,9 +176,7 @@ bool prepareSrRuntime(const WineInfo &wine, const QString &prefixDir, QString *e
             if (err) *err = QCoreApplication::translate("WineEnv", "DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.");
             return false;
         }
-        if (QFileInfo::exists(dst) && QFileInfo(dst).size() == QFileInfo(src).size()) continue;
-        QFile::remove(dst);
-        if (!QFile::copy(src, dst)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy DXVK-NVAPI into the prefix."); return false; }
+        if (!copyIfChanged(src, dst)) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not copy DXVK-NVAPI into the prefix."); return false; }
     }
     return true;
 }

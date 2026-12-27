@@ -15,6 +15,8 @@ bool hasDxvkNvapi(const WineInfo &wine);
 // Creates the prefix if needed, copies NVIDIA's Wine NGX runtime into system32 and sets the
 // NGXCore registry key the network looks for. Safe to run again.
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
+// The driver's NGX runtime again into an existing prefix, when a driver update changed it.
+bool refreshNgxRuntime(const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
 unsigned archFromComputeCap(const QString &cc); // NVIDIA architecture id the DLL expects, 0 = unsupported
 unsigned detectGpuArch(QString *err);
 // Same, but runs nvidia-smi off the GUI thread and caches the answer; done is called on the main thread.

@@ -36,6 +36,18 @@ private slots:
         QVERIFY(!prepareSrRuntime({"/usr/bin/wine", "wine"}, prefix, &err)); // the system wine has no DXVK-NVAPI
         QVERIFY(!err.isEmpty());
     }
+    void runtimeFollowsTheDriver() { // same size, other content: still another version
+        QTemporaryDir d;
+        auto put = [&](const QString &p, const QByteArray &b) { QDir().mkpath(QFileInfo(d.filePath(p)).absolutePath()); QFile f(d.filePath(p)); QVERIFY(f.open(QIODevice::WriteOnly)); f.write(b); };
+        auto get = [&](const QString &p) { QFile f(d.filePath(p)); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+        const QString sys = "prefix/drive_c/windows/system32/";
+        put("nv/nvngx.dll", "driver 2"); put("nv/_nvngx.dll", "core 2"); put(sys + "nvngx.dll", "driver 1"); // _nvngx.dll missing
+        QString err;
+        QVERIFY2(refreshNgxRuntime(d.filePath("prefix"), d.filePath("nv"), &err), qPrintable(err));
+        QCOMPARE(get(sys + "nvngx.dll"), QByteArray("driver 2")); QCOMPARE(get(sys + "_nvngx.dll"), QByteArray("core 2"));
+        QVERIFY(!refreshNgxRuntime(d.filePath("prefix"), d.filePath("gone"), &err)); // no driver files: what is there stays
+        QCOMPARE(get(sys + "nvngx.dll"), QByteArray("driver 2"));
+    }
     void orderWines() {
         QTemporaryDir d;
         exe(d.filePath("compat/GE-Proton10/files/bin/wine"));
