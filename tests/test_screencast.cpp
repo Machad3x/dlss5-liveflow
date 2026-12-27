@@ -1,4 +1,5 @@
 #include <QtTest>
+#include <thread>
 #include "PwStream.h"
 #include "ScreenCast.h"
 #include "KWinScreencast.h"
@@ -20,6 +21,13 @@ private slots:
         k.streamOutput(QGuiApplication::primaryScreen()); k.stop(); // stopped on purpose: nothing to fall back from
         QTest::qWait(100);
         QCOMPARE(un.size(), 1);
+    }
+    void newestFrameOnly() { // a receiver that falls behind gets the last frame, not a queue of them
+        PwStream p; QList<int> got;
+        connect(&p, &IFrameSource::frame, this, [&](QSharedPointer<QImage> i, quint64) { got << i->width(); });
+        auto burst = [&](int from) { std::thread([&] { for (int w = from; w < from + 5; w++) p.deliver(QSharedPointer<QImage>::create(w, 1, QImage::Format_RGBA8888), 0); }).join(); };
+        burst(1); QCoreApplication::processEvents(); QCOMPARE(got, QList<int>{5});
+        burst(11); QCoreApplication::processEvents(); QCOMPARE(got, (QList<int>{5, 15}));
     }
     void denied() {
         QCOMPARE(parseStartResponse(1, {}).error, CaptureError::Denied);

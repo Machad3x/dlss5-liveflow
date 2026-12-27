@@ -6,6 +6,7 @@
 #include <spa/param/buffers.h>
 #include <spa/pod/builder.h>
 #include <cstring>
+#include <utility>
 
 void bgrxToRgba(const uchar *src, uchar *dst, int pixels) {
     for (int i = 0; i < pixels; i++, src += 4, dst += 4) { dst[0] = src[2]; dst[1] = src[1]; dst[2] = src[0]; dst[3] = 255; }
@@ -87,9 +88,23 @@ void PwStream::onProcess() {
         if (rows < h) img->fill(Qt::black); // a short buffer leaves the rest black, not garbage
         for (int y = 0; y < rows; y++)
             (bgr ? bgrxToRgba : rgbxToRgba)(src + qint64(y) * stride, img->scanLine(y), w);
-        emit frame(img, latest->time > 0 ? quint64(latest->time) : 0);
+        deliver(img, latest->time > 0 ? quint64(latest->time) : 0);
     }
     pw_stream_queue_buffer(m_stream, latest);
+}
+
+void PwStream::deliver(QSharedPointer<QImage> img, quint64 ptsNs) {
+    QMutexLocker l(&m_latestMx);
+    const bool waiting = !m_latest.isNull(); // its delivery is already on the way and will take this one
+    m_latest = std::move(img); m_latestPts = ptsNs;
+    if (waiting) return;
+    QMetaObject::invokeMethod(this, [this] {
+        QMutexLocker g(&m_latestMx);
+        const auto f = std::exchange(m_latest, {});
+        const quint64 pts = m_latestPts;
+        g.unlock();
+        emit frame(f, pts);
+    }, Qt::QueuedConnection);
 }
 
 void PwStream::onState(int state) {
