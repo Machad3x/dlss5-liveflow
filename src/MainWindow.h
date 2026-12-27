@@ -4,6 +4,7 @@
 #include "LiveFlow.h"
 #include "Settings.h"
 #include <QPixmap>
+#include <QTimer>
 #include <QWidget>
 
 class QCheckBox; class QComboBox; class QLabel; class QPushButton; class QRadioButton; class QSlider; class QSystemTrayIcon;
@@ -15,6 +16,7 @@ class MainWindow : public QWidget {
 public:
     // ngxDir: where a chosen DLL is copied (default: the app's data folder /ngx)
     MainWindow(LiveFlow *lf, const QString &settingsFile, const QString &ngxDir = {}, QWidget *parent = nullptr);
+    ~MainWindow() override;
     bool useDll(const QString &fileOrDir); // validates, copies, saves; false shows why
 private:
     void downloadSr(std::function<void(bool ok)> done); // nvngx_dlss.dll into srDllDir()
@@ -60,6 +62,7 @@ private:
     void onSlider();
     void showParams(const LookParams &p);
     void save();
+    QTimer m_saveSoon; // a slider being dragged: saved once it rests
     void restartIfOn();
     void showState(LiveFlow::State st, const QString &msg);
     QWidget *appMenuButton();

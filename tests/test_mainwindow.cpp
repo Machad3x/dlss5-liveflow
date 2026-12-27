@@ -117,6 +117,16 @@ private slots:
         QCOMPARE(w.findChild<QComboBox *>("look")->currentText(), QString("Custom"));
         QCOMPARE(lf.params().intensity, 1.5f);
     }
+    void sliderSavedOnceItRests() {
+        const QString f = dir.filePath("slide.json");
+        { LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-sl"));
+          auto *s = w.findChild<QSlider *>("intensity");
+          s->setValue(120); s->setValue(130);
+          QVERIFY(Settings::load(f).params.intensity != 1.3f); // not on every step
+          QTRY_COMPARE(Settings::load(f).params.intensity, 1.3f);
+          s->setValue(140); }
+        QCOMPARE(Settings::load(f).params.intensity, 1.4f); // closed right after: not lost
+    }
     void screenModeWarns() {
         LiveFlow lf; MainWindow w(&lf, file()); w.show();
         auto *warn = w.findChild<QLabel *>("screenWarning");

@@ -76,6 +76,8 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     setWindowTitle("DLSS 5 Live Flow");
     setStyleSheet(appStyleSheet());
     resize(860, 760);
+    m_saveSoon.setSingleShot(true); m_saveSoon.setInterval(300);
+    connect(&m_saveSoon, &QTimer::timeout, this, &MainWindow::save);
     m_fade = new QVariantAnimation(this);
     m_fade->setDuration(500); m_fade->setEasingCurve(QEasingCurve::InOutCubic);
     connect(m_fade, &QVariantAnimation::valueChanged, this, [this](const QVariant &v) { m_darkness = v.toReal(); update(); });
@@ -347,7 +349,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(m_onOff, &QPushButton::clicked, this, &MainWindow::toggle);
     connect(m_look, &QComboBox::currentIndexChanged, this, &MainWindow::applyLook);
     for (QSlider *s : {m_intensity, m_tone, m_structure, m_skin}) connect(s, &QSlider::valueChanged, this, &MainWindow::onSlider);
-    connect(m_style, &QComboBox::currentIndexChanged, this, &MainWindow::onSlider);
+    connect(m_style, &QComboBox::currentIndexChanged, this, [this] { onSlider(); save(); });
     connect(m_back, &QPushButton::clicked, this, [this] { m_look->setCurrentIndex(m_look->findData(m_presetName)); applyLook(m_look->currentIndex()); });
     connect(m_screen, &QRadioButton::toggled, this, [this](bool screen) {
         m_warning->setVisible(screen);
@@ -402,6 +404,8 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         m_tray->show();
     }
 }
+
+MainWindow::~MainWindow() { if (m_saveSoon.isActive()) save(); }
 
 void MainWindow::showState(LiveFlow::State st, const QString &msg) {
     const bool on = st == LiveFlow::State::Running || st == LiveFlow::State::Starting;
@@ -597,11 +601,13 @@ void MainWindow::onSlider() {
     m_look->setCurrentText(custom());
     m_updating = was;
     m_lf->setParams(m_s.params);
-    save();
+    m_saveSoon.start(); // each write waits for the disk
 }
 
 void MainWindow::save() {
-    if (!m_updating) globalSettings().save(m_file);
+    if (m_updating) return;
+    m_saveSoon.stop();
+    globalSettings().save(m_file);
 }
 
 // m_s without the captured game's profile: what is saved, and what returns when the game is left.
