@@ -4,6 +4,7 @@
 #include <QComboBox>
 #include <QIcon>
 #include <QImage>
+#include <QLayout>
 #include <QPushButton>
 #include <QSlider>
 #include <QVariant>
@@ -68,6 +69,27 @@ public:
 protected:
     void paintEvent(QPaintEvent *e) override;
     void wheelEvent(QWheelEvent *e) override;
+};
+
+// Widgets side by side, going on in a new line where the width ends.
+class Flow : public QLayout {
+public:
+    explicit Flow(int horizontal, int vertical = 8, QWidget *parent = nullptr) : QLayout(parent), m_h(horizontal), m_v(vertical) { setContentsMargins(0, 0, 0, 0); }
+    ~Flow() override { while (QLayoutItem *i = takeAt(0)) delete i; }
+    void addItem(QLayoutItem *item) override { m_items << item; }
+    int count() const override { return int(m_items.size()); }
+    QLayoutItem *itemAt(int i) const override { return m_items.value(i); }
+    QLayoutItem *takeAt(int i) override { return i >= 0 && i < m_items.size() ? m_items.takeAt(i) : nullptr; }
+    Qt::Orientations expandingDirections() const override { return {}; }
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int w) const override { return place({0, 0, w, 0}, false); }
+    void setGeometry(const QRect &r) override { QLayout::setGeometry(r); place(r, true); }
+    QSize sizeHint() const override;    // all in one line
+    QSize minimumSize() const override; // the largest item
+private:
+    int place(const QRect &r, bool move) const; // returns the height used
+    QList<QLayoutItem *> m_items;
+    int m_h, m_v;
 };
 
 // A row of buttons, one of them pressed, or none (currentIndex -1: the value matches no button).

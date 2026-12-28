@@ -63,7 +63,7 @@ private:
     QTimer m_feed, m_stall;
     int m_run = 0; // the current test: answers of an earlier one are dropped
     QImage m_picture;
-    double m_ms = 0; // smoothed
+    double m_ms = 0; // the best: with only this to do, the card soon slows its clock and the time grows
     void showSpeed();
 
     QList<StageBar *> m_bars;

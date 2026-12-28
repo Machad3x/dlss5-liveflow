@@ -261,7 +261,7 @@ void SetupWizard::refresh() {
         sr ? version.arg(m_srVersion) : m_sr == S::Busy ? tr("Downloading") : m_test == S::Done || cur == Test ? tr("Without it") : tr("Optional"),
         m_test == S::Done ? tr("Passed") : m_test == S::Busy ? tr("Testing") : m_test == S::Error ? tr("Failed") : tr("Comes last")};
     for (int i = 0; i < StepCount; i++) {
-        m_bars[i]->setValue(values[i]); m_bars[i]->setActive(done[i]);
+        m_bars[i]->setValue(values[i]); m_bars[i]->setActive(done[i] && (i == Network || done[Wine])); // not ahead of the steps before it
         m_bars[i]->setChecked(i == cur);
         m_bars[i]->setEnabled(i == cur || (reachable[i] && !busy));
     }
@@ -275,7 +275,7 @@ void SetupWizard::refresh() {
 }
 
 void SetupWizard::showSpeed() {
-    m_testDone.note->setText(tr("Live on your GPU: %1 passes, %2 ms per frame").arg(kTestPasses).arg(QLocale().toString(m_ms, 'f', 1)));
+    m_testDone.note->setText(tr("Live on your GPU: %1 passes, %2 ms per frame at best").arg(kTestPasses).arg(QLocale().toString(m_ms, 'f', 1)));
 }
 
 void SetupWizard::go(int to) {
@@ -370,7 +370,7 @@ void SetupWizard::startTest() {
         connect(m_worker.get(), &INetWorker::failed, this, [this, run = m_run](const QString &why) { if (run == m_run) failTest(why); }, Qt::QueuedConnection); // it deletes the sender
         connect(m_worker.get(), &INetWorker::result, this, [this](const QImage &img, float ms) {
             m_stall.stop();
-            m_ms = m_ms > 0 ? m_ms * 0.9 + ms * 0.1 : ms;
+            m_ms = m_ms > 0 ? qMin<double>(m_ms, ms) : ms;
             m_compare->setAfter(img);
             if (m_test == State::Done) showSpeed(); else { m_test = State::Done; refresh(); }
             m_feed.start();

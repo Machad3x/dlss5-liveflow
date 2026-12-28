@@ -75,9 +75,9 @@ QWidget *field(const QString &name, QWidget *control, int width = 230) {
 // One day-to-day setting of the home page.
 QWidget *homeRow(const QString &name, QWidget *control) {
     auto *w = new QWidget; w->setMinimumHeight(84);
-    auto *h = new QHBoxLayout(w); h->setContentsMargins(0, 0, 0, 0); h->setSpacing(24);
+    auto *h = new QHBoxLayout(w); h->setContentsMargins(0, 20, 0, 20); h->setSpacing(24);
     auto *label = new QLabel(name); label->setBuddy(control); label->setFixedWidth(150); label->setWordWrap(true);
-    h->addWidget(label); h->addWidget(control); h->addStretch(1);
+    h->addWidget(label); h->addWidget(control, 1000); h->addStretch(1);
     return w;
 }
 // A stage's page: its name, what the stage does, then what the caller adds.
@@ -89,11 +89,10 @@ QVBoxLayout *stagePage(QWidget *page, const QString &title, const QString &what)
     return v;
 }
 // A row of buttons after a line that says what they are about.
-QHBoxLayout *buttonRow(QLabel *about, const QList<QPushButton *> &buttons) {
-    auto *h = new QHBoxLayout; h->setSpacing(12);
+QLayout *buttonRow(QLabel *about, const QList<QPushButton *> &buttons) {
+    auto *h = new Flow(12);
     h->addWidget(about);
     for (QPushButton *b : buttons) h->addWidget(b);
-    h->addStretch(1);
     return h;
 }
 Slider *slider(const char *name, int lo, int hi) {
@@ -199,7 +198,7 @@ QWidget *MainWindow::buildHome() {
     v->addLayout(head);
 
     auto *window = new QWidget;
-    auto *wl = new QHBoxLayout(window); wl->setContentsMargins(0, 0, 0, 0);
+    auto *wl = new Flow(8, 8, window);
     m_homeWindow = pushButton(tr("Change window"), "", "homeChangeWindow");
     m_homeScreen = new QLabel(tr("Whole screen"));
     wl->addWidget(m_homeWindow); wl->addWidget(m_homeScreen);
@@ -272,7 +271,7 @@ QWidget *MainWindow::buildNetwork() {
     m_wine = named(new Combo, "wine", tr("The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton."));
     for (const WineInfo &w : findWines()) m_wine->addItem(w.label, w.wineBin);
     if (!m_s.winePath.isEmpty() && m_wine->findData(m_s.winePath) < 0) m_wine->insertItem(0, m_s.winePath, m_s.winePath);
-    v->addWidget(fields(cells + QList<QWidget *>{field(tr("Model"), m_model), field(tr("Passes"), m_passes), field(tr("Style"), m_style), field(tr("Wine / Proton"), m_wine)}));
+    v->addWidget(fields(cells + QList<QWidget *>{field(tr("Model"), m_model), field(tr("Passes"), m_passes), field(tr("Style"), m_style), field(tr("Wine / Proton"), m_wine, 290)}));
 
     // the DLSS 5 DLL in use, replaceable any time; the updater only shows for DLLs this app downloaded
     m_dllInfo = textLabel({}, "note"); m_dllInfo->setObjectName("dllInfo");

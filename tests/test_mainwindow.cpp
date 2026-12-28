@@ -11,6 +11,8 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSlider>
 #include <QTemporaryDir>
 
@@ -292,6 +294,18 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(&w));
         auto at = [&](const char *n) { return w.findChild<QCheckBox *>(n)->mapTo(&w, QPoint()); };
         QCOMPARE(at("hudFps").x(), at("hudFrameTime").x()); QVERIFY(at("hudFps").y() < at("hudFrameTime").y());
+    }
+    void narrowWindowNeedsNoSidewaysScroll() {
+        for (const char *code : {"en", "pt_BR"}) {
+            QVERIFY(applyLanguage(code));
+            LiveFlow lf; MainWindow w(&lf, file()); w.resize(900, 700); w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            for (int p = 0; p < MainWindow::PageCount; p++) {
+                w.showPage(p); QCoreApplication::processEvents();
+                for (auto *s : w.findChildren<QScrollArea *>()) if (s->isVisible()) QCOMPARE(s->horizontalScrollBar()->maximum(), 0);
+            }
+        }
+        applyLanguage("en");
     }
     void homeFollowsTheStages() {
         const QString f = dir.filePath("home.json");

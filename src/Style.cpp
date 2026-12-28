@@ -133,15 +133,48 @@ void Combo::paintEvent(QPaintEvent *e) {
 
 void Combo::wheelEvent(QWheelEvent *e) { e->ignore(); }
 
+QSize Flow::sizeHint() const {
+    QSize s(0, 0);
+    for (QLayoutItem *i : m_items) if (!i->isEmpty()) s = {s.width() + (s.width() ? m_h : 0) + i->sizeHint().width(), qMax(s.height(), i->sizeHint().height())};
+    return s;
+}
+
+QSize Flow::minimumSize() const {
+    QSize s(0, 0);
+    for (QLayoutItem *i : m_items) if (!i->isEmpty()) s = s.expandedTo(i->minimumSize());
+    return s;
+}
+
+int Flow::place(const QRect &r, bool move) const {
+    int y = r.y();
+    for (qsizetype a = 0; a < m_items.size();) { // a line: what fits, each item centred on its height
+        QList<QLayoutItem *> line; int w = 0, h = 0;
+        for (; a < m_items.size(); a++) {
+            QLayoutItem *i = m_items[a];
+            if (i->isEmpty()) continue;
+            const QSize s = i->sizeHint();
+            if (!line.isEmpty() && w + m_h + s.width() > r.width()) break;
+            w += (line.isEmpty() ? 0 : m_h) + s.width(); h = qMax(h, s.height()); line << i;
+        }
+        if (line.isEmpty()) break;
+        if (move) for (int x = r.x(); QLayoutItem *i : line) {
+            const QSize s = i->sizeHint();
+            i->setGeometry({x, y + (h - s.height()) / 2, qMin(s.width(), r.width()), s.height()}); x += s.width() + m_h;
+        }
+        y += h + m_v;
+    }
+    return qMax(0, y - r.y() - m_v);
+}
+
 Choices::Choices(QWidget *parent) : QWidget(parent), m_group(new QButtonGroup(this)) {
-    auto *row = new QHBoxLayout(this); row->setContentsMargins(0, 0, 0, 0); row->setSpacing(8); row->addStretch();
+    new Flow(8, 8, this);
     connect(m_group, &QButtonGroup::idClicked, this, &Choices::picked);
 }
 
 void Choices::addItem(const QString &text, const QVariant &data) {
     auto *b = pushButton(text, "choice"); b->setCheckable(true);
     b->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    static_cast<QHBoxLayout *>(layout())->insertWidget(int(m_data.size()), b);
+    layout()->addWidget(b);
     m_group->addButton(b, int(m_data.size()));
     m_data << data;
 }
@@ -359,8 +392,9 @@ QMenu::indicator:checked { image: url(:/icons/check.svg); }
 QMenu::right-arrow { image: url(:/icons/chevron-right.svg); width: 10px; height: 10px; right: 10px; }
 QMenu#appMenuPopup::item { padding-left: 16px; }
 QMenu::separator { height: 1px; background: #46525b; margin: 4px 8px; }
-QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
-QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
+QAbstractScrollArea::corner { background: #20272d; border: none; }
+QScrollBar:vertical { background: #20272d; width: 10px; margin: 0; }
+QScrollBar:horizontal { background: #20272d; height: 10px; margin: 0; }
 QScrollBar::handle { background: #46525b; border-radius: 5px; min-height: 30px; min-width: 30px; }
 QScrollBar::handle:hover { background: #59656f; }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; width: 0; height: 0; }
