@@ -8,7 +8,7 @@
 #include <QSlider>
 #include <QStringList>
 
-class QLabel; class QToolButton; class QVBoxLayout;
+class QLabel; class QToolButton; class QHBoxLayout; class QVBoxLayout;
 
 // The look of the original app's Live Flow page: translucent dark cards over the app's own background.
 
@@ -18,12 +18,14 @@ class Card : public QFrame {
 public:
     Card(const QString &title, QWidget *parent = nullptr);
     QVBoxLayout *body() const { return m_bodyLayout; }
+    void setHeadSwitch(const QString &name, QWidget *control); // the whole card's switch, in reach while it is folded
     void setCollapsed(bool collapsed);
     bool collapsed() const;
 private:
     QWidget *m_body;
     QVBoxLayout *m_bodyLayout;
     QToolButton *m_fold;
+    QHBoxLayout *m_headLeft, *m_headRight; // same width, so the title stays centred on the card
 };
 
 // An "Off | On" pill switch (a checkbox underneath: toggled/isChecked as usual).

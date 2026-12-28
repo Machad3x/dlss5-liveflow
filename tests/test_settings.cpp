@@ -58,6 +58,18 @@ private slots:
         const Settings l = Settings::load(p);
         QCOMPARE(l.hudFps, true); QCOMPARE(l.hudNet, false); QVERIFY(l.hudOn());
     }
+    void hudGlobalSwitch() {
+        QTemporaryDir d; const QString p = d.filePath("settings.json");
+        Settings s; QVERIFY(s.hudEnabled); QVERIFY(!s.hudOn()); // on, but no stat chosen yet
+        s.hudNet = true; QVERIFY(s.hudOn());
+        s.hudEnabled = false; QVERIFY(!s.hudOn());
+        QVERIFY(s.save(p));
+        const Settings t = Settings::load(p);
+        QCOMPARE(t.hudEnabled, false); QCOMPARE(t.hudNet, true); // the choice of stats is kept
+        // a file from before the switch keeps showing its HUD
+        QFile f(p); QVERIFY(f.open(QIODevice::WriteOnly)); f.write(R"({"hudFps":true})"); f.close();
+        QVERIFY(Settings::load(p).hudOn());
+    }
     void gameProfiles() {
         QTemporaryDir d; const QString p = d.filePath("settings.json");
         Settings s; s.look = "Strong / Cinematic"; s.fgEnabled = true; s.fgMultiplier = 4; s.resScale = 50;

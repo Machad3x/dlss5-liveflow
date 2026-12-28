@@ -43,6 +43,7 @@ static void applyJson(Settings &s, const QJsonObject &o) {
     integer("srPreset", s.srPreset);
     if (s.srPreset < 10 || s.srPreset > 13) s.srPreset = 0;
     boolean("upscaler", s.upscaler);
+    boolean("hudEnabled", s.hudEnabled);
     boolean("hudFps", s.hudFps); boolean("hudFrameTime", s.hudFrameTime); boolean("hudNet", s.hudNet); boolean("hudLatency", s.hudLatency);
     if (o.contains("hud") && !o.contains("hudFps")) s.hudFps = o["hud"].toBool(); // file from before the HUD card
     str("dllPath", s.dllPath);
@@ -71,7 +72,7 @@ bool Settings::save(const QString &path) const {
                   {"localTone", params.localTone}, {"localStructure", params.localStructure},
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
-                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath}, {"dllOrigin", dllOrigin}, {"autoGpu", autoGpu},
+                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hudEnabled", hudEnabled}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath}, {"dllOrigin", dllOrigin}, {"autoGpu", autoGpu},
                   {"winePath", winePath}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QJsonObject g;
     for (auto it = games.constBegin(); it != games.constEnd(); ++it) g[it.key()] = it.value();

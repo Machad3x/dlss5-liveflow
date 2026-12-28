@@ -23,8 +23,9 @@ public:
     int srPreset = 0;      // DLSS SR model: 0 DLSS's pick per mode, 10-13 presets J, K, L, M
     int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)
     int model = 0;  // DLSSNR.Hint.Render.Preset: 0 the fast model, 1 the slow one (310.9.16 has both)
-    bool hudFps = false, hudFrameTime = false, hudNet = false, hudLatency = false; // stats drawn over the video; any of them shows the HUD
-    bool hudOn() const { return hudFps || hudFrameTime || hudNet || hudLatency; }
+    bool hudEnabled = true; // the HUD's global switch: off hides it and keeps the choice of stats
+    bool hudFps = false, hudFrameTime = false, hudNet = false, hudLatency = false; // stats drawn over the video
+    bool hudOn() const { return hudEnabled && (hudFps || hudFrameTime || hudNet || hudLatency); }
     bool autoGpu = true;  // model and resolution scale follow the detected GPU generation
     QString dllPath, winePath;
     QString dllOrigin; // "downloaded", "manual" or "" (none): only a downloaded DLL gets the updater

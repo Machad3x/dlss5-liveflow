@@ -289,6 +289,16 @@
         <translation>输入延迟</translation>
     </message>
     <message>
+        <location filename="../src/MainWindow.cpp" line="174"/>
+        <source>Shows the HUD over the video. Off hides it and keeps the stats you chose.</source>
+        <translation>在视频上显示 HUD。关闭后隐藏，并保留所选的统计项。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <source>HUD</source>
+        <translation>HUD</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="155"/>
         <source>Real frames per second, with the generated ones in parentheses.</source>
         <translation>真实帧率，括号内为插帧生成的帧率。</translation>

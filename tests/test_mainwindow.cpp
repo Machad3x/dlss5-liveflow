@@ -175,6 +175,28 @@ private slots:
         capture("d");
         QCOMPARE(lf.params().intensity, 3.0f);
     }
+    void hudGlobalSwitch() {
+        const QString f = dir.filePath("hud.json");
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-hud")); w.show();
+        auto *hud = w.findChild<QCheckBox *>("hud"); auto *fps = w.findChild<QCheckBox *>("hudFps");
+        QVERIFY(hud && hud->isChecked()); QVERIFY(fps->isEnabled());
+        fps->setChecked(true);
+        QVERIFY(Settings::load(f).hudOn());
+        hud->setChecked(false);
+        for (const char *n : {"hudFps", "hudFrameTime", "hudNet", "hudLatency"}) QVERIFY(!w.findChild<QCheckBox *>(n)->isEnabled());
+        QVERIFY(fps->isChecked()); // kept for when the HUD comes back
+        QVERIFY(!Settings::load(f).hudOn()); QVERIFY(Settings::load(f).hudFps);
+        hud->setChecked(true);
+        QVERIFY(fps->isEnabled()); QVERIFY(Settings::load(f).hudOn());
+        // two columns: FPS and Frame time share a row, DLSS time is under FPS
+        QCoreApplication::processEvents();
+        auto at = [&](const char *n) { auto *t = w.findChild<QCheckBox *>(n); return t->mapTo(&w, QPoint()); };
+        QCOMPARE(at("hudFps").y(), at("hudFrameTime").y()); QVERIFY(at("hudFps").x() < at("hudFrameTime").x());
+        QCOMPARE(at("hudNet").x(), at("hudFps").x()); QVERIFY(at("hudNet").y() > at("hudFps").y());
+        auto *card = qobject_cast<Card *>(hud->parentWidget()); QVERIFY(card);
+        card->setCollapsed(true); // folded, the switch stays in reach
+        QVERIFY(hud->isVisible()); QVERIFY(!fps->isVisible());
+    }
     void upscalingChoice() {
         { Settings s; s.upscaler = true; s.resScale = 50; s.autoGpu = false; s.save(file()); }
         LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-up"));
