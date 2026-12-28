@@ -1,0 +1,54 @@
+# 工作原理
+
+[English](how-it-works.md) · [Português (Brasil)](how-it-works.pt-BR.md) · **中文**
+
+[← 返回 README](../README.zh-CN.md)
+
+应用内部的工作方式与实测数据。如果只是使用应用,看 README 就够了。
+
+## Super Resolution
+
+和游戏中一样,每一帧在不同的亚像素位置下采样(Halton 抖动),SR 合并各帧以重建细节。
+对比全分辨率(1280x720,40 帧)下的 DLSS 5:
+
+| 分辨率 | 直接拉伸 | DLSS SR |
+|---|---|---|
+| 50% | 29.6 dB | 35.4 dB |
+| 58% | 30.1 dB | 33.3 dB |
+| 67% | 31.7 dB | 35.3 dB |
+
+## 帧生成(FLOW MFG)
+
+每对真实帧:
+
+1. **运动**([`shaders/flow_est.comp`](../shaders/flow_est.comp)):最高 800x450 的金字塔,在每一级做候选搜索
+   (邻域、上一对帧、微调),亚像素精化,两个方向各做一次往返测试。
+   往返失败之处(有东西被遮挡或露出),运动取自最近的通过测试的相似区域。
+   结果在图像边缘的引导下上采样到帧的尺寸。
+2. **中间帧**([`shaders/mfg.comp`](../shaders/mfg.comp)):两帧的运动被投射到时间 t;两个点落在同一像素时,
+   匹配更好的胜出。两帧都可见的表面取自两帧;只在一帧中可见的(被遮挡或露出的)
+   只取自那一帧,绝不混合两者——混合正是产生重影的原因。多帧保持静止的像素(HUD)
+   保持真实帧中的样子。
+
+质量(生成帧相对真实中间帧的 PSNR,一个 60 FPS 视频减半到 30 后的 7 个片段):
+x2 43.9 dB,x4 41.7 dB;带 HUD 的快速合成物体 42.9 dB(HUD 78 dB)。x2 的开销
+(`build/manual_fg_bench`,RTX 3080 Ti):2560x1440 约 17 ms,3840x2160 约 39 ms。
+
+### NVIDIA DLSS FG(可选)
+
+生成器列表也提供 NVIDIA 的 DLSS 帧生成(原生 Linux 运行时,首次使用时从
+NVIDIA 的 DLSS SDK 下载,约 7 MB)。它在这里拿不到游戏的运动数据(只有捕获的图像),
+因此依赖自身的光流:在相同片段上 x2 43.8 dB,x4 41.0 dB,但快速合成物体只有
+30.1 dB,HUD 为 45 dB——FLOW MFG 仍是默认选项。
+
+RTX 40/50 按 NVIDIA 发布的方式运行它。RTX 20/30 使用 [dlssg-open](https://github.com/dniminenn/dlssg-open)
+(MIT,[`third_party/dlssg-open`](../third_party/dlssg-open)):应用会开启它的 NVML 垫片和 Vulkan 层重启自己一次,
+这也允许最高 x6。构建时需要联网一次:CMake 会在一个固定 commit 拉取 NVIDIA 的 NGX SDK
+头文件和 `libnvsdk_ngx.a`(`-DLF_DLSS_FG=OFF` 可在无 DLSS FG 的情况下构建)。
+
+### AMD FSR 3.1 FG(可选)
+
+同样在生成器列表中,仅 x2:来自 FidelityFX SDK v1.1.4 的 AMD FSR 3.1 帧插值
+([`third_party/fidelityfx`](../third_party/fidelityfx),MIT,为在 Linux 上构建做了少量修改;其着色器已预编译)。
+只喂图像时,FSR 只是混合两帧(视频 40.7 dB,快速物体 21.3 dB),因此它使用 FLOW MFG
+的运动估计并自行合成:视频 43.4 dB,快速物体 35.3 dB,HUD 38 dB。

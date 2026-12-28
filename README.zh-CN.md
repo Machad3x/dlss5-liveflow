@@ -1,107 +1,155 @@
+<div align="center">
+
+<img src="packaging/icons/dlss5-liveflow.svg" width="96" alt="">
+
 # 适用于 Linux 的 DLSS 5 Live Flow
+
+将 NVIDIA 的 DLSS 5 神经网络实时应用到任意窗口或整个屏幕。
 
 [English](README.md) · [Português (Brasil)](README.pt-BR.md) · **中文**
 
-在 Linux 上将 NVIDIA 的 DLSS 5 神经网络(`nvngx_dlssnr.dll`)实时应用到窗口或整个屏幕,
-可选帧生成(FLOW MFG,x2–x6)和 DLSS 超级分辨率放大。
+<img src="docs/images/home-zh-CN.png" width="820" alt="主页:开启按钮,左侧是五个阶段,右侧是外观、生成的帧和 HUD">
 
-独立、非官方项目。与 NVIDIA 或 NODIX-TECH 无关联。灵感来自 NODIX-TECH 的 DLSS 5 MANAGER
+</div>
+
+在你使用游戏或其他任意窗口时,将 DLSS 5 神经网络(`nvngx_dlssnr.dll`)应用到它的画面上。
+还可以生成帧(x2 到 x6),并使用 DLSS Super Resolution 放大。
+
+独立、非官方项目,与 NVIDIA 或 NODIX-TECH 无关联。灵感来自 NODIX-TECH 的 DLSS 5 MANAGER
 的 Live Flow 功能;未使用其任何代码。
 
-> 界面提供英文、巴西葡萄牙语和简体中文:在左下角的菜单(语言)中切换。关于页面显示版本、项目链接和许可证。
+[查看效果](#查看效果) · [要求](#要求) · [安装](#安装) · [首次启动](#首次启动) ·
+[使用方法](#使用方法) · [神经网络 DLL](#神经网络-dll) · [从源码构建](#从源码构建) ·
+[工作原理](docs/how-it-works.zh-CN.md)
+
+## 查看效果
+
+<div align="center">
+
+<img src="docs/images/compare-zh-CN.png" width="820" alt="设置中的测试:同一张图像,分隔线左侧为处理前,右侧为处理后">
+
+</div>
+
+设置的最后一步会在你的 GPU 上让这张图像实时通过神经网络。拖动分隔线即可对比前后效果。
+截图来自 RTX 3080 Ti,使用“自然”外观和 2 遍处理。
+
+<sub>图像:[Charge](https://studio.blender.org/films/charge/) 的一帧,(CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md),“处理后”一侧经过神经网络处理。</sub>
 
 ## 要求
 
-KDE Plasma 6(Wayland)和采用专有驱动的 NVIDIA RTX 显卡。
+- **系统:** KDE Plasma 6(Wayland)。以下步骤适用于 Arch Linux 及其衍生版,例如 CachyOS。
+- **显卡:** NVIDIA RTX 20、30、40 或 50,并使用专有驱动。
+- **Wine 或 Steam Proton:** 神经网络在其中运行。DLSS Super Resolution 需要 Proton,例如 Proton-CachyOS。
 
-### 运行所需
-
-```sh
-sudo pacman -S --needed qt6-base qt6-svg layer-shell-qt pipewire wireplumber vulkan-icd-loader \
-    nvidia-utils xdg-desktop-portal-kde wine
-```
-
-- `nvidia-utils` 带来 Vulkan 驱动、`nvidia-smi` 和供 Wine 使用的 NGX 运行时(`/usr/lib/nvidia/wine`)。
-- `xdg-desktop-portal-kde` 提供窗口/屏幕选择器。
-- `wine` 可以换成 Steam Proton(例如 Proton-CachyOS);应用两者都会查找。
-
-### 构建所需
+## 安装
 
 ```sh
-sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc shaderc qt6-tools
+sudo pacman -S --needed git base-devel
+git clone https://github.com/Machad3x/dlss5-liveflow.git
+cd dlss5-liveflow/packaging
+makepkg -si
 ```
 
-- `mingw-w64-gcc` 构建在 Wine 内运行神经网络的那个进程。
-- `shaderc` 编译着色器。
+`makepkg` 会安装依赖、构建并安装应用。然后从菜单打开 **DLSS 5 Live Flow**。
+
+更新时,在同一文件夹中再次运行 `git pull` 和 `makepkg -si`。
+
+## 首次启动
+
+设置共四步,只需完成一次:
+
+1. **DLSS 5 神经网络:** 下载 `nvngx_dlssnr.dll`,或选择你自己的文件或其所在文件夹。
+2. **Wine 或 Proton:** 选择一个。应用会建立自己的前缀,不会影响你的游戏。
+3. **Super Resolution(可选):** 下载 `nvngx_dlss.dll`。也可以之后再下载。
+4. **测试:** 一张图像实时通过神经网络,以确认一切正常。
+
+然后打开游戏,点击 **开启**,并在 KDE 的对话框中选择窗口(仅首次)。
+
+`Ctrl+Alt+L` 可在任意位置开关。关闭窗口后应用会留在托盘里。
+
+## 使用方法
+
+**主页** 提供日常设置。左侧的条目按照帧的处理路径排列,点击可打开各阶段的设置:
+
+| 阶段 | 作用 |
+|---|---|
+| **捕获** | 单个窗口或整个屏幕,以及使用哪个显示器。 |
+| **DLSS 5 神经网络** | 外观(忠实、自然、强烈 / 电影感、极限 / 超频)、微调滑块、模型(快速或质量)、1 到 3 遍处理、Wine / Proton 和 DLL。 |
+| **Super Resolution** | 以较低分辨率运行神经网络,再将图像还原为窗口尺寸。 |
+| **帧生成** | 使用 FLOW MFG、NVIDIA DLSS FG 或 AMD FSR 3.1 FG(仅 x2)生成 x2 到 x6 的帧。 |
+| **显示** | 视频上的 HUD:FPS、帧时间、DLSS 耗时、输入延迟,并有一个总开关。 |
+
+左下角的 **菜单** 包含语言(英文、巴西葡萄牙语或简体中文)、关于,以及 **为当前游戏保存预设**:
+每次捕获该游戏时都会恢复你的设置。
+
+### 窗口或整个屏幕
+
+- **单个窗口**(默认):效果跟随窗口,并会出现在 Sunshine/OBS 中。
+- **整个屏幕**:效果覆盖屏幕,但不会出现在录屏或直播中。
+
+### Super Resolution
+
+| 分辨率 | 占窗口尺寸的比例 |
+|---|---|
+| 超级性能 | 33% |
+| 性能 | 50% |
+| 平衡 | 58% |
+| 质量 | 67% |
+| DLAA | 100%,仅作抗锯齿 |
+
+关闭 **放大** 时,神经网络以窗口尺寸运行。首次开启时,应用会从
+[NVIDIA 的公开 SDK](https://github.com/NVIDIA/DLSS) 下载 `nvngx_dlss.dll`(约 60 MB)。
+
+- **自动 (GPU)** 默认开启,会根据显卡的代际选择神经网络模型、分辨率和 SR 模型。手动选择其中任意一项都会将其关闭。
+- **SR 模型:** 自动模式遵循 NVIDIA(质量与平衡用 K,性能用 M,超级性能用 L)。也可以固定为 J、K、L 或 M。
+
+### 帧生成
+
+| 生成器 | 适用情况 |
+|---|---|
+| **FLOW MFG**(默认) | 专为捕获的图像设计;在快速运动和有 HUD 时效果最好。x2 到 x6。 |
+| **NVIDIA DLSS FG** | 首次使用时下载(约 7 MB)。在 RTX 20/30 上,应用会重启自己一次以启用它。 |
+| **AMD FSR 3.1 FG** | 仅 x2。 |
+
+相关实测数据见 [工作原理](docs/how-it-works.zh-CN.md)。
+
+### 文件位置
+
+| 内容 | 位置 |
+|---|---|
+| 设置 | `~/.config/dlss5-liveflow/settings.json` |
+| 神经网络 DLL | `~/.local/share/dlss5-liveflow/ngx` |
+| Wine 前缀 | `~/.local/share/dlss5-liveflow/prefix` |
+| 日志 | `~/.cache/dlss5-liveflow/liveflow.log` 和 `worker.log` |
 
 ## 神经网络 DLL
 
-`nvngx_dlssnr.dll` 不属于源代码的一部分。
+`nvngx_dlssnr.dll` 属于 NVIDIA,不是源代码的一部分。
 
-- **随应用附带:** 310.9.16 版(含 `sm_75`、`sm_86` 和 `sm_120`,因此可在 RTX 20、30、40
-  和 50 上运行)附加在 [releases](../../releases) 上。在 RTX 3080 Ti 上:640x360 下每帧约 3.9 ms。
-  它有两个模型,在 **DLSS 5 神经网络 → 模型** 中选择:快速(约 3.7 ms)和质量(约 7.9 ms)。
-- **你自己的 DLL:** 任何构建版本都可以在首次启动时或之后在 **DLSS 5 神经网络 → 更换 DLL** 中选择。
+- **由应用下载:** 来自本项目 [releases](../../releases) 的 310.9.16 版,安装前会进行校验。
+  可在 RTX 20、30、40 和 50 上运行(`sm_75`、`sm_86` 和 `sm_120`),并包含两个模型。
+  在 RTX 3080 Ti 上以 640x360 运行时,快速模型每帧约 3.7 ms,质量模型约 7.9 ms。
+- **你自己的 DLL:** 可在首次启动时选择,或之后在 **DLSS 5 神经网络 → 更换 DLL** 中选择。
   构建版本可从 [rhi-repo](https://github.com/RankFTW/rhi-repo/releases) 获取
   (`310.8.SF-v2` 可在 RTX 30 上运行,约慢 2.5 倍)。
-- **在 RTX 30/20 上不可用:** NVIDIA 签名的官方 310.9.16 只含 `sm_120`(RTX 50)。
+- **在 RTX 20/30 上不可用:** NVIDIA 签名的官方 310.9.16,它只含 `sm_120`(RTX 50)。
 
-## 放大(DLSS 超级分辨率)
+## 从源码构建
 
-在 **Super Resolution → 放大** 中。关闭:神经网络以窗口尺寸运行。开启:它以超级性能(33%)、
-性能(50%)、均衡(58%)、质量(67%)或 DLAA(100%,超级分辨率仅作抗锯齿)运行,
-然后由 DLSS 超级分辨率还原为窗口尺寸。首次使用时,应用会从 NVIDIA 的公开 SDK 下载
-`nvngx_dlss.dll`(约 60 MB,github.com/NVIDIA/DLSS)。需要 Proton(使用其 DXVK-NVAPI)。
+用于不安装而直接运行应用。运行所需:
 
-**SR 模型:** 自动模式遵循 NVIDIA(质量与均衡用 K,性能用 M,超级性能用 L);
-也可以固定为 J、K、L 或 M。
+```sh
+sudo pacman -S --needed qt6-base qt6-svg layer-shell-qt pipewire wireplumber wayland vulkan-icd-loader \
+    nvidia-utils xdg-desktop-portal-kde wine
+```
 
-和游戏中一样,每一帧在不同的亚像素位置下采样(Halton 抖动),SR 合并各帧以重建细节。
-对比全分辨率(1280x720,40 帧)下的 DLSS 5:
+构建所需:
 
-| 分辨率 | 直接拉伸 | DLSS SR |
-|---|---|---|
-| 50% | 29.6 dB | 35.4 dB |
-| 58% | 30.1 dB | 33.3 dB |
-| 67% | 31.7 dB | 35.3 dB |
+```sh
+sudo pacman -S --needed git base-devel cmake vulkan-headers mingw-w64-gcc shaderc qt6-tools
+```
 
-## 帧生成(FLOW MFG)
-
-每对真实帧:
-
-1. **运动**(`shaders/flow_est.comp`):最高 800x450 的金字塔,在每一级做候选搜索
-   (邻域、上一对帧、微调),亚像素精化,两个方向各做一次往返测试。
-   往返失败之处(有东西被遮挡或露出),运动取自最近的通过测试的相似区域。
-   结果在图像边缘的引导下上采样到帧的尺寸。
-2. **中间帧**(`shaders/mfg.comp`):两帧的运动被投射到时间 t;两个点落在同一像素时,
-   匹配更好的胜出。两帧都可见的表面取自两帧;只在一帧中可见的(被遮挡或露出的)
-   只取自那一帧,绝不混合两者——混合正是产生重影的原因。多帧保持静止的像素(HUD)
-   保持真实帧中的样子。
-
-质量(生成帧相对真实中间帧的 PSNR,一个 60 FPS 视频减半到 30 后的 7 个片段):
-x2 43.9 dB,x4 41.7 dB;带 HUD 的快速合成物体 42.9 dB(HUD 78 dB)。x2 的开销
-(`build/manual_fg_bench`,RTX 3080 Ti):2560x1440 约 17 ms,3840x2160 约 39 ms。
-
-### NVIDIA DLSS FG(可选)
-
-生成器列表也提供 NVIDIA 的 DLSS 帧生成(原生 Linux 运行时,首次使用时从
-NVIDIA 的 DLSS SDK 下载,约 7 MB)。它在这里拿不到游戏的运动数据(只有捕获的图像),
-因此依赖自身的光流:在相同片段上 x2 43.8 dB,x4 41.0 dB,但快速合成物体只有
-30.1 dB,HUD 为 45 dB——FLOW MFG 仍是默认选项。
-
-RTX 40/50 按 NVIDIA 发布的方式运行它。RTX 20/30 使用 [dlssg-open](https://github.com/dniminenn/dlssg-open)
-(MIT,`third_party/dlssg-open`):应用会开启它的 NVML 垫片和 Vulkan 层重启自己一次,
-这也允许最高 x6。构建时需要联网一次:CMake 会在一个固定 commit 拉取 NVIDIA 的 NGX SDK
-头文件和 `libnvsdk_ngx.a`(`-DLF_DLSS_FG=OFF` 可在无 DLSS FG 的情况下构建)。
-
-### AMD FSR 3.1 FG(可选)
-
-同样在生成器列表中,仅 x2:来自 FidelityFX SDK v1.1.4 的 AMD FSR 3.1 帧插值
-(`third_party/fidelityfx`,MIT,为在 Linux 上构建做了少量修改;其着色器已预编译)。
-只喂图像时,FSR 只是混合两帧(视频 40.7 dB,快速物体 21.3 dB),因此它使用 FLOW MFG
-的运动估计并自行合成:视频 43.4 dB,快速物体 35.3 dB,HUD 38 dB。
-
-## 构建
+然后在仓库文件夹中:
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release
@@ -110,27 +158,20 @@ ctest --test-dir build          # 测试
 build/dlss5-liveflow            # 从构建目录运行
 ```
 
-Arch 软件包:`cd packaging && makepkg -si`,然后从菜单打开“DLSS 5 Live Flow”。
-
-## 首次启动
-
-1. 下载 `nvngx_dlssnr.dll`,或选择你自己的文件或其所在文件夹;它会放到 `~/.local/share/dlss5-liveflow/ngx`。
-2. 选择 Wine/Proton;应用会在 `~/.local/share/dlss5-liveflow/prefix` 建立自己的前缀。
-3. 可选:下载 DLSS Super Resolution(需要 Proton)。也可以之后再下载。
-4. 一张测试图像在你的 GPU 上以 2 遍处理实时通过神经网络:拖动分隔线对比前后效果。
-
-然后:**开启**,在 KDE 的对话框中选择窗口(仅首次),并实时调整外观。
-`Ctrl+Alt+L` 可在任意位置开关。关闭窗口后应用会留在托盘里。
-
-- **单个窗口**(默认):效果跟随窗口,并会出现在 Sunshine/OBS 中。
-- **整个屏幕**:效果覆盖屏幕,但不会出现在录屏或直播中。
-
-日志:`~/.cache/dlss5-liveflow/liveflow.log` 和 `worker.log`。
+- 如果你有 Steam Proton,可以不装 `wine`。
+- `nvidia-utils` 带来 Vulkan 驱动、`nvidia-smi` 和供 Wine 使用的 NGX 运行时。
+- `mingw-w64-gcc` 构建在 Wine 内运行神经网络的那个进程。
+- 首次配置需要联网:CMake 会为 DLSS FG 下载 NVIDIA 的 NGX SDK。`-DLF_DLSS_FG=OFF` 可在不含它的情况下构建。
 
 ## 许可证
 
-本项目自有代码采用 [MIT](LICENSE) 许可证。NVIDIA 的 DLL、DLSS FG 运行时以及为 DLSS FG
-链接的 NGX SDK 库仍受 NVIDIA 条款约束。`third_party/dlssg-open` 和 `third_party/fidelityfx`(AMD)
-为 MIT(见其各自的 LICENSE 文件)。
-设置中的测试图像是 Charge 的一帧,(CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md)。
-界面字体为 [Saira](assets/fonts/OFL.txt)(SIL OFL 1.1)。
+本项目自有代码采用 [MIT](LICENSE) 许可证。来自第三方的部分保留各自的许可证:
+
+| 部分 | 许可证 |
+|---|---|
+| NVIDIA 的 DLL、DLSS FG 运行时和 NGX SDK 库 | NVIDIA 条款 |
+| [`third_party/dlssg-open`](third_party/dlssg-open) | [MIT](third_party/dlssg-open/LICENSE) |
+| [`third_party/fidelityfx`](third_party/fidelityfx)(AMD) | [MIT](third_party/fidelityfx/LICENSE.txt) |
+| [KWin 的屏幕捕获协议](third_party/zkde-screencast-unstable-v1.xml)(KDE) | LGPL 2.1 或更高版本 |
+| 界面字体 [Saira](assets/fonts/OFL.txt) | SIL OFL 1.1 |
+| 测试图像:Charge 的一帧,(CC) Blender Foundation, studio.blender.org | [CC BY 4.0](assets/setup/CREDITS.md) |
