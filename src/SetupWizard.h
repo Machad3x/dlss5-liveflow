@@ -21,7 +21,7 @@ private:
     bool prepareWine();
     void runSelftest();
     QString m_ngxDir, m_dll, m_origin;
-    QLabel *m_dllStatus, *m_wineStatus, *m_testStatus;
+    QLabel *m_dllStatus, *m_wineStatus, *m_testStatus, *m_testAfter;
     QComboBox *m_wines;
     QList<WineInfo> m_wineList;
     bool m_wineReady = false, m_testOk = false;

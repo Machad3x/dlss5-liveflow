@@ -117,7 +117,7 @@ Pacote do Arch: `cd packaging && makepkg -si`, depois abra "DLSS 5 Live Flow" pe
 
 1. Escolha a `nvngx_dlssnr.dll` ou a pasta que a contém; ela é copiada para `~/.local/share/dlss5-liveflow/ngx`.
 2. Escolha o Wine/Proton; o app prepara um prefixo próprio em `~/.local/share/dlss5-liveflow/prefix`.
-3. Uma imagem de teste passa pela rede; com "Pronto!" está tudo certo.
+3. Uma imagem de teste passa pela rede na sua GPU, com 2 passadas, e mostra o antes e o depois; com "Pronto!" está tudo certo.
 
 Depois: **Ligar**, escolha a janela no diálogo do KDE (só da primeira vez) e ajuste o visual ao vivo.
 `Ctrl+Alt+L` liga e desliga de qualquer lugar. Fechar a janela deixa o app na bandeja.
@@ -131,3 +131,4 @@ Registros: `~/.cache/dlss5-liveflow/liveflow.log` e `worker.log`.
 
 [MIT](LICENSE) para o código deste projeto. As DLLs da NVIDIA, o runtime do DLSS FG e a biblioteca do SDK NGX ligada
 para o DLSS FG seguem os termos da NVIDIA. `third_party/dlssg-open` e `third_party/fidelityfx` (AMD) são MIT (LICENSE próprios).
+A imagem de teste da configuração é um quadro de Charge, (CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md).

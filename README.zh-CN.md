@@ -116,7 +116,7 @@ Arch 软件包:`cd packaging && makepkg -si`,然后从菜单打开“DLSS 5 Live
 
 1. 选择 `nvngx_dlssnr.dll` 或包含它的文件夹;它会被复制到 `~/.local/share/dlss5-liveflow/ngx`。
 2. 选择 Wine/Proton;应用会在 `~/.local/share/dlss5-liveflow/prefix` 建立自己的前缀。
-3. 一张测试图像跑一遍神经网络;“完成!”表示一切正常。
+3. 一张测试图像在你的 GPU 上以 2 遍处理通过神经网络,并显示前后对比;“完成!”表示一切正常。
 
 然后:**开启**,在 KDE 的对话框中选择窗口(仅首次),并实时调整外观。
 `Ctrl+Alt+L` 可在任意位置开关。关闭窗口后应用会留在托盘里。
@@ -131,3 +131,4 @@ Arch 软件包:`cd packaging && makepkg -si`,然后从菜单打开“DLSS 5 Live
 本项目自有代码采用 [MIT](LICENSE) 许可证。NVIDIA 的 DLL、DLSS FG 运行时以及为 DLSS FG
 链接的 NGX SDK 库仍受 NVIDIA 条款约束。`third_party/dlssg-open` 和 `third_party/fidelityfx`(AMD)
 为 MIT(见其各自的 LICENSE 文件)。
+设置中的测试图像是 Charge 的一帧,(CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md)。

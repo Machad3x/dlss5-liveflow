@@ -8,10 +8,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QImage>
 #include <QLabel>
-#include <QPainter>
 #include <QProcess>
 #include <QPointer>
 #include <QPushButton>
@@ -31,6 +31,12 @@ public:
     bool validatePage() override { return leave(); }
     void changed() { emit completeChanged(); }
 };
+
+void showImage(QLabel *l, const QImage &img) {
+    QPixmap p = QPixmap::fromImage(img.scaled(l->size() * l->devicePixelRatio(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    p.setDevicePixelRatio(l->devicePixelRatio());
+    l->setPixmap(p);
+}
 }
 
 SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(parent), m_ngxDir(ngxDir) {
@@ -91,9 +97,18 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent) : QWizard(paren
     auto *p3 = new Page; p3->setTitle(tr("Test"));
     p3->setSubTitle(tr("An image goes through the network to confirm everything works."));
     auto *l3 = new QVBoxLayout(p3);
+    auto *before = new QLabel;
+    m_testAfter = new QLabel;
+    auto *pics = new QGridLayout;
+    pics->addWidget(new QLabel(tr("Before")), 0, 0); pics->addWidget(new QLabel(tr("After")), 0, 1);
+    pics->addWidget(before, 1, 0); pics->addWidget(m_testAfter, 1, 1);
+    for (QLabel *l : {before, m_testAfter}) l->setFixedSize(480, 270);
+    before->setAccessibleName(tr("Before")); m_testAfter->setAccessibleName(tr("After"));
+    showImage(before, QImage(":/setup/charge.jpg"));
+    auto *credit = new QLabel(tr("Image: %1").arg("Charge, (CC) Blender Foundation, studio.blender.org, CC BY 4.0"));
     m_testStatus = new QLabel; m_testStatus->setWordWrap(true);
     auto *again = new QPushButton(tr("Test again"));
-    l3->addWidget(m_testStatus); l3->addWidget(again); l3->addStretch();
+    l3->addLayout(pics); l3->addWidget(credit); l3->addWidget(m_testStatus); l3->addWidget(again); l3->addStretch();
     p3->done = [this] { return m_testOk; };
     m_testPageChanged = [p3] { p3->changed(); }; // the async self-test lands after this function returned
     connect(again, &QPushButton::clicked, this, [this, p3] { runSelftest(); p3->changed(); });
@@ -142,10 +157,12 @@ void SetupWizard::runSelftest() {
     const QString wine = winePath(); // GUI reads, on the main thread
     const QString dll = m_dll;
     m_testStatus->setText(tr("Testing…"));
+    m_testAfter->clear();
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QPointer<SetupWizard> guard(this);
     QtConcurrent::run([wine, dll, guard] { // nvidia-smi and the Wine run: never on the GUI thread
         QString status;
+        QImage after;
         bool ok = false;
         QString err;
         const unsigned arch = detectGpuArch(&err);
@@ -155,32 +172,29 @@ void SetupWizard::runSelftest() {
         } else if (exe.isEmpty()) {
             status = SetupWizard::tr("The network process (nvngx.dll.exe) was not found next to the app.");
         } else {
-            // A 640x360 test picture: gradients and shapes, enough for the network to have something to do.
-            QImage img(640, 360, QImage::Format_RGB888);
-            QPainter p(&img);
-            QLinearGradient g(0, 0, 640, 360); g.setColorAt(0, QColor(40, 70, 120)); g.setColorAt(1, QColor(220, 170, 90));
-            p.fillRect(img.rect(), g); p.setBrush(QColor(200, 60, 60)); p.drawEllipse(200, 90, 180, 180); p.end();
             QTemporaryDir tmp;
             const QString in = tmp.filePath("in.ppm"), out = tmp.filePath("out.ppm");
-            img.save(in, "PPM");
+            QImage(":/setup/charge.jpg").save(in, "PPM");
             QProcess proc;
             proc.setProcessEnvironment(workerEnvironment(defaultPrefixPath(), arch));
             proc.setProcessChannelMode(QProcess::MergedChannels);
-            proc.start(wine, {exe, "--selftest", dll, in, out});
+            proc.start(wine, {exe, "--selftest", dll, in, out, "2"}); // 2 passes: the effect shows better
             const bool finished = proc.waitForFinished(60000);
             const QString log = QString::fromLocal8Bit(proc.readAll());
-            ok = finished && log.contains("SELFTEST OK") && QFileInfo(out).size() > 0;
+            ok = finished && log.contains("SELFTEST OK") && after.load(out);
             const QRegularExpressionMatch code = QRegularExpression("SELFTEST FAIL (\\S+)").match(log);
             const QString why = !finished ? QString(SetupWizard::tr("Wine did not answer within 60 s."))
                               : code.hasMatch() ? WorkerClient::describeError(code.captured(1)) : log.trimmed().right(400);
-            status = ok ? SetupWizard::tr("Done!") : SetupWizard::tr("The test failed: ") + why;
+            const QString ms = QRegularExpression("ms=([\\d.]+)").match(log).captured(1);
+            status = ok ? SetupWizard::tr("Done! Your GPU ran the 2 passes in %1 ms per frame.").arg(ms) : SetupWizard::tr("The test failed: ") + why;
         }
-        QMetaObject::invokeMethod(qApp, [guard, ok, status] {
+        QMetaObject::invokeMethod(qApp, [guard, ok, status, after] {
             QApplication::restoreOverrideCursor();
             if (!guard) return;
             guard->m_selftestRunning = false;
             guard->m_testOk = ok;
             guard->m_testStatus->setText(status);
+            if (ok) showImage(guard->m_testAfter, after);
             if (guard->m_testPageChanged) guard->m_testPageChanged();
         }, Qt::QueuedConnection);
     });
