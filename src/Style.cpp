@@ -66,6 +66,7 @@ Toggle::Toggle(QWidget *parent) : QCheckBox(parent) { setCursor(Qt::PointingHand
 
 void Toggle::paintEvent(QPaintEvent *) {
     QPainter p(this);
+    if (!isEnabled()) p.setOpacity(0.4);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF r = QRectF(rect()).adjusted(1, 1, -1, -1);
     p.setPen(QColor(255, 255, 255, focusRing(this) ? 170 : 40)); p.setBrush(QColor(0, 0, 0, 130));

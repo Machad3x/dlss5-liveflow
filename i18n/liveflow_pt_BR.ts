@@ -587,6 +587,16 @@
         <translation>Latência de entrada</translation>
     </message>
     <message>
+        <location filename="../src/MainWindow.cpp" line="174"/>
+        <source>Shows the HUD over the video. Off hides it and keeps the stats you chose.</source>
+        <translation>Mostra o HUD sobre o vídeo. Desligado, ele some e as estatísticas escolhidas ficam guardadas.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <source>HUD</source>
+        <translation>HUD</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="155"/>
         <source>Real frames per second, with the generated ones in parentheses.</source>
         <translation>Quadros por segundo reais, com os gerados entre parênteses.</translation>
