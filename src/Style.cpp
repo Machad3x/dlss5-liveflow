@@ -45,21 +45,14 @@ Card::Card(const QString &title, QWidget *parent) : QFrame(parent) {
     auto *label = new QLabel(title.toUpper());
     label->setObjectName("cardTitle"); label->setAlignment(Qt::AlignCenter);
     m_fold = new FoldButton; m_fold->setObjectName("cardFold"); m_fold->setArrowType(Qt::UpArrow);
-    m_headLeft = new QHBoxLayout; m_headLeft->addStretch();
-    m_headRight = new QHBoxLayout; m_headRight->setSpacing(12); m_headRight->addStretch(); m_headRight->addWidget(m_fold);
-    head->addLayout(m_headLeft, 1); head->addWidget(label); head->addLayout(m_headRight, 1);
+    head->addSpacing(20); // the fold button's width, so the title stays centred on the card
+    head->addWidget(label, 1); head->addWidget(m_fold);
     outer->addLayout(head);
     m_body = new QWidget;
     m_bodyLayout = new QVBoxLayout(m_body);
     m_bodyLayout->setContentsMargins(0, 10, 0, 6); m_bodyLayout->setSpacing(12);
     outer->addWidget(m_body);
     connect(m_fold, &QToolButton::clicked, this, [this] { setCollapsed(!collapsed()); });
-}
-
-void Card::setHeadSwitch(const QString &name, QWidget *control) {
-    auto *label = new QLabel(name); label->setBuddy(control);
-    m_headLeft->insertWidget(0, label);
-    m_headRight->insertWidget(1, control); // between the stretch and the fold button
 }
 
 void Card::setCollapsed(bool c) {

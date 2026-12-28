@@ -193,9 +193,7 @@ private slots:
         auto at = [&](const char *n) { auto *t = w.findChild<QCheckBox *>(n); return t->mapTo(&w, QPoint()); };
         QCOMPARE(at("hudFps").y(), at("hudFrameTime").y()); QVERIFY(at("hudFps").x() < at("hudFrameTime").x());
         QCOMPARE(at("hudNet").x(), at("hudFps").x()); QVERIFY(at("hudNet").y() > at("hudFps").y());
-        auto *card = qobject_cast<Card *>(hud->parentWidget()); QVERIFY(card);
-        card->setCollapsed(true); // folded, the switch stays in reach
-        QVERIFY(hud->isVisible()); QVERIFY(!fps->isVisible());
+        QVERIFY(at("hud").y() < at("hudFps").y()); // the global switch has a row of its own, above the stats
     }
     void upscalingChoice() {
         { Settings s; s.upscaler = true; s.resScale = 50; s.autoGpu = false; s.save(file()); }

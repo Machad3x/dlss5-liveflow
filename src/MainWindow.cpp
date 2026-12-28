@@ -149,7 +149,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_warning->setObjectName("screenWarning"); m_warning->setWordWrap(true);
     cap->body()->addLayout(capRow); cap->body()->addWidget(m_warning);
 
-    // HUD / OVERLAY: a global switch in the header, then which stats are drawn over the video
+    // HUD / OVERLAY: a global switch, then which stats are drawn over the video
     auto *hudCard = new Card(tr("HUD / Overlay"));
     const std::pair<QString, bool Settings::*> hudFields[] = {
         {tr("FPS"), &Settings::hudFps}, {tr("Frame time"), &Settings::hudFrameTime},
@@ -170,12 +170,11 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         connect(t, &QCheckBox::toggled, this, [this, fld](bool on) { m_s.*fld = on; save(); m_lf->setHud(m_s); });
         hudGrid->addLayout(field(hudFields[i].first, t), i / 2, i % 2);
     }
-    hudCard->body()->addWidget(hudStats);
     auto *hud = new Toggle; hud->setObjectName("hud");
     hud->setToolTip(tr("Shows the HUD over the video. Off hides it and keeps the stats you chose."));
     hud->setChecked(m_s.hudEnabled); hudStats->setEnabled(m_s.hudEnabled);
     connect(hud, &QCheckBox::toggled, this, [this, hudStats](bool on) { m_s.hudEnabled = on; hudStats->setEnabled(on); save(); m_lf->setHud(m_s); });
-    hudCard->setHeadSwitch(tr("HUD"), hud);
+    hudCard->body()->addLayout(field(tr("HUD"), hud)); hudCard->body()->addWidget(hudStats);
 
     // EFEITO: look and passes, then a 2x2 grid of sliders with their value, as the original
     auto *eff = new Card(tr("Effect")); eff->setObjectName("effectCard");
