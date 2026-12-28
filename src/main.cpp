@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
     keys.bind();
     // Another language: the window is made again with it, where the old one was; Live Flow keeps running.
     QPointer<MainWindow> w;
-    std::function<void(const QRect &)> open = [&](const QRect &geometry) {
+    std::function<void(const QRect &, int)> open = [&](const QRect &geometry, int page) {
         w = new MainWindow(lf, settingsPath());
         w->setAttribute(Qt::WA_DeleteOnClose, false);
         QObject::connect(&keys, &Shortcuts::toggled, w, &MainWindow::toggle);
@@ -104,14 +104,15 @@ int main(int argc, char **argv) {
         QObject::connect(w, &MainWindow::languageRequested, w, [&](const QString &code) {
             applyLanguage(code);
             MainWindow *old = w;
-            const QRect g = old->geometry();
+            const QRect g = old->geometry(); const int page = old->page();
             old->hide(); old->deleteLater();
-            open(g);
+            open(g, page);
         });
         if (geometry.isValid()) w->setGeometry(geometry);
+        w->showPage(page);
         w->show();
     };
-    open({});
+    open({}, MainWindow::Home);
     if (cli.isSet("game")) w->applyGamePreset(cli.value("game"));
     const int r = app.exec();
     delete w;

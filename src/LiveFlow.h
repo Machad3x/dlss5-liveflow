@@ -58,7 +58,7 @@ public:
     State state() const { return m_state; }
 signals:
     void stateChanged(LiveFlow::State state, QString message);
-    void stats(double fps, double netMs, QSize size);
+    void stats(double fps, double netMs, QSize size, double shownFps); // the last second; shownFps counts the generated frames too
     void restoreTokenChanged(QByteArray token);
     void notice(QString message); // something the user should know; Live Flow keeps running
     void targetClass(QString resourceClass); // window mode: the captured window's class, for per-game presets

@@ -8,6 +8,4 @@ class AboutDialog : public QDialog {
 public:
     explicit AboutDialog(QWidget *parent = nullptr);
     static constexpr const char *kRepo = "https://github.com/Machad3x/dlss5-liveflow";
-protected:
-    void paintEvent(QPaintEvent *e) override;
 };

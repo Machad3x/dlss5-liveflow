@@ -3,13 +3,13 @@
 #include <functional>
 #include "LiveFlow.h"
 #include "Settings.h"
-#include <QPixmap>
 #include <QTimer>
 #include <QWidget>
 
-class QCheckBox; class QComboBox; class QLabel; class QPushButton; class QRadioButton; class QSlider; class QSystemTrayIcon;
+class QCheckBox; class QComboBox; class QLabel; class QPushButton; class QSlider; class QSystemTrayIcon;
 
-// The app's window: on/off, capture mode, look and its parameters, frame generation, status.
+// The app's window. Down the left side, on/off and the stages a frame goes through, each with its current value;
+// at the right, the picked stage's settings, or the home page with what changes from day to day.
 // Every change is saved at once; parameters reach a running Live Flow live, mode/FG restart it.
 class MainWindow : public QWidget {
     Q_OBJECT
@@ -21,7 +21,7 @@ public:
 private:
     void downloadSr(std::function<void(bool ok)> done); // nvngx_dlss.dll into srDllDir()
     void showSrInfo();
-    // url into path (kept on failure: the old file stays); progress shown in `status` as "<what>… n%".
+    // url into path (a failure keeps the old file); progress shown in `status` as "<what>… n%".
     void downloadFile(const QUrl &url, const QString &path, const QString &what, QLabel *status, std::function<void(bool ok, QString error)> done);
     void chooseFgEngine(const QString &engine);
     void showFgNote(const QString &engine);
@@ -50,15 +50,14 @@ signals:
     // the user picked another language: the app makes the window again in it (settings already saved)
     void languageRequested(const QString &code);
 public:
-    // The background follows the system's colour scheme; a change cross-fades.
-    void setDarkBackground(bool dark, bool animate = true);
-    bool darkBackground() const { return m_dark; }
-    bool backgroundAnimating() const;
+    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, PageCount };
+    void showPage(int page);
+    int page() const;
 protected:
     void closeEvent(QCloseEvent *e) override;
-    void paintEvent(QPaintEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
 private:
-    void applyLook(int index);
+    void applyLook(const QString &name);
     void onSlider();
     void showParams(const LookParams &p);
     void save();
@@ -74,27 +73,43 @@ private:
     QComboBox *m_model = nullptr, *m_res = nullptr;
     class QNetworkAccessManager *m_net = nullptr;
     Settings m_s;
-    QString m_presetName; // the look "Voltar ao visual" returns to
     bool m_updating = false;
-    QPushButton *m_onOff, *m_back;
-    QRadioButton *m_window, *m_screen;
-    QWidget *m_changeWindow = nullptr, *m_monitorField = nullptr;
-    class QComboBox *m_monitor = nullptr;
+    QWidget *buildSidebar();
+    QWidget *buildHome();
+    QWidget *buildCapture();
+    QWidget *buildNetwork();
+    QWidget *buildSuperRes();
+    QWidget *buildFrameGen();
+    QWidget *buildDisplay();
+    void wire(); // the settings into the controls, then the controls to their handlers
+    void refresh();      // the bars' values, the home page and the headline follow m_s and Live Flow
+    void showFrameGen(); // the frame generation controls, here and on the home page
+    void setFrameGen(bool on, int multiplier);
+    void setHudOn(bool on);
+    void forgetWindow(); // KDE's picker asks again
+    class QStackedWidget *m_pages = nullptr;
+    QList<class StageBar *> m_bars; // by Page
+    struct Grid { class QGridLayout *layout; QList<QWidget *> cells; };
+    QList<Grid> m_grids; // the pages' fields: two columns, or one in a narrow window
+    QWidget *fields(const QList<QWidget *> &cells);
+    int m_columns = 0;
+    QPushButton *m_onOff = nullptr;
+    QWidget *m_windowField = nullptr, *m_monitorField = nullptr, *m_hudStats = nullptr;
+    QComboBox *m_mode = nullptr, *m_monitor = nullptr;
     void fillMonitors();
-    QLabel *m_warning, *m_status, *m_error;
-    QComboBox *m_look, *m_mult, *m_passes, *m_style, *m_fgEngine = nullptr;
-    QLabel *m_fgNote = nullptr;
-    QSlider *m_intensity, *m_tone, *m_structure, *m_skin;
-    QCheckBox *m_fg;
+    QLabel *m_warning = nullptr, *m_status = nullptr, *m_error = nullptr, *m_headline = nullptr, *m_sub = nullptr;
+    class Choices *m_look = nullptr, *m_homeLook = nullptr, *m_homeFg = nullptr;
+    QComboBox *m_mult = nullptr, *m_passes = nullptr, *m_style = nullptr, *m_fgEngine = nullptr, *m_wine = nullptr, *m_srModel = nullptr;
+    QLabel *m_fgNote = nullptr, *m_homeScreen = nullptr;
+    QPushButton *m_homeWindow = nullptr;
+    QSlider *m_intensity = nullptr, *m_tone = nullptr, *m_structure = nullptr, *m_skin = nullptr;
+    QCheckBox *m_fg = nullptr, *m_hud = nullptr, *m_homeHud = nullptr;
+    bool m_fgDownloading = false;
+    double m_fps = -1, m_shownFps = 0, m_netMs = 0; // the last second's; -1: none yet
     QString m_gameClass;        // captured window's class (window mode), for the per-game presets
     QString m_overrideClass;    // whose profile is merged into m_s right now ("" = none); kept out of the saved file
     Settings m_preGameOverride; // the user's settings as they were before the first game profile took over
     Settings m_appliedProfile;  // m_s as the profile left it: fields still equal to it were not touched by the user
     class QAction *m_saveGame = nullptr, *m_delGame = nullptr;
     QSystemTrayIcon *m_tray = nullptr;
-    const QPixmap &background(bool dark);
-    bool m_dark = true;
-    qreal m_darkness = 1; // 0 the light background, 1 the dark one, between them while it fades
-    QPixmap m_bg[2];      // light, dark: at the window's size, drawn again when it changes
-    class QVariantAnimation *m_fade;
 };

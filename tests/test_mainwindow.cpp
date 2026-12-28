@@ -1,6 +1,7 @@
 #include <QtTest>
 #include "MainWindow.h"
 #include "SetupWizard.h"
+#include "WorkerClient.h"
 #include "Style.h"
 #include "AboutDialog.h"
 #include "Language.h"
@@ -10,9 +11,7 @@
 #include <QComboBox>
 #include <QLabel>
 #include <QPushButton>
-#include <QRadioButton>
 #include <QSlider>
-#include <QStyleHints>
 #include <QTemporaryDir>
 
 class TestMainWindow : public QObject {
@@ -43,12 +42,12 @@ private slots:
         Settings s = Settings::load(file()); s.language = "en"; s.save(file());
     }
     void monitorChoice() { // whole screen: a monitor, Auto (the primary) first; window mode shows Change window instead
-        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        LiveFlow lf; MainWindow w(&lf, file()); w.showPage(MainWindow::Capture); w.show();
         auto *mon = w.findChild<QComboBox *>("monitor");
         QVERIFY(mon);
         QCOMPARE(mon->itemData(0).toString(), QString()); // Auto
         QCOMPARE(mon->count(), 1 + int(QGuiApplication::screens().size()));
-        w.findChild<QRadioButton *>("modeScreen")->setChecked(true);
+        w.findChild<QComboBox *>("mode")->setCurrentIndex(1);
         QVERIFY(w.findChild<QWidget *>("monitorField")->isVisible());
         QVERIFY(!w.findChild<QPushButton *>("changeWindow")->isVisible());
         mon->setCurrentIndex(1);
@@ -56,7 +55,7 @@ private slots:
         QCOMPARE(captureScreen(Settings::load(file()).monitor), QGuiApplication::screens()[0]);
         QCOMPARE(captureScreen(""), QGuiApplication::primaryScreen());
         QCOMPARE(captureScreen("gone"), QGuiApplication::primaryScreen());
-        w.findChild<QRadioButton *>("modeWindow")->setChecked(true);
+        w.findChild<QComboBox *>("mode")->setCurrentIndex(0);
         QVERIFY(!w.findChild<QWidget *>("monitorField")->isVisible());
         Settings s = Settings::load(file()); s.monitor.clear(); s.mode = Settings::Mode::Window; s.save(file());
     }
@@ -72,13 +71,12 @@ private slots:
         QVERIFY(dl && dl->isEnabled());
         QVERIFY(dl->text() == "Download" || dl->text() == "Update");
         QVERIFY(w.findChild<QLabel *>("srInfo")->text().startsWith("DLSS Super Resolution"));
-        QCOMPARE(dl->width(), w.findChild<QPushButton *>("changeDll")->width()); // one column at the right edge
         for (int i = 0; i < wine->count(); i++) QVERIFY(!wine->itemText(i).contains("DLSS SR"));
     }
     void srChoicesAligned() { // Resolution and SR model start at the same x, in both languages
         for (const char *code : {"en", "pt_BR"}) {
             QVERIFY(applyLanguage(code));
-            LiveFlow lf; MainWindow w(&lf, file()); w.resize(860, 820); w.show();
+            LiveFlow lf; MainWindow w(&lf, file()); w.resize(1280, 800); w.showPage(MainWindow::SuperRes); w.show();
             QVERIFY(QTest::qWaitForWindowExposed(&w));
             auto *res = w.findChild<QComboBox *>("resScale"); auto *sr = w.findChild<QComboBox *>("srModel");
             QCOMPARE(res->mapTo(&w, QPoint()).x(), sr->mapTo(&w, QPoint()).x());
@@ -103,8 +101,9 @@ private slots:
     }
     void lookAppliesParams() {
         LiveFlow lf; MainWindow w(&lf, file());
-        auto *look = w.findChild<QComboBox *>("look");
-        look->setCurrentIndex(look->findText("Strong / Cinematic"));
+        auto *look = w.findChild<Choices *>("look"), *home = w.findChild<Choices *>("homeLook");
+        look->button(look->findData("Strong / Cinematic"))->click();
+        QCOMPARE(home->currentIndex(), look->currentIndex()); // the home page shows the same
         QCOMPARE(w.findChild<QSlider *>("intensity")->value(), 100);
         QCOMPARE(w.findChild<QSlider *>("localTone")->value(), 90);
         QCOMPARE(w.findChild<QSlider *>("localStructure")->value(), 150);
@@ -114,7 +113,8 @@ private slots:
     void sliderMakesCustom() {
         LiveFlow lf; MainWindow w(&lf, file());
         w.findChild<QSlider *>("intensity")->setValue(150);
-        QCOMPARE(w.findChild<QComboBox *>("look")->currentText(), QString("Custom"));
+        QCOMPARE(w.findChild<Choices *>("look")->currentIndex(), -1); // no look is pressed
+        QCOMPARE(w.findChild<StageBar *>("bar2")->value(), QString("Custom"));
         QCOMPARE(lf.params().intensity, 1.5f);
     }
     void sliderSavedOnceItRests() {
@@ -128,10 +128,10 @@ private slots:
         QCOMPARE(Settings::load(f).params.intensity, 1.4f); // closed right after: not lost
     }
     void screenModeWarns() {
-        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        LiveFlow lf; MainWindow w(&lf, file()); w.showPage(MainWindow::Capture); w.show();
         auto *warn = w.findChild<QLabel *>("screenWarning");
         QVERIFY(!warn->isVisible());
-        w.findChild<QRadioButton *>("modeScreen")->setChecked(true);
+        w.findChild<QComboBox *>("mode")->setCurrentIndex(1);
         QVERIFY(warn->isVisible());
         QVERIFY(warn->text().contains("Sunshine/OBS"));
     }
@@ -177,7 +177,7 @@ private slots:
     }
     void hudGlobalSwitch() {
         const QString f = dir.filePath("hud.json");
-        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-hud")); w.show();
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-hud")); w.resize(1280, 800); w.showPage(MainWindow::Display); w.show();
         auto *hud = w.findChild<QCheckBox *>("hud"); auto *fps = w.findChild<QCheckBox *>("hudFps");
         QVERIFY(hud && hud->isChecked()); QVERIFY(fps->isEnabled());
         fps->setChecked(true);
@@ -215,7 +215,6 @@ private slots:
         auto *sm = w.findChild<QComboBox *>("srModel");
         QVERIFY(sm); QCOMPARE(sm->count(), 5); QVERIFY(sm->isEnabled());
         QCOMPARE(sm->itemData(4).toInt(), 13); // preset M
-        QVERIFY(w.findChild<QComboBox *>("model")->width() >= 132); // "Qualidade" fits
         sm->setCurrentIndex(4);
         QCOMPARE(Settings::load(file()).srPreset, 13);
         up->setChecked(false);
@@ -240,17 +239,17 @@ private slots:
     }
     void dllButtonsFollowOrigin() { // downloaded: update; manual: change/remove; none: download
         { Settings s; s.dllOrigin = "downloaded"; s.dllPath = "/x/nvngx_dlssnr.dll"; s.save(file()); }
-        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.show();
+        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.showPage(MainWindow::Network); w.show();
           QVERIFY(w.findChild<QPushButton *>("dllUpdate")->isVisible());
           QVERIFY(!w.findChild<QPushButton *>("dllDownload")->isVisible());
           QVERIFY(w.findChild<QPushButton *>("dllRemove")->isVisible()); }
         { Settings s; s.dllOrigin = "manual"; s.save(file()); }
-        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.show();
+        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.showPage(MainWindow::Network); w.show();
           QVERIFY(!w.findChild<QPushButton *>("dllUpdate")->isVisible());
           QVERIFY(!w.findChild<QPushButton *>("dllDownload")->isVisible());
           QVERIFY(w.findChild<QPushButton *>("dllRemove")->isVisible()); }
         { Settings s; s.save(file()); } // removed: the download option comes back
-        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.show();
+        { LiveFlow lf; MainWindow w(&lf, file(), dir.filePath("ngx-or")); w.showPage(MainWindow::Network); w.show();
           QVERIFY(w.findChild<QPushButton *>("dllDownload")->isVisible());
           QVERIFY(!w.findChild<QPushButton *>("dllUpdate")->isVisible());
           QVERIFY(!w.findChild<QPushButton *>("dllRemove")->isVisible());
@@ -273,20 +272,68 @@ private slots:
         auto *st = w.findChild<QComboBox *>("style");
         QVERIFY(st); QCOMPARE(st->count(), 3);
         QCOMPARE(st->itemText(0), QString("Default")); QCOMPARE(st->itemText(2), QString("Cinematic"));
-        w.findChild<QComboBox *>("look")->setCurrentText("Faithful");
+        w.findChild<Choices *>("look")->button(0)->click();
         QCOMPARE(st->currentIndex(), 0); // a look brings its style
         st->setCurrentIndex(2);
         const Settings s = Settings::load(file());
         QCOMPARE(s.params.style, 2);
         QVERIFY(s.look != "Faithful"); // edited: no longer the preset
     }
-    void cardCollapses() {
-        LiveFlow lf; MainWindow w(&lf, file()); w.show();
-        auto *card = w.findChild<Card *>("effectCard");
-        QVERIFY(card);
-        QVERIFY(w.findChild<QSlider *>("intensity")->isVisible());
-        card->setCollapsed(true);
+    void barsOpenTheirPage() {
+        LiveFlow lf; MainWindow w(&lf, file()); w.resize(1280, 800); w.show();
+        QCOMPARE(w.page(), int(MainWindow::Home));
         QVERIFY(!w.findChild<QSlider *>("intensity")->isVisible());
+        QTest::mouseClick(w.findChild<StageBar *>("bar2"), Qt::LeftButton);
+        QCOMPARE(w.page(), int(MainWindow::Network));
+        QVERIFY(w.findChild<QSlider *>("intensity")->isVisible()); QVERIFY(!w.findChild<StageBar *>("bar0")->isChecked());
+    }
+    void narrowWindowUsesOneColumn() {
+        LiveFlow lf; MainWindow w(&lf, file()); w.resize(900, 800); w.showPage(MainWindow::Display); w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto at = [&](const char *n) { return w.findChild<QCheckBox *>(n)->mapTo(&w, QPoint()); };
+        QCOMPARE(at("hudFps").x(), at("hudFrameTime").x()); QVERIFY(at("hudFps").y() < at("hudFrameTime").y());
+    }
+    void homeFollowsTheStages() {
+        const QString f = dir.filePath("home.json");
+        { Settings s; s.autoGpu = false; s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-h"));
+        auto *gen = w.findChild<Choices *>("homeFg"); auto *mult = w.findChild<QComboBox *>("fgMultiplier"); auto *bar = w.findChild<StageBar *>("bar4");
+        QCOMPARE(gen->currentIndex(), 0); QCOMPARE(bar->value(), QString("Off"));
+        gen->button(gen->findData(3))->click();
+        QVERIFY(Settings::load(f).fgEnabled); QCOMPARE(Settings::load(f).fgMultiplier, 3);
+        QVERIFY(w.findChild<QCheckBox *>("fg")->isChecked()); QCOMPARE(mult->currentText(), QString("x3")); QCOMPARE(bar->value(), QString("x3, FLOW MFG"));
+        auto *engine = w.findChild<QComboBox *>("fgEngine");
+        engine->setCurrentIndex(engine->findData("fsr")); // x2 only
+        QVERIFY(!mult->isEnabled()); QCOMPARE(mult->currentText(), QString("x2")); QVERIFY(!gen->button(2)->isEnabled());
+        engine->setCurrentIndex(engine->findData("flow"));
+        QCOMPARE(mult->currentText(), QString("x3")); // the choice was kept
+        gen->button(0)->click();
+        QVERIFY(!Settings::load(f).fgEnabled); QVERIFY(!mult->isEnabled());
+        auto *hud = w.findChild<QCheckBox *>("homeHud");
+        QVERIFY(!hud->isChecked()); // on, but with no stat to show
+        hud->setChecked(true);
+        QVERIFY(Settings::load(f).hudOn()); QVERIFY(w.findChild<QCheckBox *>("hudFps")->isChecked());
+        hud->setChecked(false);
+        QVERIFY(!w.findChild<QCheckBox *>("hud")->isChecked()); QVERIFY(!Settings::load(f).hudEnabled);
+    }
+    void headlineAndLineWhileOn() {
+        struct Src : IFrameSource { void close() override {} } src;
+        struct Net : INetWorker { bool busy() const override { return false; } void stop() override {}
+            bool submit(const QImage &, const QByteArray &, const LfNetParams &, bool, QSize, QPointF) override { return false; } } net;
+        struct Ov : IOverlay { void presentImage(const QImage &) override {} void hideOverlay() override {} void setTarget(QRect) override {} } ov;
+        const QString f = dir.filePath("on.json");
+        { Settings s; s.fgEnabled = true; s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-on"));
+        auto *headline = w.findChild<QLabel *>("headline"), *status = w.findChild<QLabel *>("status");
+        QCOMPARE(headline->text(), QString("Ready to turn on")); QVERIFY(!w.findChild<StageBar *>("bar1")->isActive());
+        lf.run(&src, &net, &ov);
+        emit lf.stats(60, 7.9, {1280, 720}, 120);
+        QCOMPARE(headline->text(), QString("120 fps on screen")); QCOMPARE(status->text(), QString("60 fps in the game, 120 fps on screen"));
+        QCOMPARE(w.findChild<StageBar *>("bar2")->value(), QString("Natural, 7.9 ms"));
+        QVERIFY(w.findChild<StageBar *>("bar1")->isActive()); QVERIFY(w.findChild<StageBar *>("bar4")->isActive());
+        QVERIFY(!w.findChild<StageBar *>("bar3")->isActive()); // Super Resolution is off
+        lf.stop();
+        QCOMPARE(headline->text(), QString("Ready to turn on")); QVERIFY(!w.findChild<StageBar *>("bar4")->isActive());
     }
     void valueBesideName() {
         LiveFlow lf; MainWindow w(&lf, file());
@@ -303,33 +350,6 @@ private slots:
         QFile f(file()); QVERIFY(f.open(QIODevice::ReadOnly));
         QVERIFY(f.readAll().contains("\"fgEnabled\": true"));
     }
-    void backgroundFollowsScheme() {
-        LiveFlow lf; MainWindow w(&lf, file());
-        QCOMPARE(w.darkBackground(), systemIsDark());
-        QVERIFY(!w.backgroundAnimating());
-        const bool dark = w.darkBackground();
-        w.setDarkBackground(!dark);
-        QCOMPARE(w.darkBackground(), !dark);
-        QVERIFY(w.backgroundAnimating());
-        QTRY_VERIFY(!w.backgroundAnimating()); // and it ends: nothing runs while idle
-        w.setDarkBackground(!dark);
-        QVERIFY(!w.backgroundAnimating()); // the same scheme again: no fade
-    }
-    void schemeChangeFades() {
-        LiveFlow lf; MainWindow w(&lf, file());
-        const bool dark = w.darkBackground();
-        QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Light : Qt::ColorScheme::Dark);
-        const bool switched = systemIsDark() != dark, follows = w.darkBackground() != dark, fading = w.backgroundAnimating();
-        QGuiApplication::styleHints()->unsetColorScheme();
-        if (!switched) QSKIP("this platform does not switch its colour scheme");
-        QVERIFY(follows); QVERIFY(fading);
-    }
-    void backgroundsDiffer() {
-        const QImage dark = renderBackground(true, {860, 820}).toImage(), light = renderBackground(false, {860, 820}).toImage();
-        QCOMPARE(dark.size(), QSize(860, 820));
-        QVERIFY(dark.pixelColor(430, 410).lightness() < 60);   // calm and dark behind the cards
-        QVERIFY(light.pixelColor(430, 410).lightness() > 180);
-    }
     void changeWindowForgetsChoice() {
         { Settings s; s.restoreToken = "abc"; s.save(file()); }
         LiveFlow lf; MainWindow w(&lf, file());
@@ -339,7 +359,7 @@ private slots:
         QCOMPARE(Settings::load(file()).restoreToken, QByteArray()); // the portal asks again on the next Ligar
     }
     void sliderClickJumps() {
-        LiveFlow lf; MainWindow w(&lf, file()); w.show();
+        LiveFlow lf; MainWindow w(&lf, file()); w.showPage(MainWindow::Network); w.show();
         auto *s = w.findChild<QSlider *>("intensity"); // 0..300
         QTest::mouseClick(s, Qt::LeftButton, {}, s->rect().center());
         QVERIFY(qAbs(s->value() - 150) <= 3);
@@ -365,10 +385,31 @@ private slots:
         const QString bad = dir.filePath("nvngx_dlssnr.dll");
         { QFile f(bad); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("not a dll"); }
         const QString dest = dir.filePath("ngx");
-        SetupWizard wiz(dest);
+        SetupWizard wiz(dest); wiz.show();
         QVERIFY(!wiz.chooseDll(bad));
-        QVERIFY(!wiz.findChild<QLabel *>("dllStatus")->text().isEmpty());
+        QVERIFY(!wiz.findChild<QLabel *>("dllStatus")->text().isEmpty()); QVERIFY(wiz.findChild<QLabel *>("dllStatus")->isVisible());
+        QVERIFY(!wiz.findChild<QPushButton *>("next")->isEnabled());
+        wiz.next();
+        QCOMPARE(wiz.step(), int(SetupWizard::Network));
         QVERIFY(!QFileInfo::exists(dest + "/nvngx_dlssnr.dll"));
+    }
+    void wizardTestsLive() { // a network that answers: before and after, then it can be finished
+        SetupWizard wiz(dir.filePath("ngx-t")); wiz.resize(1280, 860); wiz.show();
+        wiz.startNetwork = [](WorkerClient &w) { return w.startProgram(LF_FAKE_WORKER, {}, QProcessEnvironment::systemEnvironment(), {1280, 720}) ? QString() : QString("no"); };
+        auto *finish = wiz.findChild<QPushButton *>("finish");
+        wiz.go(SetupWizard::Test);
+        QVERIFY(!finish->isEnabled());
+        QTRY_VERIFY(wiz.testPassed());
+        QCOMPARE(wiz.step(), int(SetupWizard::Test)); QVERIFY(finish->isEnabled()); QVERIFY(finish->isVisible());
+        auto *cmp = wiz.findChild<Compare *>("compare");
+        QVERIFY(cmp->hasAfter());
+        QTest::mouseClick(cmp, Qt::LeftButton, {}, QPoint(cmp->width() / 4, 20));
+        QVERIFY(qAbs(cmp->split() - 0.25) < 0.01);
+        // a network that dies says so, and can be tried again
+        wiz.startNetwork = [](WorkerClient &w) { return w.startProgram(LF_FAKE_WORKER, {"--crash-after", "0"}, QProcessEnvironment::systemEnvironment(), {1280, 720}) ? QString() : QString("no"); };
+        wiz.findChild<QPushButton *>("again")->click();
+        QTRY_VERIFY(wiz.findChild<QLabel *>("testStatus")->isVisible());
+        QVERIFY(!wiz.testPassed()); QVERIFY(!finish->isEnabled()); QVERIFY(!cmp->hasAfter());
     }
 };
 QTEST_MAIN(TestMainWindow)

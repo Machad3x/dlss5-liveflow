@@ -175,27 +175,32 @@ bool versionNewer(const QString &have, const QString &want) {
     return false;
 }
 
-namespace {
-// url into path (kept on failure); no progress, the callers have their own status lines.
-void getTo(QNetworkAccessManager *net, const QUrl &url, const QString &path,
-           const std::function<void(bool ok, const QString &err)> &done) {
+void downloadTo(QNetworkAccessManager *net, const QUrl &url, const QString &path, const std::function<void(int percent)> &progress,
+                const std::function<void(bool ok, const QString &err)> &done) {
     QDir().mkpath(QFileInfo(path).absolutePath());
-    auto *file = new QSaveFile(path);
-    file->open(QIODevice::WriteOnly);
     QNetworkRequest rq{url};
     rq.setTransferTimeout(QNetworkRequest::DefaultTransferTimeout); // idle timeout: a stalled connection aborts instead of wedging the caller forever
     QNetworkReply *r = net->get(rq);
+    auto *file = new QSaveFile(path, r); // goes with the reply
+    file->open(QIODevice::WriteOnly);
     QObject::connect(r, &QNetworkReply::readyRead, file, [r, file] { file->write(r->readAll()); });
+    if (progress) QObject::connect(r, &QNetworkReply::downloadProgress, file, [progress](qint64 got, qint64 total) {
+        if (total > 0) progress(int(got * 100 / total));
+    });
     QObject::connect(r, &QNetworkReply::finished, file, [r, file, done] {
         r->deleteLater();
         file->write(r->readAll());
         const bool ok = r->error() == QNetworkReply::NoError && file->commit();
         if (!ok) file->cancelWriting();
-        file->deleteLater();
         done(ok, r->errorString());
     });
 }
-} // namespace
+
+void downloadSrDll(QNetworkAccessManager *net, const QString &dir, const std::function<void(int percent)> &progress,
+                   const std::function<void(bool ok, const QString &err)> &done) {
+    const QString path = dir + "/nvngx_dlss.dll";
+    downloadTo(net, QUrl(kSrDllUrl), path, progress, [path, done](bool ok, const QString &err) { done(ok && isSrDll(path), err); });
+}
 
 void fetchNrRelease(const std::function<void(NrRelease)> &done) {
     auto *net = new QNetworkAccessManager; // deleted with the reply
@@ -247,14 +252,14 @@ bool fgLibValid(const QString &dir) {
 }
 
 void installNrRelease(const NrRelease &rel, const QString &ngxDir,
-                      const std::function<void(bool ok, const QString &msg)> &done) {
+                      const std::function<void(bool ok, const QString &msg)> &done, const std::function<void(int percent)> &progress) {
     auto *net = new QNetworkAccessManager;
     auto tmp = std::make_shared<QTemporaryDir>(); // removed when the last lambda below lets go
     if (!tmp->isValid()) { net->deleteLater(); done(false, QCoreApplication::translate("NgxDll", "No space for the temporary download.")); return; }
     const QString zip = tmp->filePath("release.zip"), sums = tmp->filePath("SHA256SUMS");
-    getTo(net, rel.sumsUrl, sums, [net, tmp, rel, zip, sums, ngxDir, done](bool ok, const QString &err) {
+    downloadTo(net, rel.sumsUrl, sums, {}, [net, tmp, rel, zip, sums, ngxDir, done, progress](bool ok, const QString &err) {
         if (!ok) { net->deleteLater(); done(false, err); return; }
-        getTo(net, rel.zipUrl, zip, [net, tmp, zip, sums, ngxDir, done](bool ok2, const QString &err2) {
+        downloadTo(net, rel.zipUrl, zip, progress, [net, tmp, zip, sums, ngxDir, done](bool ok2, const QString &err2) {
             if (!ok2) { net->deleteLater(); done(false, err2); return; }
             net->deleteLater(); // the downloads are done; the worker below only needs the files on disk
             // Unpacking (~500 MB), hashing and copying all block: keep them off the GUI thread.

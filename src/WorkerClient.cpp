@@ -102,7 +102,7 @@ QString WorkerClient::describeError(const QString &code) {
         {"sr-load-dll", QCoreApplication::translate("WorkerClient", "The driver's NGX runtime (_nvngx.dll) is not in the Wine prefix.")},
         {"sr-exports", QCoreApplication::translate("WorkerClient", "The driver's NGX runtime is incompatible with DLSS Super Resolution.")},
         {"sr-init", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).")},
-        {"sr-create", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution could not create the upscaler. Turn it off under DLSS 5 network.")},
+        {"sr-create", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution could not create the upscaler. Turn it off under Super Resolution.")},
         {"no-vulkan", QCoreApplication::translate("WorkerClient", "Vulkan is not available in Wine.")},
         {"load-dll", QCoreApplication::translate("WorkerClient", "Could not load the DLSS 5 DLL.")},
         {"exports", QCoreApplication::translate("WorkerClient", "The chosen DLL is not the DLSS 5 network.")},
