@@ -100,7 +100,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     connect(&m_stallTimer, &QTimer::timeout, this, [this] { finish(State::Error, QCoreApplication::translate("LiveFlow", "The network stopped responding.")); });
     m_statsTimer.setInterval(1000);
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
-        emit stats(m_frames, m_netMs, m_size);
+        emit stats(m_frames, m_netMs, m_size, m_shownFrames);
         if (hudOn()) { m_hudFpsHist.append(m_frames); if (m_hudFpsHist.size() > 48) m_hudFpsHist.removeFirst(); renderHud(); }
         if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
                               .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames));
@@ -456,7 +456,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     if (s.upscaler) {
         // The driver's NGX core loads nvngx_dlss.dll from the worker's own folder: run a copy that sits beside it.
         const QString dir = srDllDir();
-        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution's nvngx_dlss.dll was not downloaded. Turn it on again under DLSS 5 network."));
+        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution's nvngx_dlss.dll was not downloaded. Turn it on again under Super Resolution."));
         if (!prepareSrRuntime(wine, prefix, &err)) return fail(err);
         workerExe = dir + "/nvngx.dll.exe";
         if (QFileInfo(workerExe).size() != QFileInfo(exe).size() || QFileInfo(workerExe).lastModified() < QFileInfo(exe).lastModified()) {

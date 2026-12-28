@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português (Brasil)** · [中文](README.zh-CN.md)
 
-> A interface está em inglês, português do Brasil e chinês simplificado: troque no menu do canto superior esquerdo (Idioma). Em Sobre ficam a versão, o link do projeto e as licenças.
+> A interface está em inglês, português do Brasil e chinês simplificado: troque no Menu, no canto inferior esquerdo (Idioma). Em Sobre ficam a versão, o link do projeto e as licenças.
 
 Aplica a rede do DLSS 5 da NVIDIA (`nvngx_dlssnr.dll`) ao vivo sobre uma janela ou a tela inteira no Linux,
 com geração de quadros opcional (FLOW MFG, x2–x6) e upscaling com DLSS Super Resolution.
@@ -48,7 +48,7 @@ A `nvngx_dlssnr.dll` não faz parte do código-fonte.
 
 ## Upscaling (DLSS Super Resolution)
 
-Em **Rede do DLSS 5 → Upscaling**. Desligado: a rede roda no tamanho da janela. Ligado: ela roda em Ultra
+Em **Super Resolution → Upscaling**. Desligado: a rede roda no tamanho da janela. Ligado: ela roda em Ultra
 Performance (33%), Performance (50%), Equilibrado (58%), Qualidade (67%) ou DLAA (100%, o Super Resolution só
 como antialiasing), e o DLSS Super Resolution devolve o tamanho da janela. Na primeira vez o app baixa a
 `nvngx_dlss.dll` do SDK público da NVIDIA (~60 MB, github.com/NVIDIA/DLSS). Precisa de um Proton (usa o
@@ -115,9 +115,10 @@ Pacote do Arch: `cd packaging && makepkg -si`, depois abra "DLSS 5 Live Flow" pe
 
 ## Primeira execução
 
-1. Escolha a `nvngx_dlssnr.dll` ou a pasta que a contém; ela é copiada para `~/.local/share/dlss5-liveflow/ngx`.
+1. Baixe a `nvngx_dlssnr.dll`, ou escolha o seu arquivo ou a pasta dele; ela vai para `~/.local/share/dlss5-liveflow/ngx`.
 2. Escolha o Wine/Proton; o app prepara um prefixo próprio em `~/.local/share/dlss5-liveflow/prefix`.
-3. Uma imagem de teste passa pela rede; com "Pronto!" está tudo certo.
+3. Opcional: baixe o DLSS Super Resolution (precisa de um Proton). Também dá para fazer depois.
+4. Uma imagem de teste passa pela rede ao vivo na sua GPU, com 2 passadas: arraste a divisória para comparar o antes e o depois.
 
 Depois: **Ligar**, escolha a janela no diálogo do KDE (só da primeira vez) e ajuste o visual ao vivo.
 `Ctrl+Alt+L` liga e desliga de qualquer lugar. Fechar a janela deixa o app na bandeja.
@@ -131,3 +132,5 @@ Registros: `~/.cache/dlss5-liveflow/liveflow.log` e `worker.log`.
 
 [MIT](LICENSE) para o código deste projeto. As DLLs da NVIDIA, o runtime do DLSS FG e a biblioteca do SDK NGX ligada
 para o DLSS FG seguem os termos da NVIDIA. `third_party/dlssg-open` e `third_party/fidelityfx` (AMD) são MIT (LICENSE próprios).
+A imagem de teste da configuração é um quadro de Charge, (CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md).
+A fonte da interface é a [Saira](assets/fonts/OFL.txt) (SIL OFL 1.1).

@@ -8,7 +8,7 @@ optional frame generation (FLOW MFG, x2–x6) and DLSS Super Resolution upscalin
 An independent, unofficial project. Not affiliated with NVIDIA or NODIX-TECH. Inspired by the Live Flow
 feature of NODIX-TECH's DLSS 5 MANAGER; none of its code is used.
 
-> The interface is in English, Brazilian Portuguese and Simplified Chinese: switch it in the menu at the top left (Language). About shows the version, the project's link and the licenses.
+> The interface is in English, Brazilian Portuguese and Simplified Chinese: switch it in the Menu at the bottom left (Language). About shows the version, the project's link and the licenses.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc sh
 
 ## Upscaling (DLSS Super Resolution)
 
-In **DLSS 5 network → Upscaling**. Off: the network runs at the window's size. On: it runs at Ultra
+In **Super Resolution → Upscaling**. Off: the network runs at the window's size. On: it runs at Ultra
 Performance (33%), Performance (50%), Balanced (58%), Quality (67%) or DLAA (100%, Super Resolution as
 anti-aliasing only), and DLSS Super Resolution brings it back to the window's size. The first time, the app
 downloads `nvngx_dlss.dll` from NVIDIA's public SDK (~60 MB, github.com/NVIDIA/DLSS). Needs a Proton (it uses
@@ -115,9 +115,10 @@ Arch package: `cd packaging && makepkg -si`, then open "DLSS 5 Live Flow" from t
 
 ## First start
 
-1. Pick `nvngx_dlssnr.dll` or the folder containing it; it is copied to `~/.local/share/dlss5-liveflow/ngx`.
+1. Download `nvngx_dlssnr.dll`, or pick your own file or its folder; it goes to `~/.local/share/dlss5-liveflow/ngx`.
 2. Pick Wine/Proton; the app sets up its own prefix in `~/.local/share/dlss5-liveflow/prefix`.
-3. A test image goes through the network; "Done!" means everything works.
+3. Optional: download DLSS Super Resolution (needs a Proton). It can also be done later.
+4. A test image runs through the network live on your GPU, with 2 passes: drag the divider to compare before and after.
 
 Then: **Turn on**, pick the window in KDE's dialog (first time only) and tune the look live.
 `Ctrl+Alt+L` toggles it from anywhere. Closing the window keeps the app in the tray.
@@ -131,3 +132,4 @@ Logs: `~/.cache/dlss5-liveflow/liveflow.log` and `worker.log`.
 
 [MIT](LICENSE) for this project's own code. NVIDIA's DLLs, the DLSS FG runtime and the NGX SDK library linked
 for DLSS FG remain under NVIDIA's terms. `third_party/dlssg-open` and `third_party/fidelityfx` (AMD) are MIT (their own LICENSE files).
+The interface's font is [Saira](assets/fonts/OFL.txt) (SIL OFL 1.1). The setup's test image is a frame of Charge, (CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md).

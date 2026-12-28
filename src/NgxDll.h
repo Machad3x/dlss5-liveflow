@@ -2,6 +2,8 @@
 #include <QString>
 #include <functional>
 
+class QNetworkAccessManager; class QUrl;
+
 struct NgxDllInfo { bool ok = false; QString error; QString version; };
 
 // Checks that `path` is NVIDIA's DLSS 5 network DLL: a 64-bit PE exporting NVSDK_NGX_VULKAN_Init_Ext.
@@ -43,4 +45,12 @@ bool matchesSums(const QString &sumsText, const QString &path);
 void fetchNrRelease(const std::function<void(NrRelease)> &done);
 // Downloads that release, unpacks it, verifies the unpacked DLL against SHA256SUMS and installs it into ngxDir.
 void installNrRelease(const NrRelease &rel, const QString &ngxDir,
-                      const std::function<void(bool ok, const QString &msg)> &done);
+                      const std::function<void(bool ok, const QString &msg)> &done,
+                      const std::function<void(int percent)> &progress = {}); // of the download; unpacking and checking follow
+
+// url into path; a failed download keeps the file already there. Nothing is called after net is gone.
+void downloadTo(QNetworkAccessManager *net, const QUrl &url, const QString &path, const std::function<void(int percent)> &progress,
+                const std::function<void(bool ok, const QString &err)> &done);
+// NVIDIA's nvngx_dlss.dll (kSrDllUrl) into dir, checked to be one.
+void downloadSrDll(QNetworkAccessManager *net, const QString &dir, const std::function<void(int percent)> &progress,
+                   const std::function<void(bool ok, const QString &err)> &done);

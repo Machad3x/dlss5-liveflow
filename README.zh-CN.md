@@ -8,7 +8,7 @@
 独立、非官方项目。与 NVIDIA 或 NODIX-TECH 无关联。灵感来自 NODIX-TECH 的 DLSS 5 MANAGER
 的 Live Flow 功能;未使用其任何代码。
 
-> 界面提供英文、巴西葡萄牙语和简体中文:在左上角菜单(语言)中切换。关于页面显示版本、项目链接和许可证。
+> 界面提供英文、巴西葡萄牙语和简体中文:在左下角的菜单(语言)中切换。关于页面显示版本、项目链接和许可证。
 
 ## 要求
 
@@ -48,7 +48,7 @@ sudo pacman -S --needed base-devel cmake pkgconf vulkan-headers mingw-w64-gcc sh
 
 ## 放大(DLSS 超级分辨率)
 
-在 **DLSS 5 神经网络 → 放大** 中。关闭:神经网络以窗口尺寸运行。开启:它以超级性能(33%)、
+在 **Super Resolution → 放大** 中。关闭:神经网络以窗口尺寸运行。开启:它以超级性能(33%)、
 性能(50%)、均衡(58%)、质量(67%)或 DLAA(100%,超级分辨率仅作抗锯齿)运行,
 然后由 DLSS 超级分辨率还原为窗口尺寸。首次使用时,应用会从 NVIDIA 的公开 SDK 下载
 `nvngx_dlss.dll`(约 60 MB,github.com/NVIDIA/DLSS)。需要 Proton(使用其 DXVK-NVAPI)。
@@ -114,9 +114,10 @@ Arch 软件包:`cd packaging && makepkg -si`,然后从菜单打开“DLSS 5 Live
 
 ## 首次启动
 
-1. 选择 `nvngx_dlssnr.dll` 或包含它的文件夹;它会被复制到 `~/.local/share/dlss5-liveflow/ngx`。
+1. 下载 `nvngx_dlssnr.dll`,或选择你自己的文件或其所在文件夹;它会放到 `~/.local/share/dlss5-liveflow/ngx`。
 2. 选择 Wine/Proton;应用会在 `~/.local/share/dlss5-liveflow/prefix` 建立自己的前缀。
-3. 一张测试图像跑一遍神经网络;“完成!”表示一切正常。
+3. 可选:下载 DLSS Super Resolution(需要 Proton)。也可以之后再下载。
+4. 一张测试图像在你的 GPU 上以 2 遍处理实时通过神经网络:拖动分隔线对比前后效果。
 
 然后:**开启**,在 KDE 的对话框中选择窗口(仅首次),并实时调整外观。
 `Ctrl+Alt+L` 可在任意位置开关。关闭窗口后应用会留在托盘里。
@@ -131,3 +132,5 @@ Arch 软件包:`cd packaging && makepkg -si`,然后从菜单打开“DLSS 5 Live
 本项目自有代码采用 [MIT](LICENSE) 许可证。NVIDIA 的 DLL、DLSS FG 运行时以及为 DLSS FG
 链接的 NGX SDK 库仍受 NVIDIA 条款约束。`third_party/dlssg-open` 和 `third_party/fidelityfx`(AMD)
 为 MIT(见其各自的 LICENSE 文件)。
+设置中的测试图像是 Charge 的一帧,(CC) Blender Foundation, studio.blender.org, [CC BY 4.0](assets/setup/CREDITS.md)。
+界面字体为 [Saira](assets/fonts/OFL.txt)(SIL OFL 1.1)。

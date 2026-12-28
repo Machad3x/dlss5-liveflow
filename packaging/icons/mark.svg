@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 40 160 160" width="160" height="160">
+  <!-- the app icon's mark alone, in the interface's flat colours -->
+  <g transform="skewX(-14)" fill="#eef2f4">
+    <rect x="78" y="66" width="44" height="14" rx="7"/>
+    <rect x="70" y="106" width="52" height="14" rx="7"/>
+    <rect x="86" y="146" width="34" height="14" rx="7"/>
+  </g>
+  <path transform="translate(104 44) skewX(-14) translate(14 0)" d="M0,0 H96 V28 H30 V52 H70 Q96,52 96,78 V112 Q96,138 70,138 H0 V110 H66 V80 H0 Z" fill="#76b900"/>
+</svg>
