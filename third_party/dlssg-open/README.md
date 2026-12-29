@@ -9,3 +9,6 @@ From https://github.com/dniminenn/dlssg-open (MIT, see LICENSE), commit in `UPST
 
 Built by `cmake/dlssg_open.cmake`; the app turns them on at start on RTX 20/30 cards (`src/DlssgOpen.cpp`).
 No NVIDIA code is in these files.
+
+Changed here, for Mesa's NVK: the shim answers NGX's NVML calls when NVIDIA's kernel module is not there, and the layer
+builds NGX's PTX with `ptxas`, because NVK has no PTX compiler.

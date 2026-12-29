@@ -65,6 +65,11 @@
         <translation>O DLSS Frame Generation não foi baixado.</translation>
     </message>
     <message>
+        <location filename="../src/DlssFg.cpp" line="171"/>
+        <source>On Mesa&apos;s NVK it needs NVIDIA&apos;s ptxas, from the cuda package.</source>
+        <translation>No NVK do Mesa, ele precisa do ptxas da NVIDIA, do pacote cuda.</translation>
+    </message>
+    <message>
         <location filename="../src/DlssFg.cpp" line="200"/>
         <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
         <translation>O DLSS Frame Generation precisa de uma GPU NVIDIA.</translation>
