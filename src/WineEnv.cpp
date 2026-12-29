@@ -3,9 +3,12 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QtConcurrent/QtConcurrentRun>
 #include "DlssgOpen.h"
 #include <QStandardPaths>
+#include <vulkan/vulkan.h>
+#include <vector>
 
 static const char *const kSystemCompatRoot = "/usr/share/steam/compatibilitytools.d";
 
@@ -74,7 +77,9 @@ bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QSt
         QDir().mkpath(prefixDir);
         if (!runWine(wine, prefixDir, {"wineboot", "-u"}, err)) return false;
     }
-    return refreshNgxRuntime(prefixDir, nvidiaWineDir, err) && ensureCrashDialogOff(wine, prefixDir, err) &&
+    // NVIDIA's runtime serves only DLSS Super Resolution (the worker reports it missing); Mesa's NVK comes without it
+    if (QFileInfo::exists(nvidiaWineDir + "/_nvngx.dll") && !refreshNgxRuntime(prefixDir, nvidiaWineDir, err)) return false;
+    return ensureCrashDialogOff(wine, prefixDir, err) &&
            runWine(wine, prefixDir, {"reg", "add", R"(HKLM\SOFTWARE\NVIDIA Corporation\Global\NGXCore)", "/v", "FullPath",
                                      "/t", "REG_SZ", "/d", R"(C:\Windows\System32)", "/f"}, err);
 }
@@ -102,11 +107,54 @@ void suggestGpuPipeline(unsigned arch, int &model, int &resScale, int &srPreset)
     }
 }
 
+unsigned archFromNvkName(const QString &deviceName) {
+    static const QRegularExpression re(R"(\bNVK (TU|GA|AD|GB)\d)");
+    const QString family = re.match(deviceName).captured(1);
+    if (family == "TU") return 0x160;
+    if (family == "GA") return 0x170;
+    if (family == "AD") return 0x190;
+    if (family == "GB") return 0x1B0;
+    return 0;
+}
+
+// The Vulkan name of the NVIDIA card under Mesa's NVK; empty with any other driver.
+static QString nvkDeviceName() {
+    VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
+    app.apiVersion = VK_API_VERSION_1_2; // driverID is core from here on
+    VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+    ici.pApplicationInfo = &app;
+    VkInstance inst = VK_NULL_HANDLE;
+    if (vkCreateInstance(&ici, nullptr, &inst) != VK_SUCCESS) return {};
+    uint32_t n = 0;
+    vkEnumeratePhysicalDevices(inst, &n, nullptr);
+    std::vector<VkPhysicalDevice> pds(n);
+    vkEnumeratePhysicalDevices(inst, &n, pds.data());
+    pds.resize(n);
+    QString name;
+    for (VkPhysicalDevice pd : pds) {
+        VkPhysicalDeviceProperties p;
+        vkGetPhysicalDeviceProperties(pd, &p);
+        if (p.vendorID != 0x10DE || p.apiVersion < VK_API_VERSION_1_2) continue;
+        VkPhysicalDeviceDriverProperties drv{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+        VkPhysicalDeviceProperties2 p2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &drv};
+        vkGetPhysicalDeviceProperties2(pd, &p2);
+        if (drv.driverID == VK_DRIVER_ID_MESA_NVK) { name = QString::fromUtf8(p.deviceName); break; }
+    }
+    vkDestroyInstance(inst, nullptr);
+    return name;
+}
+
 unsigned detectGpuArch(QString *err) {
     QProcess p;
     p.start("nvidia-smi", {"--query-gpu=compute_cap", "--format=csv,noheader"});
-    if (!p.waitForFinished(10000) || p.exitCode() != 0) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not query the NVIDIA GPU (nvidia-smi)."); return 0; }
-    const unsigned a = archFromComputeCap(QString::fromLatin1(p.readAllStandardOutput()).section('\n', 0, 0));
+    unsigned a = 0;
+    if (p.waitForFinished(10000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
+        a = archFromComputeCap(QString::fromLatin1(p.readAllStandardOutput()).section('\n', 0, 0));
+    } else { // no proprietary driver running: Mesa's NVK names the chip
+        const QString nvk = nvkDeviceName();
+        if (nvk.isEmpty()) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not query the NVIDIA GPU (nvidia-smi)."); return 0; }
+        a = archFromNvkName(nvk);
+    }
     if (!a && err) *err = QCoreApplication::translate("WineEnv", "This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).");
     return a;
 }
@@ -144,6 +192,11 @@ QProcessEnvironment workerEnvironment(const QString &prefixDir, unsigned arch) {
     e.insert("WINEDEBUG", "-all");
     e.insert("LF_GPU_ARCH", "0x" + QString::number(arch, 16));
     e.insert("NVIDIA_WINE_DLL_DIR", "/usr/lib/nvidia/wine");
+    // Mesa's NVK hides VK_NVX_binary_import, which the network runs on, behind this; other drivers ignore it
+    QStringList nvk = e.value("NVK_EXPERIMENTAL").split(',', Qt::SkipEmptyParts);
+    if (!nvk.contains("dlss")) nvk << "dlss";
+    if (arch == 0x190 && !nvk.contains("dlss_backwards_compat")) nvk << "dlss_backwards_compat"; // no sm_89 code in the DLL: sm_86 runs
+    e.insert("NVK_EXPERIMENTAL", nvk.join(','));
     return e;
 }
 

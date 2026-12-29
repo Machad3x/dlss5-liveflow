@@ -1,0 +1,188 @@
+diff --git a/src/nouveau/cubin/nv_fatbin.c b/src/nouveau/cubin/nv_fatbin.c
+index 93fece7c..536f0e82 100644
+--- a/src/nouveau/cubin/nv_fatbin.c
++++ b/src/nouveau/cubin/nv_fatbin.c
+@@ -6,8 +6,15 @@
+ 
+ #include "nv_fatbin_defs.h"
+ 
++#include "util/compress.h"
++#include "util/log.h"
+ #include "util/macros.h"
+ 
++#include <stdlib.h>
++
++/* Far above any real module, only here to reject corrupt headers. */
++#define NV_FATBIN_MAX_INFLATED_SIZE (1ull << 30)
++
+ bool
+ nv_fatbin_init(struct nv_fatbin *fatbin, const void *data, size_t size)
+ {
+@@ -24,11 +31,48 @@ nv_fatbin_init(struct nv_fatbin *fatbin, const void *data, size_t size)
+    return true;
+ }
+ 
++static bool
++nv_fatbin_inflate(const struct nv_fatbin_object_header_t *object,
++                  const uint8_t *data, void **out_inflated)
++{
++#ifdef HAVE_ZSTD
++   if (object->compressed_size == 0 ||
++       object->compressed_size > object->size ||
++       object->uncompressed_size == 0 ||
++       object->uncompressed_size > NV_FATBIN_MAX_INFLATED_SIZE) {
++      mesa_loge("Invalid compressed bytecode size in fatbin\n");
++      return false;
++   }
++
++   void *inflated = malloc(object->uncompressed_size);
++   if (!inflated)
++      return false;
++
++   if (!util_compress_inflate(data, object->compressed_size, inflated,
++                              object->uncompressed_size)) {
++      mesa_loge("Failed to decompress bytecode in fatbin\n");
++      free(inflated);
++      return false;
++   }
++
++   *out_inflated = inflated;
++   return true;
++#else
++   mesa_loge("Fatbin bytecode is zstd compressed, but Mesa was built "
++             "without zstd\n");
++   return false;
++#endif
++}
++
+ bool
+ nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_compat,
+-                       const void **out_data, size_t *out_size)
++                       const void **out_data, size_t *out_size,
++                       void **out_inflated)
+ {
++   const struct nv_fatbin_object_header_t *found = NULL;
+    uint32_t sm_found = 0;
++
++   *out_inflated = NULL;
+    const uint8_t *ptr = fatbin->data;
+    const uint8_t *end = fatbin->data + fatbin->size;
+    while (ptr < end) {
+@@ -41,6 +85,7 @@ nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_com
+           nv_is_sm_compatible(sm, object->sm, backwards_compat)) {
+          if (object->sm > sm_found) {
+             sm_found = object->sm;
++            found = object;
+             *out_data = ptr;
+             *out_size = object->size;
+          }
+@@ -48,9 +93,27 @@ nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_com
+       ptr += object->size;
+    }
+ 
+-   if (sm_found == 0)
++   if (sm_found == 0) {
+       fprintf(stderr, "Could not find bytecode for GPU in fatbin\n");
+-   return sm_found != 0;
++      return false;
++   }
++
++   /* Older headers end before the compression fields. */
++   if (found->header_size < sizeof(*found))
++      return true;
++
++   if (found->flags & NV_FATBIN_OBJECT_FLAG_ZSTD) {
++      if (!nv_fatbin_inflate(found, *out_data, out_inflated))
++         return false;
++
++      *out_data = *out_inflated;
++      *out_size = found->uncompressed_size;
++   } else if (found->flags & NV_FATBIN_OBJECT_FLAG_LZ4) {
++      mesa_loge("LZ4 compressed bytecode in fatbin is not supported\n");
++      return false;
++   }
++
++   return true;
+ }
+ 
+ bool
+diff --git a/src/nouveau/cubin/nv_fatbin.h b/src/nouveau/cubin/nv_fatbin.h
+index 43f5a6dd..ee0bd3cf 100644
+--- a/src/nouveau/cubin/nv_fatbin.h
++++ b/src/nouveau/cubin/nv_fatbin.h
+@@ -19,8 +19,14 @@ struct nv_fatbin {
+ };
+ 
+ bool nv_fatbin_init(struct nv_fatbin *fatbin, const void *data, size_t size);
++
++/* If the bytecode is stored compressed, it is inflated into a new allocation
++ * returned in out_inflated, which out_data points to and the caller must
++ * free(). Otherwise out_inflated is NULL and out_data points into the fatbin.
++ */
+ bool nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_compat,
+-                            const void **out_data, size_t *out_size);
++                            const void **out_data, size_t *out_size,
++                            void **out_inflated);
+ 
+ bool nv_is_sm_compatible(uint32_t device_sm, uint32_t requested_sm, bool backwards_compat);
+ 
+diff --git a/src/nouveau/cubin/nv_fatbin_defs.h b/src/nouveau/cubin/nv_fatbin_defs.h
+index d4af529a..3b7dd51d 100644
+--- a/src/nouveau/cubin/nv_fatbin_defs.h
++++ b/src/nouveau/cubin/nv_fatbin_defs.h
+@@ -25,10 +25,17 @@ struct nv_fatbin_object_header_t {
+    uint16_t unknown1;
+    uint32_t header_size;
+    uint64_t size;
+-   uint32_t unknown2;
++   uint32_t compressed_size; /* without the padding included in size */
+    uint32_t unknown3;
+    uint32_t unknown4;
+    uint32_t sm;
++   uint32_t unknown5[2];
++   uint64_t flags;
++   uint64_t unknown6;
++   uint64_t uncompressed_size;
+ };
+ 
++#define NV_FATBIN_OBJECT_FLAG_LZ4  (1ull << 13)
++#define NV_FATBIN_OBJECT_FLAG_ZSTD (1ull << 15)
++
+ #endif
+\ No newline at end of file
+diff --git a/src/nouveau/vulkan/nvk_cubin.c b/src/nouveau/vulkan/nvk_cubin.c
+index d8ed1e3e..6ae811ec 100644
+--- a/src/nouveau/vulkan/nvk_cubin.c
++++ b/src/nouveau/vulkan/nvk_cubin.c
+@@ -55,7 +55,8 @@ nvk_cubin_module_init(struct nvk_device *dev, struct nvk_cubin_module *module,
+ #endif
+ 
+       if (!nv_fatbin_get_bytecode(&fatbin, pdev->info.sm,
+-                                  backwards_compat, &data, &size))
++                                  backwards_compat, &data, &size,
++                                  &module->inflated))
+          return vk_errorf(dev, VK_ERROR_INITIALIZATION_FAILED,
+                          "Fatbin does not have compatible bytecode");
+    } else {
+@@ -93,6 +94,7 @@ nvk_cubin_module_destroy(struct nvk_device *dev,
+       nv_cubin_module_fini(module->info);
+       vk_free2(&dev->vk.alloc, pAllocator, module->info);
+    }
++   free(module->inflated);
+    vk_object_free(&dev->vk, pAllocator, module);
+ }
+ 
+diff --git a/src/nouveau/vulkan/nvk_cubin.h b/src/nouveau/vulkan/nvk_cubin.h
+index 5d7e9657..2136504d 100644
+--- a/src/nouveau/vulkan/nvk_cubin.h
++++ b/src/nouveau/vulkan/nvk_cubin.h
+@@ -15,6 +15,9 @@ struct nvk_cubin_module {
+    struct vk_object_base base;
+ 
+    struct nv_cubin_module *info;
++
++   /* Backs info when the bytecode came compressed, NULL otherwise. */
++   void *inflated;
+ };
+ 
+ struct nvk_cubin_function {
