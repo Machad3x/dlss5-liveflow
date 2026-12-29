@@ -1,6 +1,7 @@
-// The patched NVK outside the app's flow: manual_nvk [build [folder for pictures]]. Prints which driver Vulkan has; with
+// The patched NVK outside the app's flow: manual_nvk [build|test [folder for pictures]]. Prints which driver Vulkan has; with
 // "build", compiles the patched one as the app does (into XDG_DATA_HOME: point it at a scratch folder to try it) and
-// prints it again. Without a DLSS 5 network the last test is left out. LF_LANG=pt_BR: pictures in that language.
+// prints it again; "test" only runs the
+// network on the driver in use. Without a DLSS 5 network the last test is left out. LF_LANG=pt_BR: pictures in that language.
 #include "Language.h"
 #include "LiveFlow.h"
 #include "MainWindow.h"
@@ -37,9 +38,12 @@ int main(int argc, char **argv) {
         shot("notice");
         w.showPage(MainWindow::Driver); shot("page");
         const Settings s = Settings::load(settingsPath());
-        b->build({chooseRunner(findRunners(), s.winePath, false), validateNgxDll(s.dllPath).ok ? s.dllPath : QString()});
+        const NvkBuilder::Test t{chooseRunner(findRunners(), s.winePath, false), validateNgxDll(s.dllPath).ok ? s.dllPath : QString()};
+        std::printf("network: %s, %s\n", qPrintable(t.wine.label), qPrintable(t.dll)); std::fflush(stdout);
+        if (qstrcmp(argv[1], "test") == 0) b->test(t); else b->build(t);
     });
     app.exec();
+    if (b->testMs() > 0) std::printf("%s\n", qPrintable(b->log().last()));
     std::printf("%s%s\n", b->stage() == S::Done ? "done" : "failed: ", qPrintable(b->error()));
     report("after");
     return b->stage() == S::Done ? 0 : 1;
