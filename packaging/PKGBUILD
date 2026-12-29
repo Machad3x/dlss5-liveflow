@@ -5,8 +5,11 @@ pkgrel=1
 pkgdesc="NVIDIA's DLSS 5 network live over a window or the whole screen (KDE Plasma on Wayland, through Wine)"
 arch=('x86_64')
 license=('MIT' 'LicenseRef-NVIDIA-RTX-SDK') # the app; NVIDIA's NGX library linked into it for DLSS FG
-depends=('nvidia-utils' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'wireplumber' 'vulkan-icd-loader' 'wine' 'wayland'
+depends=('vulkan-driver' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'wireplumber' 'vulkan-icd-loader' 'wine' 'wayland'
          'xdg-desktop-portal-kde')
+optdepends=('nvidia-utils: the proprietary driver; also DLSS Super Resolution and DLSS FG'
+            'vulkan-nouveau: Mesa NVK, experimental; needs packaging/mesa-nvk-dlss5.patch'
+            'cuda: ptxas, for DLSS FG on Mesa NVK')
 makedepends=('git' 'cmake' 'mingw-w64-gcc' 'shaderc' 'vulkan-headers' 'qt6-tools')
 options=('!strip' '!debug') # the worker is a Windows PE: leave it to mingw
 source=()

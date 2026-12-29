@@ -64,6 +64,14 @@ private slots:
         QCOMPARE(archFromComputeCap("7.5"), 0x160u);
         QCOMPARE(archFromComputeCap("6.1"), 0u);
     }
+    void archFromNvk() {
+        QCOMPARE(archFromNvkName("NVIDIA GeForce RTX 3080 Ti (NVK GA102)"), 0x170u);
+        QCOMPARE(archFromNvkName("NVIDIA GeForce RTX 2070 (NVK TU106)"), 0x160u);
+        QCOMPARE(archFromNvkName("NVIDIA GeForce RTX 4090 (NVK AD102)"), 0x190u);
+        QCOMPARE(archFromNvkName("NVK GB203"), 0x1B0u);
+        QCOMPARE(archFromNvkName("NVIDIA GeForce GTX 1080 (NVK GP104)"), 0u);
+        QCOMPARE(archFromNvkName("NVIDIA GeForce RTX 3080 Ti"), 0u); // the proprietary driver's name
+    }
     void gpuAutoSuggestions() {
         int m, r, p;
         m = r = p = -1; suggestGpuPipeline(0x160, m, r, p); // RTX 20: fast, Balanced, K
@@ -76,6 +84,14 @@ private slots:
         QCOMPARE(m, 1); QCOMPARE(r, 67); QCOMPARE(p, 13);
         m = r = p = -1; suggestGpuPipeline(0, m, r, p);     // unknown: leaves the choices as-is
         QCOMPARE(m, -1); QCOMPARE(r, -1); QCOMPARE(p, -1);
+    }
+    void nvkDlssFlag() {
+        qunsetenv("NVK_EXPERIMENTAL");
+        QCOMPARE(workerEnvironment("/p", 0x170).value("NVK_EXPERIMENTAL"), QString("dlss"));
+        QCOMPARE(workerEnvironment("/p", 0x190).value("NVK_EXPERIMENTAL"), QString("dlss,dlss_backwards_compat"));
+        qputenv("NVK_EXPERIMENTAL", "video,dlss"); // the user's own flags stay
+        QCOMPARE(workerEnvironment("/p", 0x170).value("NVK_EXPERIMENTAL"), QString("video,dlss"));
+        qunsetenv("NVK_EXPERIMENTAL");
     }
     void environment() {
         const QProcessEnvironment e = workerEnvironment("/p", 0x170);

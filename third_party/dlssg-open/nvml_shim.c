@@ -9,12 +9,17 @@
 // other caller sees the real architecture. Default "libnvidia-ngx.so,libnvidia-ngx-dlssg.so": NGX's core and the
 // frame generation runtime. DLSS Super Resolution's runtime then keeps the kernels built for the real GPU.
 // "all" applies it to every caller.
+//
+// (not in upstream) Under Mesa's NVK there is no NVIDIA kernel module, so the real NVML cannot start. With
+// DLSSG_OPEN_NVK_ARCH=<the GPU's NVML architecture number> and DLSSG_OPEN_NVK_UUID=<Vulkan's deviceUUID, as NVML prints
+// it> the few functions NGX calls are answered here for one GPU, and the real library is not called.
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #ifndef REAL_NVML
 #define REAL_NVML "/usr/lib/libnvidia-ml.so.1"
@@ -97,14 +102,88 @@ static int applies_to(void* ret) {
     return match;
 }
 
+// ---- Mesa's NVK: the calls NGX makes, answered without the real library ----
+#define EXPORT __attribute__((visibility("default")))
+#define NVML_ERROR_INVALID_ARGUMENT 2
+
+static unsigned nvk_arch(void) {
+    const char* v = getenv("DLSSG_OPEN_NVK_ARCH");
+    return v && *v ? (unsigned)atoi(v) : 0;
+}
+
+static void* real_fn(const char* name) {
+    void* h = dlopen(REAL_NVML, RTLD_LAZY | RTLD_LOCAL);
+    return h ? dlsym(h, name) : NULL;
+}
+#define FORWARD(name, types, ...)                                                     \
+    do {                                                                              \
+        nvmlReturn_t (*real) types = (nvmlReturn_t(*) types)real_fn(name);            \
+        return real ? real(__VA_ARGS__) : NVML_ERROR_FUNCTION_NOT_FOUND;              \
+    } while (0)
+
+static int nvk_device;   // (its address is the only device handle given out)
+
+static nvmlReturn_t copy_text(const char* s, char* out, unsigned n) {
+    if (!s || !out || strlen(s) + 1 > n) return NVML_ERROR_INVALID_ARGUMENT;
+    memcpy(out, s, strlen(s) + 1);
+    return 0;
+}
+
+EXPORT nvmlReturn_t nvmlInit(void) { if (nvk_arch()) return 0; FORWARD("nvmlInit", (void)); }
+EXPORT nvmlReturn_t nvmlInit_v2(void) { if (nvk_arch()) return 0; FORWARD("nvmlInit_v2", (void)); }
+EXPORT nvmlReturn_t nvmlInitWithFlags(unsigned flags) { if (nvk_arch()) return 0; FORWARD("nvmlInitWithFlags", (unsigned), flags); }
+EXPORT nvmlReturn_t nvmlShutdown(void) { if (nvk_arch()) return 0; FORWARD("nvmlShutdown", (void)); }
+
+static nvmlReturn_t count(unsigned* n, const char* name) {
+    if (nvk_arch()) return n ? (*n = 1, 0) : NVML_ERROR_INVALID_ARGUMENT;
+    FORWARD(name, (unsigned*), n);
+}
+EXPORT nvmlReturn_t nvmlDeviceGetCount(unsigned* n) { return count(n, "nvmlDeviceGetCount"); }
+EXPORT nvmlReturn_t nvmlDeviceGetCount_v2(unsigned* n) { return count(n, "nvmlDeviceGetCount_v2"); }
+
+static nvmlReturn_t handle(unsigned i, nvmlDevice_t* d, const char* name) {
+    if (nvk_arch()) return d && i == 0 ? (*d = (nvmlDevice_t)&nvk_device, 0) : NVML_ERROR_INVALID_ARGUMENT;
+    FORWARD(name, (unsigned, nvmlDevice_t*), i, d);
+}
+EXPORT nvmlReturn_t nvmlDeviceGetHandleByIndex(unsigned i, nvmlDevice_t* d) { return handle(i, d, "nvmlDeviceGetHandleByIndex"); }
+EXPORT nvmlReturn_t nvmlDeviceGetHandleByIndex_v2(unsigned i, nvmlDevice_t* d) { return handle(i, d, "nvmlDeviceGetHandleByIndex_v2"); }
+
+EXPORT nvmlReturn_t nvmlDeviceGetUUID(nvmlDevice_t d, char* out, unsigned n) {
+    if (nvk_arch()) return copy_text(getenv("DLSSG_OPEN_NVK_UUID"), out, n);
+    FORWARD("nvmlDeviceGetUUID", (nvmlDevice_t, char*, unsigned), d, out, n);
+}
+EXPORT nvmlReturn_t nvmlSystemGetDriverVersion(char* out, unsigned n) {
+    const char* v = getenv("DLSSG_OPEN_NVK_DRIVER");
+    if (nvk_arch()) return copy_text(v && *v ? v : "595.00", out, n);
+    FORWARD("nvmlSystemGetDriverVersion", (char*, unsigned), out, n);
+}
+
+// NGX's core also reads one number per GPU through NVML's private table (slot 257 in 595.112), only to tell the
+// Blackwell chips apart. 0 is the desktop family. The slot can move between releases, so every slot answers the same.
+static nvmlReturn_t nvk_chip(nvmlDevice_t d, unsigned* out) {
+    (void)d;
+    if (out) *out = 0;
+    return 0;
+}
+EXPORT nvmlReturn_t nvmlInternalGetExportTable(const void** table, const void* id) {
+    static void* slots[1024];
+    if (!nvk_arch()) FORWARD("nvmlInternalGetExportTable", (const void**, const void*), table, id);
+    slots[0] = (void*)sizeof slots;
+    for (unsigned i = 1; i < sizeof slots / sizeof *slots; i++) slots[i] = (void*)nvk_chip;
+    *table = slots;
+    return 0;
+}
+
 __attribute__((visibility("default"))) nvmlReturn_t nvmlDeviceGetArchitecture(nvmlDevice_t device, nvmlDeviceArchitecture_t* arch) {
     static nvmlReturn_t (*real)(nvmlDevice_t, nvmlDeviceArchitecture_t*);
-    if (!real) {
+    const unsigned nvk = nvk_arch();
+    if (nvk && !arch) return NVML_ERROR_INVALID_ARGUMENT;
+    if (!nvk && !real) {
         void* h = dlopen(REAL_NVML, RTLD_LAZY | RTLD_LOCAL);
         if (h) *(void**)&real = dlsym(h, "nvmlDeviceGetArchitecture");   /* (POSIX's own form for a function from dlsym) */
         if (!real) return logf_("no nvmlDeviceGetArchitecture in %s", REAL_NVML), NVML_ERROR_FUNCTION_NOT_FOUND;
     }
-    nvmlReturn_t r = real(device, arch);
+    nvmlReturn_t r = nvk ? (*arch = nvk, 0) : real(device, arch);
     unsigned want = arch_override();
     if (r == 0 && arch && want && *arch < want && applies_to(__builtin_return_address(0))) {
         logf_("architecture %u reported as %u", *arch, want);

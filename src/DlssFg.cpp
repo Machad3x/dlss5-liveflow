@@ -166,6 +166,9 @@ bool DlssFg::init(const QString &runtimeDir, QString *why) {
     auto fail = [why](const QString &m) { if (why) *why = m; return false; };
     if (!fgLibValid(runtimeDir)) // missing, cut short or not NVIDIA's file: it never gets loaded
         return fail(QCoreApplication::translate("DlssFg", "DLSS Frame Generation is not downloaded."));
+    // on NVK, every card but RTX 40 needs NGX's kernels built outside the driver (DlssgOpen.cpp)
+    if (const int nvk = qEnvironmentVariableIntValue("DLSSG_OPEN_NVK_ARCH"); nvk && nvk != 8 && qEnvironmentVariableIsEmpty("DLSSG_OPEN_PTXAS"))
+        return fail(QCoreApplication::translate("DlssFg", "On Mesa's NVK it needs NVIDIA's ptxas, from the cuda package."));
     d->dir = QDir::toNativeSeparators(runtimeDir).toStdWString();
     d->paths[0] = d->dir.c_str();
     d->info.PathListInfo.Path = d->paths, d->info.PathListInfo.Length = 1;

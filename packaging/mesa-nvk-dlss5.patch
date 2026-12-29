@@ -1,0 +1,356 @@
+diff --git a/src/nouveau/cubin/nv_cubin.c b/src/nouveau/cubin/nv_cubin.c
+index a973d1ee..8961d9b8 100644
+--- a/src/nouveau/cubin/nv_cubin.c
++++ b/src/nouveau/cubin/nv_cubin.c
+@@ -78,6 +78,26 @@ nv_cubin_module_get_static_smem_size(struct nv_cubin_module *module,
+    return (uint32_t)data->d_size;
+ }
+ 
++static void
++nv_cubin_function_parse_constants(struct nv_cubin_module *module,
++                                  struct nv_cubin_function *function)
++{
++   char section_name[2048];
++   snprintf(section_name, sizeof(section_name), ".nv.constant2.%s",
++            function->name);
++
++   Elf_Scn *section = nv_cubin_module_get_section(module, section_name);
++   if (!section)
++      return;
++
++   Elf_Data *data = elf_getdata(section, NULL);
++   if (!data || !data->d_buf)
++      return;
++
++   function->const_data = data->d_buf;
++   function->const_size = data->d_size;
++}
++
+ static bool
+ nv_cubin_function_parse_base_nvinfo(struct nv_cubin_module *module,
+                                     struct nv_cubin_function *function)
+@@ -245,6 +265,8 @@ nv_cubin_function_init(struct nv_cubin_module *module,
+    function->static_smem_size =
+       nv_cubin_module_get_static_smem_size(module, symbol_name);
+ 
++   nv_cubin_function_parse_constants(module, function);
++
+    if (module->abi < NV_ELF_OSABI_41) {
+       /* old version has SHF_BARRIERS in .sectionheader */
+       const uint8_t shf_barriers = (code_section_header->sh_flags >> 20) & 0xf;
+diff --git a/src/nouveau/cubin/nv_cubin.h b/src/nouveau/cubin/nv_cubin.h
+index 75c58586..282c202c 100644
+--- a/src/nouveau/cubin/nv_cubin.h
++++ b/src/nouveau/cubin/nv_cubin.h
+@@ -30,6 +30,10 @@ struct nv_cubin_function {
+ 
+    uint32_t static_smem_size;
+ 
++   /* compiler constants, read through constant bank 2. NULL if none */
++   const void *const_data;
++   uint32_t const_size;
++
+    /* from .nv.info */
+    uint32_t slm_size;
+    uint32_t gpr_count;
+diff --git a/src/nouveau/cubin/nv_fatbin.c b/src/nouveau/cubin/nv_fatbin.c
+index 93fece7c..73c799f8 100644
+--- a/src/nouveau/cubin/nv_fatbin.c
++++ b/src/nouveau/cubin/nv_fatbin.c
+@@ -6,8 +6,15 @@
+ 
+ #include "nv_fatbin_defs.h"
+ 
++#include "util/compress.h"
++#include "util/log.h"
+ #include "util/macros.h"
+ 
++#include <stdlib.h>
++
++/* Far above any real module, only here to reject corrupt headers. */
++#define NV_FATBIN_MAX_INFLATED_SIZE (1ull << 30)
++
+ bool
+ nv_fatbin_init(struct nv_fatbin *fatbin, const void *data, size_t size)
+ {
+@@ -24,11 +31,48 @@ nv_fatbin_init(struct nv_fatbin *fatbin, const void *data, size_t size)
+    return true;
+ }
+ 
++static bool
++nv_fatbin_inflate(const struct nv_fatbin_object_header_t *object,
++                  const uint8_t *data, void **out_inflated)
++{
++#ifdef HAVE_ZSTD
++   if (object->compressed_size == 0 ||
++       object->compressed_size > object->size ||
++       object->uncompressed_size == 0 ||
++       object->uncompressed_size > NV_FATBIN_MAX_INFLATED_SIZE) {
++      mesa_loge("Invalid compressed bytecode size in fatbin\n");
++      return false;
++   }
++
++   void *inflated = calloc(1, object->uncompressed_size);
++   if (!inflated)
++      return false;
++
++   if (!util_compress_inflate(data, object->compressed_size, inflated,
++                              object->uncompressed_size)) {
++      mesa_loge("Failed to decompress bytecode in fatbin\n");
++      free(inflated);
++      return false;
++   }
++
++   *out_inflated = inflated;
++   return true;
++#else
++   mesa_loge("Fatbin bytecode is zstd compressed, but Mesa was built "
++             "without zstd\n");
++   return false;
++#endif
++}
++
+ bool
+ nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_compat,
+-                       const void **out_data, size_t *out_size)
++                       const void **out_data, size_t *out_size,
++                       void **out_inflated)
+ {
++   const struct nv_fatbin_object_header_t *found = NULL;
+    uint32_t sm_found = 0;
++
++   *out_inflated = NULL;
+    const uint8_t *ptr = fatbin->data;
+    const uint8_t *end = fatbin->data + fatbin->size;
+    while (ptr < end) {
+@@ -41,6 +85,7 @@ nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_com
+           nv_is_sm_compatible(sm, object->sm, backwards_compat)) {
+          if (object->sm > sm_found) {
+             sm_found = object->sm;
++            found = object;
+             *out_data = ptr;
+             *out_size = object->size;
+          }
+@@ -48,9 +93,27 @@ nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_com
+       ptr += object->size;
+    }
+ 
+-   if (sm_found == 0)
++   if (sm_found == 0) {
+       fprintf(stderr, "Could not find bytecode for GPU in fatbin\n");
+-   return sm_found != 0;
++      return false;
++   }
++
++   /* Older headers end before the compression fields. */
++   if (found->header_size < sizeof(*found))
++      return true;
++
++   if (found->flags & NV_FATBIN_OBJECT_FLAG_ZSTD) {
++      if (!nv_fatbin_inflate(found, *out_data, out_inflated))
++         return false;
++
++      *out_data = *out_inflated;
++      *out_size = found->uncompressed_size;
++   } else if (found->flags & NV_FATBIN_OBJECT_FLAG_LZ4) {
++      mesa_loge("LZ4 compressed bytecode in fatbin is not supported\n");
++      return false;
++   }
++
++   return true;
+ }
+ 
+ bool
+diff --git a/src/nouveau/cubin/nv_fatbin.h b/src/nouveau/cubin/nv_fatbin.h
+index 43f5a6dd..ee0bd3cf 100644
+--- a/src/nouveau/cubin/nv_fatbin.h
++++ b/src/nouveau/cubin/nv_fatbin.h
+@@ -19,8 +19,14 @@ struct nv_fatbin {
+ };
+ 
+ bool nv_fatbin_init(struct nv_fatbin *fatbin, const void *data, size_t size);
++
++/* If the bytecode is stored compressed, it is inflated into a new allocation
++ * returned in out_inflated, which out_data points to and the caller must
++ * free(). Otherwise out_inflated is NULL and out_data points into the fatbin.
++ */
+ bool nv_fatbin_get_bytecode(struct nv_fatbin *fatbin, uint32_t sm, bool backwards_compat,
+-                            const void **out_data, size_t *out_size);
++                            const void **out_data, size_t *out_size,
++                            void **out_inflated);
+ 
+ bool nv_is_sm_compatible(uint32_t device_sm, uint32_t requested_sm, bool backwards_compat);
+ 
+diff --git a/src/nouveau/cubin/nv_fatbin_defs.h b/src/nouveau/cubin/nv_fatbin_defs.h
+index d4af529a..3b7dd51d 100644
+--- a/src/nouveau/cubin/nv_fatbin_defs.h
++++ b/src/nouveau/cubin/nv_fatbin_defs.h
+@@ -25,10 +25,17 @@ struct nv_fatbin_object_header_t {
+    uint16_t unknown1;
+    uint32_t header_size;
+    uint64_t size;
+-   uint32_t unknown2;
++   uint32_t compressed_size; /* without the padding included in size */
+    uint32_t unknown3;
+    uint32_t unknown4;
+    uint32_t sm;
++   uint32_t unknown5[2];
++   uint64_t flags;
++   uint64_t unknown6;
++   uint64_t uncompressed_size;
+ };
+ 
++#define NV_FATBIN_OBJECT_FLAG_LZ4  (1ull << 13)
++#define NV_FATBIN_OBJECT_FLAG_ZSTD (1ull << 15)
++
+ #endif
+\ No newline at end of file
+diff --git a/src/nouveau/vulkan/nvk_cubin.c b/src/nouveau/vulkan/nvk_cubin.c
+index d8ed1e3e..80264129 100644
+--- a/src/nouveau/vulkan/nvk_cubin.c
++++ b/src/nouveau/vulkan/nvk_cubin.c
+@@ -55,7 +55,8 @@ nvk_cubin_module_init(struct nvk_device *dev, struct nvk_cubin_module *module,
+ #endif
+ 
+       if (!nv_fatbin_get_bytecode(&fatbin, pdev->info.sm,
+-                                  backwards_compat, &data, &size))
++                                  backwards_compat, &data, &size,
++                                  &module->inflated))
+          return vk_errorf(dev, VK_ERROR_INITIALIZATION_FAILED,
+                          "Fatbin does not have compatible bytecode");
+    } else {
+@@ -93,6 +94,7 @@ nvk_cubin_module_destroy(struct nvk_device *dev,
+       nv_cubin_module_fini(module->info);
+       vk_free2(&dev->vk.alloc, pAllocator, module->info);
+    }
++   free(module->inflated);
+    vk_object_free(&dev->vk, pAllocator, module);
+ }
+ 
+@@ -153,15 +155,35 @@ nvk_cubin_function_init(struct nvk_device *dev,
+    if (!function->info)
+       return VK_ERROR_INITIALIZATION_FAILED;
+ 
+-   const int alignment = 0x80; /* maxwell+ */
++   /* The code needs 0x80 from Maxwell on. The constants go after it, in the
++    * same allocation, at the alignment of a constant buffer.
++    */
++   const uint32_t alignment = MAX2(0x80, nvk_min_cbuf_alignment(&pdev->info));
++   const uint32_t const_offset = align(function->info->code_size, alignment);
++   const uint32_t upload_size =
++      function->info->const_size > 0
++         ? const_offset + align(function->info->const_size, alignment)
++         : function->info->code_size;
++
++   uint8_t *upload = calloc(1, upload_size);
++   if (!upload)
++      return vk_error(dev, VK_ERROR_OUT_OF_HOST_MEMORY);
++
++   memcpy(upload, function->info->code_ptr, function->info->code_size);
++   if (function->info->const_size > 0) {
++      memcpy(upload + const_offset, function->info->const_data,
++             function->info->const_size);
++   }
+ 
+-   VkResult result = nvk_heap_upload(
+-      dev, &dev->shader_heap, function->info->code_ptr,
+-      function->info->code_size, alignment, &function->upload_addr);
++   VkResult result = nvk_heap_upload(dev, &dev->shader_heap, upload,
++                                     upload_size, alignment,
++                                     &function->upload_addr);
++   free(upload);
+    if (result != VK_SUCCESS)
+       return result;
+ 
+-   function->upload_size = function->info->code_size;
++   function->upload_size = upload_size;
++   function->const_addr = function->upload_addr + const_offset;
+    function->max_warps_per_sm = nak_max_warps_per_sm(function->info->gpr_count, nak);
+ 
+    return VK_SUCCESS;
+@@ -224,8 +246,21 @@ nvk_DestroyCuFunctionNVX(VkDevice _device, VkCuFunctionNVX _function,
+ struct nvk_cubin_root_descriptor {
+    uint32_t block_dim[3];
+    uint32_t grid_dim[3];
+-   uint8_t data[4096 - (6 * sizeof(uint32_t))];
+-};
++   /* The driver-provided part of the CUDA ABI from sm_70 up to sm_1xx */
++   uint64_t shared_window; /* 0x18 */
++   uint64_t local_window;  /* 0x20 */
++   uint32_t stack_top;     /* 0x28, the initial value of R1 */
++   uint8_t data[4096 - 0x2c];
++} __attribute__((packed));
++
++static_assert(offsetof(struct nvk_cubin_root_descriptor, shared_window) == 0x18,
++              "CUDA ABI");
++static_assert(offsetof(struct nvk_cubin_root_descriptor, local_window) == 0x20,
++              "CUDA ABI");
++static_assert(offsetof(struct nvk_cubin_root_descriptor, stack_top) == 0x28,
++              "CUDA ABI");
++static_assert(sizeof(struct nvk_cubin_root_descriptor) == 4096,
++              "root descriptor size");
+ 
+ /* extra launch parameters taken from vkd3d-proton */
+ #define CU_LAUNCH_PARAM_BUFFER_POINTER ((const void *)0x01)
+@@ -264,6 +299,18 @@ nvk_CmdCuLaunchKernelNVX(VkCommandBuffer commandBuffer,
+    root->grid_dim[1] = pLaunchInfo->gridDimY;
+    root->grid_dim[2] = pLaunchInfo->gridDimZ;
+ 
++   const uint32_t sm = function->module->info->sm;
++   if (sm >= 70 && sm < 100) {
++      /* Must match the windows set in nvk_push_dispatch_state_init() */
++      root->shared_window = 0xfeull << 24;
++      root->local_window = 0xffull << 24;
++
++      /* The stack grows down from the end of the local memory, which the QMD
++       * gets in units of 16 bytes.
++       */
++      root->stack_top = align(function_info->slm_size, 0x10);
++   }
++
+    const void *param_buffer = NULL;
+    const uint32_t *param_buffer_size = NULL;
+    if (pLaunchInfo->extraCount) {
+@@ -318,7 +365,8 @@ nvk_CmdCuLaunchKernelNVX(VkCommandBuffer commandBuffer,
+    shader.upload_size = function->upload_size;
+    shader.upload_addr = function->upload_addr;
+    shader.hdr_addr = function->upload_addr;
+-   shader.data_addr = function->upload_addr + function_info->func_offset;
++   shader.data_addr = function->const_addr;
++   shader.data_size = function_info->const_size;
+    shader.info.stage = MESA_SHADER_COMPUTE;
+    shader.info.sm = function->module->info->sm;
+    shader.info.num_gprs = function_info->gpr_count;
+@@ -333,6 +381,10 @@ nvk_CmdCuLaunchKernelNVX(VkCommandBuffer commandBuffer,
+       function_info->static_smem_size + pLaunchInfo->sharedMemBytes;
+    shader.cbuf_map.cbuf_count = 1;
+    shader.cbuf_map.cbufs[0].type = NVK_CBUF_TYPE_ROOT_DESC;
++   if (function_info->const_size > 0) {
++      shader.cbuf_map.cbuf_count = 3; /* 1 stays NVK_CBUF_TYPE_INVALID */
++      shader.cbuf_map.cbufs[2].type = NVK_CBUF_TYPE_SHADER_DATA;
++   }
+ 
+    nvk_cmd_dispatch_with_root(cmd, &shader, root, root_size, pLaunchInfo->gridDimX,
+                               pLaunchInfo->gridDimY, pLaunchInfo->gridDimZ);
+diff --git a/src/nouveau/vulkan/nvk_cubin.h b/src/nouveau/vulkan/nvk_cubin.h
+index 5d7e9657..72d4c10a 100644
+--- a/src/nouveau/vulkan/nvk_cubin.h
++++ b/src/nouveau/vulkan/nvk_cubin.h
+@@ -15,6 +15,9 @@ struct nvk_cubin_module {
+    struct vk_object_base base;
+ 
+    struct nv_cubin_module *info;
++
++   /* Backs info when the bytecode came compressed, NULL otherwise. */
++   void *inflated;
+ };
+ 
+ struct nvk_cubin_function {
+@@ -25,6 +28,7 @@ struct nvk_cubin_function {
+ 
+    uint32_t upload_size;
+    uint64_t upload_addr;
++   uint64_t const_addr; /* only valid if info->const_size > 0 */
+ 
+    uint32_t max_warps_per_sm;
+ };

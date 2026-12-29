@@ -12,13 +12,17 @@ QStringList defaultWineRoots(); // Steam compatibility tools and Proton installs
 QList<WineInfo> findWines(const QStringList &roots = defaultWineRoots());
 // The Wine brings DXVK-NVAPI (a Proton does), which DLSS Super Resolution needs.
 bool hasDxvkNvapi(const WineInfo &wine);
-// Creates the prefix if needed, copies NVIDIA's Wine NGX runtime into system32 and sets the
+// Creates the prefix if needed, copies NVIDIA's Wine NGX runtime (when installed) into system32 and sets the
 // NGXCore registry key the network looks for. Safe to run again.
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
 // The driver's NGX runtime again into an existing prefix, when a driver update changed it.
 bool refreshNgxRuntime(const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
 unsigned archFromComputeCap(const QString &cc); // NVIDIA architecture id the DLL expects, 0 = unsupported
-unsigned detectGpuArch(QString *err);
+unsigned archFromNvkName(const QString &deviceName); // the same from the chip in NVK's device name: "... (NVK GA102)"
+bool nvidiaModuleLoaded(); // the proprietary (or NVIDIA's open) kernel module runs the card
+struct NvkDevice { QString name; QByteArray uuid; };
+NvkDevice nvkDevice(); // the NVIDIA card under Mesa's NVK, as Vulkan reports it; an empty name with any other driver
+unsigned detectGpuArch(QString *err); // nvidia-smi, or Vulkan when the card runs on Mesa's NVK
 // Same, but runs nvidia-smi off the GUI thread and caches the answer; done is called on the main thread.
 void detectGpuArchOnce(const std::function<void(unsigned arch)> &done);
 // Suggested network model, upscaler scale and SR preset for a GPU generation (unknown: leaves them as-is).

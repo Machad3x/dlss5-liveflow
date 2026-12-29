@@ -52,3 +52,32 @@ Também na lista Gerador, só x2: a interpolação de quadros do FSR 3.1 da AMD,
 ([`third_party/fidelityfx`](../third_party/fidelityfx), MIT, com alguns ajustes para compilar no Linux; os shaders vêm pré-compilados). Recebendo só a
 imagem, o FSR apenas mistura os dois quadros (vídeo 40,7 dB, objeto rápido 21,3 dB), então ele recebe a estimativa de
 movimento do FLOW MFG e faz a síntese: vídeo 43,4 dB, objeto rápido 35,3 dB, HUD 38 dB.
+
+## Driver NVK do Mesa (experimental)
+
+A rede, o DLSS Super Resolution e o DLSS FG também rodam no NVK, o driver de código aberto, com um Mesa corrigido. Testado
+só em uma RTX 3080 Ti com o Mesa 26.3.3, em sessões curtas.
+
+O NVK tem suporte experimental a DLSS desde o Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, que o app liga sozinho).
+[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) acrescenta o que ainda falta:
+
+1. **zstd:** o código da placa vem comprimido na DLL, e o NVK não descomprime.
+2. **Pilha e janelas de memória:** os programas da rede leem esses endereços de campos que o NVK deixa em zero.
+3. **Constantes:** alguns programas do Super Resolution e do FG leem as suas em um banco que o NVK não liga.
+
+O pacote `nvidia-utils` continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
+também precisa do `ptxas` da NVIDIA (do pacote `cuda`, ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para
+RTX 40, e o NVK não compila o restante. A primeira abertura gera esse código e o guarda no cache do app.
+
+O driver corrigido pode ficar em uma pasta própria, sem trocar o Mesa do sistema:
+
+```sh
+git clone --depth 1 --branch mesa-26.3.3 https://gitlab.freedesktop.org/mesa/mesa.git
+cd mesa
+git apply /path/to/dlss5-liveflow/packaging/mesa-nvk-dlss5.patch
+meson setup build --prefix="$HOME/.local/share/mesa-nvk-dlss5" -Dbuildtype=release -Dvulkan-drivers=nouveau \
+    -Dgallium-drivers= -Dplatforms=wayland,x11 -Dopengl=false -Dglx=disabled -Degl=disabled -Dgbm=disabled \
+    -Dgles1=disabled -Dgles2=disabled -Dllvm=enabled -Dzstd=enabled
+ninja -C build install
+VK_DRIVER_FILES="$HOME/.local/share/mesa-nvk-dlss5/share/vulkan/icd.d/nouveau_icd.x86_64.json" dlss5-liveflow
+```

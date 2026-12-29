@@ -52,3 +52,32 @@ RTX 40/50 按 NVIDIA 发布的方式运行它。RTX 20/30 使用 [dlssg-open](ht
 ([`third_party/fidelityfx`](../third_party/fidelityfx),MIT,为在 Linux 上构建做了少量修改;其着色器已预编译)。
 只喂图像时,FSR 只是混合两帧(视频 40.7 dB,快速物体 21.3 dB),因此它使用 FLOW MFG
 的运动估计并自行合成:视频 43.4 dB,快速物体 35.3 dB,HUD 38 dB。
+
+## Mesa 的 NVK 驱动（实验性）
+
+使用打过补丁的 Mesa，网络、DLSS 超分辨率和 DLSS FG 也能在开源驱动 NVK 上运行。目前只在 RTX 3080 Ti 和 Mesa 26.3.3 上
+做过短时间测试。
+
+NVK 从 Mesa 26.2 起提供实验性的 DLSS 支持（`NVK_EXPERIMENTAL=dlss`，应用会自动设置）。
+[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) 补上了仍然缺少的部分：
+
+1. **zstd：** DLL 中的 GPU 代码是压缩的，而 NVK 不会解压。
+2. **栈和内存窗口：** 网络的程序从一些字段读取这些地址，而 NVK 把这些字段留为零。
+3. **常量：** 超分辨率和 FG 的部分程序从一个 NVK 没有绑定的常量区读取常量。
+
+仍需安装 `nvidia-utils`，因为要用到其中的 NGX 文件；不使用 NVIDIA 的内核模块。DLSS FG 还需要 NVIDIA 的 `ptxas`
+（在 `cuda` 包中，或用 `LF_PTXAS` 指定路径）：FG 的一部分只带有 RTX 40 的代码，而 NVK 无法编译其余部分。首次启动时会生成
+这些代码并保存在应用的缓存中。
+
+打过补丁的驱动可以放在单独的文件夹里，不必替换系统的 Mesa：
+
+```sh
+git clone --depth 1 --branch mesa-26.3.3 https://gitlab.freedesktop.org/mesa/mesa.git
+cd mesa
+git apply /path/to/dlss5-liveflow/packaging/mesa-nvk-dlss5.patch
+meson setup build --prefix="$HOME/.local/share/mesa-nvk-dlss5" -Dbuildtype=release -Dvulkan-drivers=nouveau \
+    -Dgallium-drivers= -Dplatforms=wayland,x11 -Dopengl=false -Dglx=disabled -Degl=disabled -Dgbm=disabled \
+    -Dgles1=disabled -Dgles2=disabled -Dllvm=enabled -Dzstd=enabled
+ninja -C build install
+VK_DRIVER_FILES="$HOME/.local/share/mesa-nvk-dlss5/share/vulkan/icd.d/nouveau_icd.x86_64.json" dlss5-liveflow
+```

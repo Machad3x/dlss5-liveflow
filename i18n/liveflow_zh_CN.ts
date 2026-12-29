@@ -65,6 +65,11 @@
         <translation>DLSS 帧生成尚未下载。</translation>
     </message>
     <message>
+        <location filename="../src/DlssFg.cpp" line="171"/>
+        <source>On Mesa&apos;s NVK it needs NVIDIA&apos;s ptxas, from the cuda package.</source>
+        <translation>在 Mesa 的 NVK 上，它需要 cuda 包中的 NVIDIA ptxas。</translation>
+    </message>
+    <message>
         <location filename="../src/DlssFg.cpp" line="200"/>
         <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
         <translation>DLSS 帧生成需要 NVIDIA GPU。</translation>

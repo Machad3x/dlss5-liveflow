@@ -6,12 +6,17 @@
 // Both happen in memory. Nothing of NVIDIA's is modified on disk.
 //
 // DLSSG_OPEN_RETARGET_SM=86   enable the rewrite for that SM (unset: the layer passes everything through)
+// DLSSG_OPEN_PTXAS=<ptxas>    (not in upstream) for Mesa's NVK, which has no PTX compiler: a fatbin with no bytecode
+//                             for that SM has its PTX built by NVIDIA's ptxas, and the cubin goes to the driver
+// DLSSG_OPEN_PTXAS_CACHE=<dir>  where those cubins are kept
 // DLSSG_OPEN_DUMP_DIR=<dir>   write every uploaded cubin/fatbin there
 // DLSSG_OPEN_LOG=1 / DLSSG_OPEN_LOG_PATH=<file>   log every retarget and substitution
 #include <vulkan/vulkan.h>
 #include <vulkan/vk_layer.h>
 
 #include <fcntl.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -62,6 +67,117 @@ void dumpCubin(const void* data, size_t size) {
     if (!f) return;
     fwrite(data, 1, size, f);
     fclose(f);
+}
+
+// ---- PTX built outside the driver ---------------------------------------------------------------
+// One LZ4 block. Empty on malformed input.
+std::vector<uint8_t> unlz4(const uint8_t* s, size_t n, size_t outSize) {
+    std::vector<uint8_t> out;
+    out.reserve(outSize);
+    size_t i = 0;
+    const auto length = [&](size_t v) {
+        if (v == 15) for (uint8_t b = 255; b == 255 && i < n;) b = s[i++], v += b;
+        return v;
+    };
+    while (i < n) {
+        const uint8_t tok = s[i++];
+        const size_t lit = length(tok >> 4);
+        if (lit > n - i || out.size() + lit > outSize) return {};
+        out.insert(out.end(), s + i, s + i + lit);
+        i += lit;
+        if (i == n) break;   // (the last sequence has no match)
+        if (n - i < 2) return {};
+        const size_t dist = s[i] | s[i + 1] << 8;
+        i += 2;
+        const size_t len = length(tok & 15) + 4;
+        if (!dist || dist > out.size() || out.size() + len > outSize) return {};
+        for (size_t k = 0; k < len; k++) out.push_back(out[out.size() - dist]);
+    }
+    if (out.size() != outSize) return {};
+    return out;
+}
+
+std::vector<uint8_t> readAll(const std::string& path) {
+    std::vector<uint8_t> v;
+    if (FILE* f = fopen(path.c_str(), "rb")) {
+        uint8_t buf[65536];
+        for (size_t n; (n = fread(buf, 1, sizeof buf, f)) > 0;) v.insert(v.end(), buf, buf + n);
+        fclose(f);
+    }
+    return v;
+}
+
+std::vector<uint8_t> buildPtx(const std::string& ptx, int sm) {
+    const char* tool = getenv("DLSSG_OPEN_PTXAS");
+    const char* cache = getenv("DLSSG_OPEN_PTXAS_CACHE");
+    const std::string dir = cache && *cache ? cache : "/tmp";
+    uint64_t h = 0xcbf29ce484222325ull;   // FNV-1a
+    for (unsigned char c : ptx) h = (h ^ c) * 0x100000001b3ull;
+    char name[64];
+    snprintf(name, sizeof name, "/%016llx-sm%d.cubin", (unsigned long long)h, sm);
+    const std::string done = dir + name;
+    if (auto v = readAll(done); v.size() > 64 && !memcmp(v.data(), "\x7f" "ELF", 4)) return v;
+
+    const std::string in = done + "." + std::to_string(getpid()) + ".ptx", out = in + ".out", gpu = "sm_" + std::to_string(sm);
+    FILE* f = fopen(in.c_str(), "wb");
+    if (!f) return logf("ptxas: cannot write %s", in.c_str()), std::vector<uint8_t>{};
+    bool wrote = fwrite(ptx.data(), 1, ptx.size(), f) == ptx.size();
+    wrote &= fclose(f) == 0;
+    // (an empty environment: ptxas needs nothing of this process's, such as its LD_LIBRARY_PATH)
+    char* none[] = {nullptr};
+    const char* argv[] = {tool, "--gpu-name", gpu.c_str(), in.c_str(), "-o", out.c_str(), nullptr};
+    pid_t pid = 0;
+    int status = -1;
+    const bool ok = wrote && posix_spawn(&pid, tool, nullptr, nullptr, const_cast<char**>(argv), none) == 0 && waitpid(pid, &status, 0) == pid &&
+                    WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    unlink(in.c_str());
+    std::vector<uint8_t> v;
+    if (ok) v = readAll(out);
+    if (v.empty() || rename(out.c_str(), done.c_str()) != 0) unlink(out.c_str());
+    logf("ptxas: %s (%zu bytes, status %d)", name + 1, v.size(), status);
+    return v;
+}
+
+// The cubin for this GPU out of a fatbin's PTX, when it has no bytecode of its own.
+std::optional<std::vector<uint8_t>> BuildFatbin(const void* data, size_t size) {
+    const int sm = retargetSm();
+    if (const char* tool = getenv("DLSSG_OPEN_PTXAS"); !tool || !*tool || sm < 10 || !data || size < 16) return std::nullopt;
+    auto src = static_cast<const uint8_t*>(data);
+    uint32_t magic; memcpy(&magic, src, 4);
+    if (magic != 0xBA55ED50u) return std::nullopt;
+    size_t best = 0;
+    uint32_t bestArch = ~0u;
+    for (size_t p = 16; p + 64 <= size;) {
+        uint16_t kind; memcpy(&kind, src + p, 2);
+        uint32_t hsz; memcpy(&hsz, src + p + 4, 4);
+        uint64_t padded; memcpy(&padded, src + p + 8, 8);
+        uint32_t arch; memcpy(&arch, src + p + 28, 4);
+        if ((kind != 1 && kind != 2) || hsz < 64 || hsz > size - p || padded > size - p - hsz) break;
+        if (kind == 2 && int(arch) == sm) return std::nullopt;   // (the driver picks it)
+        if (kind == 1 && arch < bestArch) best = p, bestArch = arch;
+        p += hsz + padded;
+    }
+    if (!best) return std::nullopt;
+    uint32_t hsz; memcpy(&hsz, src + best + 4, 4);
+    uint64_t padded; memcpy(&padded, src + best + 8, 8);
+    uint32_t packed; memcpy(&packed, src + best + 16, 4);
+    uint64_t flags; memcpy(&flags, src + best + 40, 8);
+    uint64_t plain; memcpy(&plain, src + best + 56, 8);
+    std::vector<uint8_t> text;
+    if (flags & 0x2000) {
+        if (packed <= padded && plain < (64u << 20)) text = unlz4(src + best + hsz, packed, plain);
+    } else if (!(flags & 0x8000)) {
+        text.assign(src + best + hsz, src + best + hsz + padded);
+    }
+    std::string ptx(text.begin(), text.end());
+    ptx.resize(strnlen(ptx.c_str(), ptx.size()));
+    const std::string needle = ".target sm_" + std::to_string(bestArch);
+    const size_t at = ptx.find(needle);
+    if (at == std::string::npos) return logf("ptxas: no readable PTX in the sm_%u entry", bestArch), std::nullopt;
+    if (int(bestArch) > sm) ptx.replace(at, needle.size(), ".target sm_" + std::to_string(sm));
+    auto cubin = buildPtx(ptx, sm);
+    if (cubin.empty()) return std::nullopt;
+    return cubin;
 }
 
 std::optional<std::vector<uint8_t>> RetargetFatbin(const void* data, size_t size) {
@@ -303,6 +419,7 @@ std::optional<std::vector<uint8_t>> SubstituteCubin(const void* data, size_t siz
 }
 
 std::optional<std::vector<uint8_t>> RewriteCubin(const void* data, size_t size) {
+    if (auto r = BuildFatbin(data, size)) return r;
     if (auto r = RetargetFatbin(data, size)) return r;
     return SubstituteCubin(data, size);
 }
