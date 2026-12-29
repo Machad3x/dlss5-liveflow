@@ -23,9 +23,10 @@ WorkerClient::WorkerClient(QObject *parent) : INetWorker(parent) {
 WorkerClient::~WorkerClient() { stop(); }
 
 bool WorkerClient::start(const WineInfo &wine, const QProcessEnvironment &env, const QString &workerExe, const QString &dllPath, QSize maxSize, bool withSr) {
-    if (wine.native()) return startProgram(workerExe, {"--serve", dllPath}, env, maxSize);
-    QStringList args{workerExe, "--serve", dllPath};
-    if (withSr) args << "--sr"; // goes after the shm path (startProgram appends it): see worker/main.c
+    QStringList args{"--serve", dllPath};
+    if (withSr) args << "--sr"; // goes before the shm path (startProgram appends it): see worker/main.c
+    if (wine.native()) return startProgram(workerExe, args, env, maxSize);
+    args.prepend(workerExe);
     return startProgram(wine.wineBin, args, env, maxSize);
 }
 
@@ -102,7 +103,7 @@ QString WorkerClient::describeError(const QString &code) {
     static const QHash<QString, QString> msg = {
         {"sr-load-dll", QCoreApplication::translate("WorkerClient", "The driver's NGX runtime (_nvngx.dll) is not in the Wine prefix.")},
         {"sr-exports", QCoreApplication::translate("WorkerClient", "The driver's NGX runtime is incompatible with DLSS Super Resolution.")},
-        {"sr-init", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).")},
+        {"sr-init", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution did not start (in a Wine, it needs DXVK-NVAPI from a Proton).")},
         {"sr-create", QCoreApplication::translate("WorkerClient", "DLSS Super Resolution could not create the upscaler. Turn it off under Super Resolution.")},
         {"no-vulkan", QCoreApplication::translate("WorkerClient", "Vulkan is not available to the network process, or the driver lacks what the network needs.")},
         {"load-dll", QCoreApplication::translate("WorkerClient", "Could not load the DLSS 5 DLL.")},

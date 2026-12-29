@@ -15,7 +15,8 @@ public:
     explicit WorkerClient(QObject *parent = nullptr);
     ~WorkerClient() override;
     // workerExe goes with the runner: the Windows program for a Wine, dlss5-net for the native one.
-    // withSr: the worker also loads DLSS Super Resolution (nvngx_dlss.dll next to workerExe).
+    // withSr: the worker also loads DLSS Super Resolution (nvngx_dlss.dll next to workerExe,
+    // or for the native one the Linux library in env's LF_SR_DIR).
     bool start(const WineInfo &wine, const QProcessEnvironment &env, const QString &workerExe, const QString &dllPath, QSize maxSize, bool withSr = false);
     // Starts `program extraArgs... <shm-path>` (the real start() passes the worker and --serve <dll>).
     bool startProgram(const QString &program, const QStringList &extraArgs, const QProcessEnvironment &env, QSize maxSize);

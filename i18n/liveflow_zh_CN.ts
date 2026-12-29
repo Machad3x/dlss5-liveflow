@@ -116,104 +116,105 @@
         <translation>显示器 %1 未连接。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="109"/>
+        <location filename="../src/LiveFlow.cpp" line="119"/>
         <source>The network stopped responding.</source>
         <translation>神经网络失去响应。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="144"/>
-        <location filename="../src/LiveFlow.cpp" line="444"/>
+        <location filename="../src/LiveFlow.cpp" line="154"/>
+        <location filename="../src/LiveFlow.cpp" line="454"/>
         <source>Screen sharing was interrupted.</source>
         <translation>屏幕共享被中断。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="144"/>
+        <location filename="../src/LiveFlow.cpp" line="154"/>
         <source>The captured window was closed.</source>
         <translation>被捕获的窗口已关闭。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="151"/>
+        <location filename="../src/LiveFlow.cpp" line="161"/>
         <source>The network was running without Proton: choose a Proton under DLSS 5 network if it happens again.</source>
         <translation>神经网络当时未使用 Proton：如果再次发生，请在“DLSS 5 网络”中选择一个 Proton。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="225"/>
+        <location filename="../src/LiveFlow.cpp" line="235"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="227"/>
+        <location filename="../src/LiveFlow.cpp" line="237"/>
         <source>%1 ms/frame</source>
         <translation>每帧 %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="228"/>
+        <location filename="../src/LiveFlow.cpp" line="238"/>
         <source>DLSS %1 ms</source>
         <translation>DLSS %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="229"/>
+        <location filename="../src/LiveFlow.cpp" line="239"/>
         <source>Input %1 ms</source>
         <translation>输入 %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="344"/>
+        <location filename="../src/LiveFlow.cpp" line="354"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLSS 5 DLL: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="346"/>
+        <location filename="../src/LiveFlow.cpp" line="356"/>
         <source>No Wine/Proton found.</source>
         <translation>未找到 Wine/Proton。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="349"/>
+        <location filename="../src/LiveFlow.cpp" line="359"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>未在应用旁边找到神经网络进程（nvngx.dll.exe）。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="386"/>
+        <location filename="../src/LiveFlow.cpp" line="396"/>
         <source>The network did not start without Proton. Using %1.</source>
         <translation>神经网络未能在不使用 Proton 的情况下启动。正在使用 %1。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="449"/>
-        <location filename="../src/LiveFlow.cpp" line="460"/>
+        <location filename="../src/LiveFlow.cpp" line="459"/>
+        <location filename="../src/LiveFlow.cpp" line="470"/>
         <source>Could not open PipeWire.</source>
         <translation>无法打开 PipeWire。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="482"/>
-        <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under Super Resolution.</source>
-        <translation>尚未下载 DLSS Super Resolution 的 nvngx_dlss.dll。请在 Super Resolution 中重新开启。</translation>
+        <location filename="../src/LiveFlow.cpp" line="490"/>
+        <location filename="../src/LiveFlow.cpp" line="496"/>
+        <source>DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution.</source>
+        <translation>DLSS 超级分辨率尚未下载。请在“超级分辨率”中重新开启。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="487"/>
+        <location filename="../src/LiveFlow.cpp" line="501"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>无法为 DLSS 超级分辨率准备神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="492"/>
+        <location filename="../src/LiveFlow.cpp" line="506"/>
         <source>Could not start the network process.</source>
         <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="509"/>
+        <location filename="../src/LiveFlow.cpp" line="523"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="521"/>
+        <location filename="../src/LiveFlow.cpp" line="535"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>FSR 3.1 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="416"/>
+        <location filename="../src/LiveFlow.cpp" line="426"/>
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>在屏幕上找不到所捕获的窗口。请将该窗口置于最前，然后重新开启。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="400"/>
+        <location filename="../src/LiveFlow.cpp" line="410"/>
         <source>The GPU stopped responding. Turn it on again to start over.</source>
         <translation>GPU 已停止响应。请重新开启以重新开始。</translation>
     </message>
@@ -483,11 +484,6 @@
         <translation>310.9.16 版 DLL 有两个模型。质量模式的每帧神经网络耗时约为两倍。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="312"/>
-        <source>Downloads nvngx_dlss.dll (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
-        <translation>从 GitHub 上 NVIDIA 公开的 DLSS SDK 下载 nvngx_dlss.dll（约 60 MB）。</translation>
-    </message>
-    <message>
         <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Wine / Proton</source>
         <translation>Wine / Proton</translation>
@@ -539,13 +535,13 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="278"/>
-        <location filename="../src/MainWindow.cpp" line="895"/>
+        <location filename="../src/MainWindow.cpp" line="897"/>
         <source>Download</source>
         <translation>下载</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="279"/>
-        <location filename="../src/MainWindow.cpp" line="895"/>
+        <location filename="../src/MainWindow.cpp" line="897"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
@@ -667,14 +663,14 @@
         <translation>游戏的画面风格。选择一个起点，再按喜好调整。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="271"/>
-        <source>The Wine or Proton the network runs in, or none. DLSS Super Resolution needs a Proton: with it on, one is used anyway.</source>
-        <translation>神经网络运行所在的 Wine 或 Proton，也可以不使用。DLSS 超级分辨率需要 Proton：开启后仍会使用 Proton。</translation>
-    </message>
-    <message>
         <location filename="../src/MainWindow.cpp" line="301"/>
         <source>The network runs smaller and DLSS brings the image back to the window&apos;s size.</source>
         <translation>网络以较低分辨率运行，再由 DLSS 将画面恢复到窗口大小。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="312"/>
+        <source>Downloads DLSS Super Resolution (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
+        <translation>从 NVIDIA 在 GitHub 上的公开 DLSS SDK 下载 DLSS 超级分辨率（约 60 MB）。</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="323"/>
@@ -825,67 +821,76 @@
         <translation>DLSS 5 神经网络已是最新（版本 %1）。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="873"/>
+        <location filename="../src/MainWindow.cpp" line="875"/>
         <source>Checking for a newer DLSS Super Resolution…</source>
         <translation>正在检查更新的 DLSS 超级分辨率…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="884"/>
+        <location filename="../src/MainWindow.cpp" line="886"/>
         <source>Could not check for updates: </source>
         <translation>无法检查更新： </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="886"/>
+        <location filename="../src/MainWindow.cpp" line="872"/>
+        <location filename="../src/MainWindow.cpp" line="888"/>
         <source>DLSS Super Resolution is up to date.</source>
         <translation>DLSS 超级分辨率已是最新。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894"/>
+        <location filename="../src/MainWindow.cpp" line="271"/>
+        <source>The Wine or Proton the network runs in, or none.</source>
+        <translation>神经网络运行所在的 Wine 或 Proton，也可以不使用。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="896"/>
         <source>DLSS Super Resolution, version %1</source>
         <translation>DLSS Super Resolution，版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894"/>
+        <location filename="../src/MainWindow.cpp" line="896"/>
         <source>DLSS Super Resolution, not downloaded</source>
         <translation>DLSS Super Resolution，未下载</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="900"/>
+        <location filename="../src/MainWindow.cpp" line="902"/>
+        <location filename="../src/MainWindow.cpp" line="919"/>
         <source>Downloading %1…</source>
         <translation>正在下载 %1…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="902"/>
+        <location filename="../src/MainWindow.cpp" line="904"/>
+        <location filename="../src/MainWindow.cpp" line="921"/>
         <source>Downloading %1… %2%</source>
         <translation>正在下载 %1… %2%</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="909"/>
+        <location filename="../src/MainWindow.cpp" line="919"/>
+        <location filename="../src/MainWindow.cpp" line="921"/>
         <source>NVIDIA DLSS Super Resolution (~60 MB)</source>
         <translation>NVIDIA DLSS 超级分辨率（约 60 MB）</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="914"/>
+        <location filename="../src/MainWindow.cpp" line="926"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>无法下载 DLSS 超级分辨率： </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="921"/>
+        <location filename="../src/MainWindow.cpp" line="933"/>
         <source>AMD FSR 3.1 frame generation, on FLOW MFG&apos;s motion estimate. x2 only; the HUD comes out softer than with FLOW MFG.</source>
         <translation>AMD FSR 3.1 帧生成，使用 FLOW MFG 的运动估计。仅支持 x2；HUD 会比 FLOW MFG 偏软。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="932"/>
+        <location filename="../src/MainWindow.cpp" line="944"/>
         <source>NVIDIA DLSS Frame Generation (~7 MB)</source>
         <translation>NVIDIA DLSS 帧生成（约 7 MB）</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="938"/>
+        <location filename="../src/MainWindow.cpp" line="950"/>
         <source>Could not download DLSS Frame Generation: </source>
         <translation>无法下载 DLSS 帧生成： </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="945"/>
+        <location filename="../src/MainWindow.cpp" line="957"/>
         <source>Restarting the app to turn DLSS Frame Generation on for this GPU…</source>
         <translation>正在重启应用，为此 GPU 开启 DLSS 帧生成…</translation>
     </message>
@@ -948,18 +953,18 @@
         <translation>最新的 release 没有 DLL 或校验和。</translation>
     </message>
     <message>
-        <location filename="../src/NgxDll.cpp" line="258"/>
+        <location filename="../src/NgxDll.cpp" line="269"/>
         <source>No space for the temporary download.</source>
         <translation>没有空间存放临时下载。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="938"/>
-        <location filename="../src/NgxDll.cpp" line="288"/>
+        <location filename="../src/MainWindow.cpp" line="950"/>
+        <location filename="../src/NgxDll.cpp" line="299"/>
         <source>Checksum mismatch: the download was rejected.</source>
         <translation>校验和不符：下载已被拒绝。</translation>
     </message>
     <message>
-        <location filename="../src/NgxDll.cpp" line="291"/>
+        <location filename="../src/NgxDll.cpp" line="302"/>
         <source>Could not unpack the release (no unzip nor bsdtar?).</source>
         <translation>无法解包 release（没有 unzip 或 bsdtar？）。</translation>
     </message>
@@ -1002,7 +1007,7 @@
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="133"/>
-        <location filename="../src/SetupWizard.cpp" line="180"/>
+        <location filename="../src/SetupWizard.cpp" line="181"/>
         <source>Download</source>
         <translation>下载</translation>
     </message>
@@ -1012,7 +1017,12 @@
         <translation>DLSS 5 文件夹</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="170"/>
+        <location filename="../src/SetupWizard.cpp" line="159"/>
+        <source>Nothing to install or prepare. Still being tested.</source>
+        <translation>无需安装或准备。仍在测试中。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="171"/>
         <source>No Wine/Proton found. Install Proton (Steam) or the wine package.</source>
         <translation>未找到 Wine/Proton。请安装 Proton（Steam）或 wine 软件包。</translation>
     </message>
@@ -1022,7 +1032,12 @@
         <translation>测试</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="399"/>
+        <location filename="../src/SetupWizard.cpp" line="179"/>
+        <source>NVIDIA&apos;s DLSS Super Resolution. With it the network runs at a lower resolution and the image comes back to the window&apos;s size.</source>
+        <translation>NVIDIA 的 DLSS 超级分辨率。使用后，神经网络以较低分辨率运行，图像再恢复到窗口大小。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="405"/>
         <source>Could not start the network process.</source>
         <translation>无法启动神经网络进程。</translation>
     </message>
@@ -1048,7 +1063,7 @@
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="66"/>
-        <location filename="../src/SetupWizard.cpp" line="237"/>
+        <location filename="../src/SetupWizard.cpp" line="238"/>
         <source>Super Resolution</source>
         <translation>Super Resolution</translation>
     </message>
@@ -1064,7 +1079,7 @@
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="89"/>
-        <location filename="../src/SetupWizard.cpp" line="271"/>
+        <location filename="../src/SetupWizard.cpp" line="272"/>
         <source>Continue</source>
         <translation>继续</translation>
     </message>
@@ -1119,213 +1134,203 @@
         <translation>可用，但不支持 DLSS Super Resolution。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="159"/>
-        <source>Nothing to install or prepare. Still being tested, and without DLSS Super Resolution.</source>
-        <translation>无需安装或准备。仍在测试中，且不支持 DLSS 超级分辨率。</translation>
-    </message>
-    <message>
-        <location filename="../src/SetupWizard.cpp" line="178"/>
-        <source>NVIDIA&apos;s file nvngx_dlss.dll, the one Streamline ships. With it the network runs at a lower resolution and the image comes back to the window&apos;s size.</source>
-        <translation>即 NVIDIA 的 nvngx_dlss.dll 文件，与 Streamline 附带的相同。有了它，网络以较低分辨率运行，画面再恢复到窗口大小。</translation>
-    </message>
-    <message>
-        <location filename="../src/SetupWizard.cpp" line="181"/>
+        <location filename="../src/SetupWizard.cpp" line="182"/>
         <source>About 60 MB, from NVIDIA&apos;s public SDK on GitHub</source>
         <translation>约 60 MB，来自 NVIDIA 在 GitHub 上的公开 SDK</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="185"/>
+        <location filename="../src/SetupWizard.cpp" line="186"/>
         <source>Back to Wine or Proton</source>
         <translation>返回 Wine 或 Proton</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="186"/>
+        <location filename="../src/SetupWizard.cpp" line="187"/>
         <source>Super Resolution needs a Proton, and you chose one that cannot run it. Switch to a Proton or go on without Super Resolution.</source>
         <translation>Super Resolution 需要 Proton，而你选择的版本无法运行它。请改用 Proton，或不使用 Super Resolution 继续。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="188"/>
+        <location filename="../src/SetupWizard.cpp" line="189"/>
         <source>This step is optional. You can also download it later, in the app&apos;s Super Resolution stage.</source>
         <translation>此步骤可选。之后也可在应用的 Super Resolution 阶段下载。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="202"/>
+        <location filename="../src/SetupWizard.cpp" line="203"/>
         <source>Image: %1</source>
         <translation>图像:%1</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="206"/>
+        <location filename="../src/SetupWizard.cpp" line="207"/>
         <source>Test again</source>
         <translation>再次测试</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="221"/>
+        <location filename="../src/SetupWizard.cpp" line="222"/>
         <source>Version %1</source>
         <translation>版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="225"/>
+        <location filename="../src/SetupWizard.cpp" line="226"/>
         <source>DLSS 5 network ready</source>
         <translation>DLSS 5 神经网络已就绪</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="225"/>
+        <location filename="../src/SetupWizard.cpp" line="226"/>
         <source>Download the DLSS 5 network</source>
         <translation>下载 DLSS 5 神经网络</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="228"/>
+        <location filename="../src/SetupWizard.cpp" line="229"/>
         <source>Checking and installing the DLSS 5 network</source>
         <translation>正在校验并安装 DLSS 5 神经网络</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="228"/>
+        <location filename="../src/SetupWizard.cpp" line="229"/>
         <source>Downloading the DLSS 5 network</source>
         <translation>正在下载 DLSS 5 神经网络</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="230"/>
+        <location filename="../src/SetupWizard.cpp" line="231"/>
         <source>Network installed</source>
         <translation>网络已安装</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="230"/>
+        <location filename="../src/SetupWizard.cpp" line="231"/>
         <source>nvngx_dlssnr.dll, version %1</source>
         <translation>nvngx_dlssnr.dll，版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="234"/>
+        <location filename="../src/SetupWizard.cpp" line="235"/>
         <source>Preparing the Wine prefix. It may take a minute.</source>
         <translation>正在准备 Wine 前缀，可能需要一分钟。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="237"/>
+        <location filename="../src/SetupWizard.cpp" line="238"/>
         <source>Super Resolution ready</source>
         <translation>Super Resolution 已就绪</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="237"/>
+        <location filename="../src/SetupWizard.cpp" line="238"/>
         <source>Download Super Resolution</source>
         <translation>下载 Super Resolution</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="240"/>
+        <location filename="../src/SetupWizard.cpp" line="241"/>
         <source>Downloading DLSS Super Resolution</source>
         <translation>正在下载 DLSS Super Resolution</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="242"/>
+        <location filename="../src/SetupWizard.cpp" line="243"/>
         <source>Super Resolution installed</source>
         <translation>Super Resolution 已安装</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="242"/>
+        <location filename="../src/SetupWizard.cpp" line="243"/>
         <source>Version %1. Turn it on in the app&apos;s Super Resolution stage.</source>
         <translation>版本 %1。请在应用的 Super Resolution 阶段开启。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="246"/>
+        <location filename="../src/SetupWizard.cpp" line="247"/>
         <source>All set!</source>
         <translation>一切就绪！</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="246"/>
+        <location filename="../src/SetupWizard.cpp" line="247"/>
         <source>The test did not pass</source>
         <translation>测试未通过</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="246"/>
+        <location filename="../src/SetupWizard.cpp" line="247"/>
         <source>Testing on your GPU</source>
         <translation>正在你的 GPU 上测试</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="247"/>
+        <location filename="../src/SetupWizard.cpp" line="248"/>
         <source>Drag the divider to see what the network changes in the picture.</source>
         <translation>拖动分隔线，查看网络对画面的改变。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="248"/>
+        <location filename="../src/SetupWizard.cpp" line="249"/>
         <source>The scene goes through the network in real time, to confirm that everything works.</source>
         <translation>场景实时通过网络，以确认一切正常。</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="249"/>
+        <location filename="../src/SetupWizard.cpp" line="250"/>
         <source>%1 passes of the network on your GPU</source>
         <translation>网络在你的 GPU 上运行 %1 遍</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="252"/>
+        <location filename="../src/SetupWizard.cpp" line="253"/>
         <source>The test passed</source>
         <translation>测试通过</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="259"/>
-        <location filename="../src/SetupWizard.cpp" line="261"/>
+        <location filename="../src/SetupWizard.cpp" line="260"/>
+        <location filename="../src/SetupWizard.cpp" line="262"/>
         <source>Downloading</source>
         <translation>下载中</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="259"/>
+        <location filename="../src/SetupWizard.cpp" line="260"/>
         <source>To download</source>
         <translation>待下载</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="260"/>
+        <location filename="../src/SetupWizard.cpp" line="261"/>
         <source>Preparing</source>
         <translation>准备中</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="260"/>
+        <location filename="../src/SetupWizard.cpp" line="261"/>
         <source>To choose</source>
         <translation>待选择</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="261"/>
+        <location filename="../src/SetupWizard.cpp" line="262"/>
         <source>Without it</source>
         <translation>不使用</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="261"/>
+        <location filename="../src/SetupWizard.cpp" line="262"/>
         <source>Optional</source>
         <translation>可选</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Passed</source>
         <translation>已通过</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Testing</source>
         <translation>测试中</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Failed</source>
         <translation>失败</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Comes last</source>
         <translation>最后一步</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="271"/>
+        <location filename="../src/SetupWizard.cpp" line="272"/>
         <source>Skip</source>
         <translation>跳过</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="278"/>
+        <location filename="../src/SetupWizard.cpp" line="279"/>
         <source>Live on your GPU: %1 passes, %2 ms per frame at best</source>
         <translation>在你的 GPU 上实时运行：%1 遍，每帧最快 %2 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="337"/>
+        <location filename="../src/SetupWizard.cpp" line="343"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>无法下载 DLSS Super Resolution：</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="398"/>
+        <location filename="../src/SetupWizard.cpp" line="404"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>未在应用旁边找到神经网络进程（nvngx.dll.exe）。</translation>
     </message>
@@ -1427,22 +1432,17 @@
         <translation>神经网络进程意外结束（代码 %1）。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="103"/>
+        <location filename="../src/WorkerClient.cpp" line="104"/>
         <source>The driver&apos;s NGX runtime (_nvngx.dll) is not in the Wine prefix.</source>
         <translation>驱动的 NGX 运行时（_nvngx.dll）不在 Wine 前缀中。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="104"/>
+        <location filename="../src/WorkerClient.cpp" line="105"/>
         <source>The driver&apos;s NGX runtime is incompatible with DLSS Super Resolution.</source>
         <translation>驱动的 NGX 运行时与 DLSS 超级分辨率不兼容。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="105"/>
-        <source>DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).</source>
-        <translation>DLSS 超级分辨率未能启动（前缀需要来自 Proton 的 DXVK-NVAPI）。</translation>
-    </message>
-    <message>
-        <location filename="../src/WorkerClient.cpp" line="106"/>
+        <location filename="../src/WorkerClient.cpp" line="107"/>
         <source>DLSS Super Resolution could not create the upscaler. Turn it off under Super Resolution.</source>
         <translation>DLSS Super Resolution 无法创建放大器。请在 Super Resolution 中将其关闭。</translation>
     </message>
@@ -1452,52 +1452,57 @@
         <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="107"/>
+        <location filename="../src/WorkerClient.cpp" line="106"/>
+        <source>DLSS Super Resolution did not start (in a Wine, it needs DXVK-NVAPI from a Proton).</source>
+        <translation>DLSS 超级分辨率未能启动（在 Wine 中需要 Proton 提供的 DXVK-NVAPI）。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="108"/>
         <source>Vulkan is not available to the network process, or the driver lacks what the network needs.</source>
         <translation>神经网络进程无法使用 Vulkan，或驱动缺少神经网络所需的功能。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="108"/>
+        <location filename="../src/WorkerClient.cpp" line="109"/>
         <source>Could not load the DLSS 5 DLL.</source>
         <translation>无法加载 DLSS 5 DLL。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="109"/>
+        <location filename="../src/WorkerClient.cpp" line="110"/>
         <source>The chosen DLL is not the DLSS 5 network.</source>
         <translation>所选的 DLL 不是 DLSS 5 神经网络。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="110"/>
+        <location filename="../src/WorkerClient.cpp" line="111"/>
         <source>This DLSS 5 DLL version is not supported (the architecture patch was not found).</source>
         <translation>不支持此 DLSS 5 DLL 版本（未找到架构补丁）。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="111"/>
+        <location filename="../src/WorkerClient.cpp" line="112"/>
         <source>NVIDIA refused to start the network (NGX). Check the driver.</source>
         <translation>NVIDIA 拒绝启动神经网络（NGX）。请检查驱动。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="112"/>
+        <location filename="../src/WorkerClient.cpp" line="113"/>
         <source>The DLSS 5 network refused this image size.</source>
         <translation>DLSS 5 神经网络拒绝了此图像尺寸。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="113"/>
+        <location filename="../src/WorkerClient.cpp" line="114"/>
         <source>The DLSS 5 network failed on a frame.</source>
         <translation>DLSS 5 神经网络在某帧上失败。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="114"/>
+        <location filename="../src/WorkerClient.cpp" line="115"/>
         <source>The network process could not open the shared memory.</source>
         <translation>神经网络进程无法打开共享内存。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="115"/>
+        <location filename="../src/WorkerClient.cpp" line="116"/>
         <source>Error talking to the network process.</source>
         <translation>与神经网络进程通信时出错。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="117"/>
+        <location filename="../src/WorkerClient.cpp" line="118"/>
         <source>Network process error: </source>
         <translation>神经网络进程错误： </translation>
     </message>

@@ -111,94 +111,95 @@
 <context>
     <name>LiveFlow</name>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="109"/>
+        <location filename="../src/LiveFlow.cpp" line="119"/>
         <source>The network stopped responding.</source>
         <translation>A rede parou de responder.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="144"/>
-        <location filename="../src/LiveFlow.cpp" line="444"/>
+        <location filename="../src/LiveFlow.cpp" line="154"/>
+        <location filename="../src/LiveFlow.cpp" line="454"/>
         <source>Screen sharing was interrupted.</source>
         <translation>O compartilhamento da tela foi interrompido.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="144"/>
+        <location filename="../src/LiveFlow.cpp" line="154"/>
         <source>The captured window was closed.</source>
         <translation>A janela capturada foi fechada.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="151"/>
+        <location filename="../src/LiveFlow.cpp" line="161"/>
         <source>The network was running without Proton: choose a Proton under DLSS 5 network if it happens again.</source>
         <translation>A rede estava rodando sem Proton: se acontecer de novo, escolha um Proton em Rede do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="225"/>
+        <location filename="../src/LiveFlow.cpp" line="235"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="227"/>
+        <location filename="../src/LiveFlow.cpp" line="237"/>
         <source>%1 ms/frame</source>
         <translation>%1 ms/quadro</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="228"/>
+        <location filename="../src/LiveFlow.cpp" line="238"/>
         <source>DLSS %1 ms</source>
         <translation>DLSS %1 ms</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="229"/>
+        <location filename="../src/LiveFlow.cpp" line="239"/>
         <source>Input %1 ms</source>
         <translation>Entrada %1 ms</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="344"/>
+        <location filename="../src/LiveFlow.cpp" line="354"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLL do DLSS 5: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="346"/>
+        <location filename="../src/LiveFlow.cpp" line="356"/>
         <source>No Wine/Proton found.</source>
         <translation>Nenhum Wine/Proton encontrado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="349"/>
+        <location filename="../src/LiveFlow.cpp" line="359"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="386"/>
+        <location filename="../src/LiveFlow.cpp" line="396"/>
         <source>The network did not start without Proton. Using %1.</source>
         <translation>A rede não iniciou sem Proton. Usando %1.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="449"/>
-        <location filename="../src/LiveFlow.cpp" line="460"/>
+        <location filename="../src/LiveFlow.cpp" line="459"/>
+        <location filename="../src/LiveFlow.cpp" line="470"/>
         <source>Could not open PipeWire.</source>
         <translation>Não foi possível abrir o PipeWire.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="482"/>
-        <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under Super Resolution.</source>
-        <translation>O nvngx_dlss.dll do DLSS Super Resolution não foi baixado. Ligue de novo em Super Resolution.</translation>
+        <location filename="../src/LiveFlow.cpp" line="490"/>
+        <location filename="../src/LiveFlow.cpp" line="496"/>
+        <source>DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution.</source>
+        <translation>O DLSS Super Resolution não foi baixado. Ligue-o de novo em Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="487"/>
+        <location filename="../src/LiveFlow.cpp" line="501"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>Não foi possível preparar o processo da rede para o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="492"/>
+        <location filename="../src/LiveFlow.cpp" line="506"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="509"/>
+        <location filename="../src/LiveFlow.cpp" line="523"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS Frame Generation indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="521"/>
+        <location filename="../src/LiveFlow.cpp" line="535"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>Geração de quadros FSR 3.1 indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
@@ -208,12 +209,12 @@
         <translation>O monitor %1 não está conectado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="416"/>
+        <location filename="../src/LiveFlow.cpp" line="426"/>
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>A janela capturada não foi encontrada na tela. Ligue de novo com a janela na frente.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="400"/>
+        <location filename="../src/LiveFlow.cpp" line="410"/>
         <source>The GPU stopped responding. Turn it on again to start over.</source>
         <translation>A GPU parou de responder. Ligue de novo para recomeçar.</translation>
     </message>
@@ -421,11 +422,6 @@
         <translation>A DLL 310.9.16 traz dois modelos. O de qualidade custa cerca de 2x o tempo da rede por quadro.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="312"/>
-        <source>Downloads nvngx_dlss.dll (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
-        <translation>Baixa a nvngx_dlss.dll (~60 MB) do SDK público do DLSS da NVIDIA no GitHub.</translation>
-    </message>
-    <message>
         <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Wine / Proton</source>
         <translation>Wine / Proton</translation>
@@ -588,14 +584,14 @@
         <translation>O visual do jogo. Escolha um ponto de partida e ajuste o que quiser.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="271"/>
-        <source>The Wine or Proton the network runs in, or none. DLSS Super Resolution needs a Proton: with it on, one is used anyway.</source>
-        <translation>O Wine ou Proton em que a rede roda, ou nenhum. O DLSS Super Resolution precisa de um Proton: com ele ligado, um Proton é usado mesmo assim.</translation>
-    </message>
-    <message>
         <location filename="../src/MainWindow.cpp" line="301"/>
         <source>The network runs smaller and DLSS brings the image back to the window&apos;s size.</source>
         <translation>A rede roda menor e o DLSS devolve a imagem ao tamanho da janela.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="312"/>
+        <source>Downloads DLSS Super Resolution (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
+        <translation>Baixa o DLSS Super Resolution (~60 MB) do SDK público do DLSS da NVIDIA, no GitHub.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="323"/>
@@ -721,47 +717,50 @@
         <translation>A rede DLSS 5 está atualizada (versão %1).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894"/>
+        <location filename="../src/MainWindow.cpp" line="896"/>
         <source>DLSS Super Resolution, version %1</source>
         <translation>DLSS Super Resolution, versão %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894"/>
+        <location filename="../src/MainWindow.cpp" line="896"/>
         <source>DLSS Super Resolution, not downloaded</source>
         <translation>DLSS Super Resolution, não baixado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="900"/>
+        <location filename="../src/MainWindow.cpp" line="902"/>
+        <location filename="../src/MainWindow.cpp" line="919"/>
         <source>Downloading %1…</source>
         <translation>Baixando %1…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="902"/>
+        <location filename="../src/MainWindow.cpp" line="904"/>
+        <location filename="../src/MainWindow.cpp" line="921"/>
         <source>Downloading %1… %2%</source>
         <translation>Baixando %1… %2%</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="909"/>
+        <location filename="../src/MainWindow.cpp" line="919"/>
+        <location filename="../src/MainWindow.cpp" line="921"/>
         <source>NVIDIA DLSS Super Resolution (~60 MB)</source>
         <translation>NVIDIA DLSS Super Resolution (~60 MB)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="921"/>
+        <location filename="../src/MainWindow.cpp" line="933"/>
         <source>AMD FSR 3.1 frame generation, on FLOW MFG&apos;s motion estimate. x2 only; the HUD comes out softer than with FLOW MFG.</source>
         <translation>Geração de quadros AMD FSR 3.1, sobre a estimativa de movimento do FLOW MFG. Só x2; o HUD sai mais borrado que no FLOW MFG.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="932"/>
+        <location filename="../src/MainWindow.cpp" line="944"/>
         <source>NVIDIA DLSS Frame Generation (~7 MB)</source>
         <translation>NVIDIA DLSS Frame Generation (~7 MB)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="938"/>
+        <location filename="../src/MainWindow.cpp" line="950"/>
         <source>Could not download DLSS Frame Generation: </source>
         <translation>Não foi possível baixar o DLSS Frame Generation: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="945"/>
+        <location filename="../src/MainWindow.cpp" line="957"/>
         <source>Restarting the app to turn DLSS Frame Generation on for this GPU…</source>
         <translation>Reiniciando o app para ativar o DLSS Frame Generation nesta GPU…</translation>
     </message>
@@ -833,6 +832,11 @@
         <translation>Sair</translation>
     </message>
     <message>
+        <location filename="../src/MainWindow.cpp" line="271"/>
+        <source>The Wine or Proton the network runs in, or none.</source>
+        <translation>O Wine ou Proton em que a rede roda, ou nenhum.</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="543"/>
         <source>Menu</source>
         <translation>Menu</translation>
@@ -858,34 +862,35 @@
         <translation>%1 (desconectado)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="873"/>
+        <location filename="../src/MainWindow.cpp" line="875"/>
         <source>Checking for a newer DLSS Super Resolution…</source>
         <translation>Procurando uma versão mais nova do DLSS Super Resolution…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="884"/>
+        <location filename="../src/MainWindow.cpp" line="886"/>
         <source>Could not check for updates: </source>
         <translation>Não consegui procurar atualizações: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="886"/>
+        <location filename="../src/MainWindow.cpp" line="872"/>
+        <location filename="../src/MainWindow.cpp" line="888"/>
         <source>DLSS Super Resolution is up to date.</source>
         <translation>O DLSS Super Resolution já está atualizado.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="279"/>
-        <location filename="../src/MainWindow.cpp" line="895"/>
+        <location filename="../src/MainWindow.cpp" line="897"/>
         <source>Update</source>
         <translation>Atualizar</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="278"/>
-        <location filename="../src/MainWindow.cpp" line="895"/>
+        <location filename="../src/MainWindow.cpp" line="897"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="914"/>
+        <location filename="../src/MainWindow.cpp" line="926"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>Não consegui baixar o DLSS Super Resolution: </translation>
     </message>
@@ -948,18 +953,18 @@
         <translation>O release mais novo não tem DLL nem somas de verificação.</translation>
     </message>
     <message>
-        <location filename="../src/NgxDll.cpp" line="258"/>
+        <location filename="../src/NgxDll.cpp" line="269"/>
         <source>No space for the temporary download.</source>
         <translation>Sem espaço para o download temporário.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="938"/>
-        <location filename="../src/NgxDll.cpp" line="288"/>
+        <location filename="../src/MainWindow.cpp" line="950"/>
+        <location filename="../src/NgxDll.cpp" line="299"/>
         <source>Checksum mismatch: the download was rejected.</source>
         <translation>Soma de verificação difere: o download foi rejeitado.</translation>
     </message>
     <message>
-        <location filename="../src/NgxDll.cpp" line="291"/>
+        <location filename="../src/NgxDll.cpp" line="302"/>
         <source>Could not unpack the release (no unzip nor bsdtar?).</source>
         <translation>Não foi possível descompactar o release (sem unzip nem bsdtar?).</translation>
     </message>
@@ -1002,7 +1007,7 @@
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="133"/>
-        <location filename="../src/SetupWizard.cpp" line="180"/>
+        <location filename="../src/SetupWizard.cpp" line="181"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
@@ -1012,7 +1017,12 @@
         <translation>Pasta do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="170"/>
+        <location filename="../src/SetupWizard.cpp" line="159"/>
+        <source>Nothing to install or prepare. Still being tested.</source>
+        <translation>Nada para instalar nem preparar. Ainda em teste.</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="171"/>
         <source>No Wine/Proton found. Install Proton (Steam) or the wine package.</source>
         <translation>Nenhum Wine/Proton encontrado. Instale o Proton (Steam) ou o pacote wine.</translation>
     </message>
@@ -1022,7 +1032,12 @@
         <translation>Teste</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="399"/>
+        <location filename="../src/SetupWizard.cpp" line="179"/>
+        <source>NVIDIA&apos;s DLSS Super Resolution. With it the network runs at a lower resolution and the image comes back to the window&apos;s size.</source>
+        <translation>O DLSS Super Resolution da NVIDIA. Com ele a rede roda em uma resolução menor e a imagem volta ao tamanho da janela.</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="405"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
@@ -1048,7 +1063,7 @@
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="66"/>
-        <location filename="../src/SetupWizard.cpp" line="237"/>
+        <location filename="../src/SetupWizard.cpp" line="238"/>
         <source>Super Resolution</source>
         <translation>Super Resolution</translation>
     </message>
@@ -1064,7 +1079,7 @@
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="89"/>
-        <location filename="../src/SetupWizard.cpp" line="271"/>
+        <location filename="../src/SetupWizard.cpp" line="272"/>
         <source>Continue</source>
         <translation>Continuar</translation>
     </message>
@@ -1119,213 +1134,203 @@
         <translation>Funciona, mas sem o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="159"/>
-        <source>Nothing to install or prepare. Still being tested, and without DLSS Super Resolution.</source>
-        <translation>Nada para instalar nem preparar. Ainda em teste, e sem o DLSS Super Resolution.</translation>
-    </message>
-    <message>
-        <location filename="../src/SetupWizard.cpp" line="178"/>
-        <source>NVIDIA&apos;s file nvngx_dlss.dll, the one Streamline ships. With it the network runs at a lower resolution and the image comes back to the window&apos;s size.</source>
-        <translation>É o arquivo nvngx_dlss.dll da NVIDIA, o mesmo que vem no Streamline. Com ele a rede roda numa resolução menor e a imagem volta ao tamanho da janela.</translation>
-    </message>
-    <message>
-        <location filename="../src/SetupWizard.cpp" line="181"/>
+        <location filename="../src/SetupWizard.cpp" line="182"/>
         <source>About 60 MB, from NVIDIA&apos;s public SDK on GitHub</source>
         <translation>Cerca de 60 MB, do SDK público da NVIDIA no GitHub</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="185"/>
+        <location filename="../src/SetupWizard.cpp" line="186"/>
         <source>Back to Wine or Proton</source>
         <translation>Voltar para Wine ou Proton</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="186"/>
+        <location filename="../src/SetupWizard.cpp" line="187"/>
         <source>Super Resolution needs a Proton, and you chose one that cannot run it. Switch to a Proton or go on without Super Resolution.</source>
         <translation>O Super Resolution precisa de um Proton, e o que você escolheu não consegue rodá-lo. Troque para um Proton ou siga sem o Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="188"/>
+        <location filename="../src/SetupWizard.cpp" line="189"/>
         <source>This step is optional. You can also download it later, in the app&apos;s Super Resolution stage.</source>
         <translation>Este passo é opcional. Você também pode baixar depois, na etapa Super Resolution do app.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="202"/>
+        <location filename="../src/SetupWizard.cpp" line="203"/>
         <source>Image: %1</source>
         <translation>Imagem: %1</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="206"/>
+        <location filename="../src/SetupWizard.cpp" line="207"/>
         <source>Test again</source>
         <translation>Testar de novo</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="221"/>
+        <location filename="../src/SetupWizard.cpp" line="222"/>
         <source>Version %1</source>
         <translation>Versão %1</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="225"/>
+        <location filename="../src/SetupWizard.cpp" line="226"/>
         <source>DLSS 5 network ready</source>
         <translation>Rede do DLSS 5 pronta</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="225"/>
+        <location filename="../src/SetupWizard.cpp" line="226"/>
         <source>Download the DLSS 5 network</source>
         <translation>Baixe a rede do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="228"/>
+        <location filename="../src/SetupWizard.cpp" line="229"/>
         <source>Checking and installing the DLSS 5 network</source>
         <translation>Conferindo e instalando a rede do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="228"/>
+        <location filename="../src/SetupWizard.cpp" line="229"/>
         <source>Downloading the DLSS 5 network</source>
         <translation>Baixando a rede do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="230"/>
+        <location filename="../src/SetupWizard.cpp" line="231"/>
         <source>Network installed</source>
         <translation>Rede instalada</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="230"/>
+        <location filename="../src/SetupWizard.cpp" line="231"/>
         <source>nvngx_dlssnr.dll, version %1</source>
         <translation>nvngx_dlssnr.dll, versão %1</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="234"/>
+        <location filename="../src/SetupWizard.cpp" line="235"/>
         <source>Preparing the Wine prefix. It may take a minute.</source>
         <translation>Preparando o prefixo do Wine. Pode levar um minuto.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="237"/>
+        <location filename="../src/SetupWizard.cpp" line="238"/>
         <source>Super Resolution ready</source>
         <translation>Super Resolution pronto</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="237"/>
+        <location filename="../src/SetupWizard.cpp" line="238"/>
         <source>Download Super Resolution</source>
         <translation>Baixe o Super Resolution</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="240"/>
+        <location filename="../src/SetupWizard.cpp" line="241"/>
         <source>Downloading DLSS Super Resolution</source>
         <translation>Baixando o DLSS Super Resolution</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="242"/>
+        <location filename="../src/SetupWizard.cpp" line="243"/>
         <source>Super Resolution installed</source>
         <translation>Super Resolution instalado</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="242"/>
+        <location filename="../src/SetupWizard.cpp" line="243"/>
         <source>Version %1. Turn it on in the app&apos;s Super Resolution stage.</source>
         <translation>Versão %1. Ligue na etapa Super Resolution do app.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="246"/>
+        <location filename="../src/SetupWizard.cpp" line="247"/>
         <source>All set!</source>
         <translation>Pronto!</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="246"/>
+        <location filename="../src/SetupWizard.cpp" line="247"/>
         <source>The test did not pass</source>
         <translation>O teste não passou</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="246"/>
+        <location filename="../src/SetupWizard.cpp" line="247"/>
         <source>Testing on your GPU</source>
         <translation>Testando na sua GPU</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="247"/>
+        <location filename="../src/SetupWizard.cpp" line="248"/>
         <source>Drag the divider to see what the network changes in the picture.</source>
         <translation>Arraste a divisória para ver o que a rede muda na imagem.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="248"/>
+        <location filename="../src/SetupWizard.cpp" line="249"/>
         <source>The scene goes through the network in real time, to confirm that everything works.</source>
         <translation>A cena passa pela rede em tempo real, para confirmar que tudo funciona.</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="249"/>
+        <location filename="../src/SetupWizard.cpp" line="250"/>
         <source>%1 passes of the network on your GPU</source>
         <translation>%1 passadas da rede na sua placa</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="252"/>
+        <location filename="../src/SetupWizard.cpp" line="253"/>
         <source>The test passed</source>
         <translation>O teste passou</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="259"/>
-        <location filename="../src/SetupWizard.cpp" line="261"/>
+        <location filename="../src/SetupWizard.cpp" line="260"/>
+        <location filename="../src/SetupWizard.cpp" line="262"/>
         <source>Downloading</source>
         <translation>Baixando</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="259"/>
+        <location filename="../src/SetupWizard.cpp" line="260"/>
         <source>To download</source>
         <translation>Falta baixar</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="260"/>
+        <location filename="../src/SetupWizard.cpp" line="261"/>
         <source>Preparing</source>
         <translation>Preparando</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="260"/>
+        <location filename="../src/SetupWizard.cpp" line="261"/>
         <source>To choose</source>
         <translation>Falta escolher</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="261"/>
+        <location filename="../src/SetupWizard.cpp" line="262"/>
         <source>Without it</source>
         <translation>Sem ele</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="261"/>
+        <location filename="../src/SetupWizard.cpp" line="262"/>
         <source>Optional</source>
         <translation>Opcional</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Passed</source>
         <translation>Passou</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Testing</source>
         <translation>Testando</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Failed</source>
         <translation>Falhou</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="262"/>
+        <location filename="../src/SetupWizard.cpp" line="263"/>
         <source>Comes last</source>
         <translation>Por último</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="271"/>
+        <location filename="../src/SetupWizard.cpp" line="272"/>
         <source>Skip</source>
         <translation>Pular</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="278"/>
+        <location filename="../src/SetupWizard.cpp" line="279"/>
         <source>Live on your GPU: %1 passes, %2 ms per frame at best</source>
         <translation>Ao vivo na sua placa: %1 passadas, %2 ms por quadro no melhor momento</translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="337"/>
+        <location filename="../src/SetupWizard.cpp" line="343"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>Não consegui baixar o DLSS Super Resolution: </translation>
     </message>
     <message>
-        <location filename="../src/SetupWizard.cpp" line="398"/>
+        <location filename="../src/SetupWizard.cpp" line="404"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
@@ -1427,22 +1432,17 @@
         <translation>O processo da rede terminou inesperadamente (código %1).</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="103"/>
+        <location filename="../src/WorkerClient.cpp" line="104"/>
         <source>The driver&apos;s NGX runtime (_nvngx.dll) is not in the Wine prefix.</source>
         <translation>O runtime NGX do driver (_nvngx.dll) não está no prefixo do Wine.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="104"/>
+        <location filename="../src/WorkerClient.cpp" line="105"/>
         <source>The driver&apos;s NGX runtime is incompatible with DLSS Super Resolution.</source>
         <translation>O runtime NGX do driver é incompatível com o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="105"/>
-        <source>DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).</source>
-        <translation>O DLSS Super Resolution não iniciou (o prefixo precisa do DXVK-NVAPI de um Proton).</translation>
-    </message>
-    <message>
-        <location filename="../src/WorkerClient.cpp" line="106"/>
+        <location filename="../src/WorkerClient.cpp" line="107"/>
         <source>DLSS Super Resolution could not create the upscaler. Turn it off under Super Resolution.</source>
         <translation>O DLSS Super Resolution não conseguiu criar o upscaler. Desligue em Super Resolution.</translation>
     </message>
@@ -1452,52 +1452,57 @@
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="107"/>
+        <location filename="../src/WorkerClient.cpp" line="106"/>
+        <source>DLSS Super Resolution did not start (in a Wine, it needs DXVK-NVAPI from a Proton).</source>
+        <translation>O DLSS Super Resolution não iniciou (no Wine, ele precisa do DXVK-NVAPI de um Proton).</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="108"/>
         <source>Vulkan is not available to the network process, or the driver lacks what the network needs.</source>
         <translation>O Vulkan não está disponível para o processo da rede, ou o driver não tem o que a rede precisa.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="108"/>
+        <location filename="../src/WorkerClient.cpp" line="109"/>
         <source>Could not load the DLSS 5 DLL.</source>
         <translation>Não foi possível carregar a DLL do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="109"/>
+        <location filename="../src/WorkerClient.cpp" line="110"/>
         <source>The chosen DLL is not the DLSS 5 network.</source>
         <translation>A DLL escolhida não é a rede do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="110"/>
+        <location filename="../src/WorkerClient.cpp" line="111"/>
         <source>This DLSS 5 DLL version is not supported (the architecture patch was not found).</source>
         <translation>Esta versão da DLL do DLSS 5 não é suportada (o ajuste de arquitetura não foi encontrado).</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="111"/>
+        <location filename="../src/WorkerClient.cpp" line="112"/>
         <source>NVIDIA refused to start the network (NGX). Check the driver.</source>
         <translation>A NVIDIA recusou iniciar a rede (NGX). Verifique o driver.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="112"/>
+        <location filename="../src/WorkerClient.cpp" line="113"/>
         <source>The DLSS 5 network refused this image size.</source>
         <translation>A rede do DLSS 5 recusou este tamanho de imagem.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="113"/>
+        <location filename="../src/WorkerClient.cpp" line="114"/>
         <source>The DLSS 5 network failed on a frame.</source>
         <translation>A rede do DLSS 5 falhou ao processar um quadro.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="114"/>
+        <location filename="../src/WorkerClient.cpp" line="115"/>
         <source>The network process could not open the shared memory.</source>
         <translation>O processo da rede não conseguiu abrir a memória compartilhada.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="115"/>
+        <location filename="../src/WorkerClient.cpp" line="116"/>
         <source>Error talking to the network process.</source>
         <translation>Erro de comunicação com o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="117"/>
+        <location filename="../src/WorkerClient.cpp" line="118"/>
         <source>Network process error: </source>
         <translation>Erro no processo da rede: </translation>
     </message>

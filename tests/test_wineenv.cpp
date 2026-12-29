@@ -56,7 +56,7 @@ private slots:
         QCOMPARE(chooseRunner(all, "", false).wineBin, QString("/a/wine")); // never the experimental one unasked
         QCOMPARE(chooseRunner(all, "/b/wine", true).wineBin, QString("/b/wine"));
         QVERIFY(chooseRunner(all, kNativeRunner, false).native());
-        QCOMPARE(chooseRunner(all, kNativeRunner, true).wineBin, QString("/a/wine")); // DLSS SR needs a Wine
+        QCOMPARE(chooseRunner(all, kNativeRunner, true).wineBin, QString("/a/wine")); // asked for a Wine
         QVERIFY(chooseRunner(findRunners({}, true), "", false).native()); // no Wine at all
         QVERIFY(chooseRunner(findRunners({}, true), "", true).wineBin.isEmpty());
     }

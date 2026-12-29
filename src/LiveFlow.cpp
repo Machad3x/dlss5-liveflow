@@ -98,6 +98,16 @@ QString nativeWorkerPath() {
 
 QList<WineInfo> findRunners() { return findRunners(findWines(), !nativeWorkerPath().isEmpty()); }
 
+bool nativeSrBuilt() {
+#ifdef LF_HAVE_DLSS_FG // the same SDK
+    return true;
+#else
+    return false;
+#endif
+}
+
+WineInfo runnerFor(const Settings &s) { return chooseRunner(findRunners(), s.winePath, s.upscaler && !nativeSrBuilt()); }
+
 LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     qRegisterMetaType<QSharedPointer<QImage>>();
     m_hideTimer.setSingleShot(true);
@@ -342,7 +352,7 @@ void LiveFlow::start(const Settings &s) {
 
     const NgxDllInfo dll = validateNgxDll(s.dllPath);
     if (!dll.ok) return fail(QCoreApplication::translate("LiveFlow", "DLSS 5 DLL: ") + dll.error);
-    const WineInfo wine = chooseRunner(findRunners(), s.winePath, s.upscaler);
+    const WineInfo wine = runnerFor(s);
     if (wine.wineBin.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "No Wine/Proton found."));
     m_native = wine.native();
     const QString exe = m_native ? nativeWorkerPath() : workerExePath();
@@ -377,7 +387,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     // Before anything is captured, a network that does not start without Proton starts again in one.
     auto workerFailed = [this, s, native = wine.native()](const QString &why) {
         QList<WineInfo> wines = findWines();
-        if (!native || wines.isEmpty()) return finish(State::Error, why);
+        if (!native || wines.isEmpty() || (s.upscaler && !srReady(srDllDir(), false))) return finish(State::Error, why); // nothing to fall back to
         log("without Proton: " + why + " - trying " + wines[0].label);
         Settings again = s; again.winePath = wines[0].wineBin;
         QMetaObject::invokeMethod(this, [this, again, label = wines[0].label, gen = m_startGen] { // not inside the worker's own signal
@@ -476,10 +486,14 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     env.insert("LF_NR_PRESET", QString::number(s.model)); // read when the worker creates the network
     env.insert("LF_SR_PRESET", QString::number(s.srPreset));
     QString workerExe = exe;
-    if (s.upscaler) {
+    if (s.upscaler && wine.native()) {
+        if (!srReady(srDllDir(), true)) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution."));
+        env.insert("LF_SR_DIR", srDllDir());
+        addNvmlShim(env);
+    } else if (s.upscaler) {
         // The driver's NGX core loads nvngx_dlss.dll from the worker's own folder: run a copy that sits beside it.
         const QString dir = srDllDir();
-        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution's nvngx_dlss.dll was not downloaded. Turn it on again under Super Resolution."));
+        if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution."));
         if (!prepareSrRuntime(wine, prefix, &err)) return fail(err);
         workerExe = dir + "/nvngx.dll.exe";
         if (QFileInfo(workerExe).size() != QFileInfo(exe).size() || QFileInfo(workerExe).lastModified() < QFileInfo(exe).lastModified()) {

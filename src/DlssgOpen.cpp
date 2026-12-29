@@ -64,6 +64,8 @@ static unsigned nvkNvmlArch(const NvkDevice &dev) {
     }
 }
 
+static QByteArray nvmlUuid(const NvkDevice &dev) { return "GPU-" + QUuid::fromRfc4122(dev.uuid).toByteArray(QUuid::WithoutBraces); }
+
 // NVIDIA's PTX assembler. NVK has no PTX compiler, and part of DLSS FG has bytecode for RTX 40 only.
 static QString ptxas() {
     const QString own = qEnvironmentVariable("LF_PTXAS");
@@ -91,7 +93,7 @@ void dlssgOpenRelaunch(const QStringList &args) {
             const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/nvk-cubins";
             QDir().mkpath(cache);
             qputenv("DLSSG_OPEN_NVK_ARCH", QByteArray::number(arch));
-            qputenv("DLSSG_OPEN_NVK_UUID", "GPU-" + QUuid::fromRfc4122(dev.uuid).toByteArray(QUuid::WithoutBraces));
+            qputenv("DLSSG_OPEN_NVK_UUID", nvmlUuid(dev));
             qputenv("DLSSG_OPEN_PTXAS", ptxas().toLocal8Bit());
             qputenv("DLSSG_OPEN_PTXAS_CACHE", cache.toLocal8Bit());
             QByteArrayList flags = qgetenv("NVK_EXPERIMENTAL").split(',');
@@ -133,4 +135,16 @@ void stripDlssgOpen(QProcessEnvironment &env) {
     drop("VK_ADD_LAYER_PATH", dir);
     drop("VK_INSTANCE_LAYERS", kLayer);
     for (const char *v : kVars) env.remove(v);
+}
+
+void addNvmlShim(QProcessEnvironment &env) {
+    const QString dir = dlssgOpenDir();
+    if (dir.isEmpty() || nvidiaModuleLoaded()) return;
+    const NvkDevice dev = nvkDevice();
+    const unsigned arch = nvkNvmlArch(dev);
+    if (!arch) return;
+    const QString old = env.value("LD_LIBRARY_PATH");
+    env.insert("LD_LIBRARY_PATH", old.isEmpty() ? dir : dir + ':' + old);
+    env.insert("DLSSG_OPEN_NVK_ARCH", QString::number(arch));
+    env.insert("DLSSG_OPEN_NVK_UUID", QString::fromLatin1(nvmlUuid(dev)));
 }
