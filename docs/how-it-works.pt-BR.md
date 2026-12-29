@@ -76,6 +76,8 @@ O NVK tem suporte experimental a DLSS desde o Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`
 1. **zstd:** o código da placa vem comprimido na DLL, e o NVK não descomprime.
 2. **Pilha e janelas de memória:** os programas da rede leem esses endereços de campos que o NVK deixa em zero.
 3. **Constantes:** alguns programas do Super Resolution e do FG leem as suas em um banco que o NVK não liga.
+4. **Funções externas:** 11 programas da biblioteca do Super Resolution para Linux (modelo K) citam uma função que só existe no CUDA,
+   para erros internos. O NVK recusava esses programas, e as bordas saíam com um padrão de grade.
 
 O pacote `nvidia-utils` continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
 também precisa do `ptxas` da NVIDIA (do pacote `cuda`, ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para

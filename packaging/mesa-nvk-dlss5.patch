@@ -1,5 +1,5 @@
 diff --git a/src/nouveau/cubin/nv_cubin.c b/src/nouveau/cubin/nv_cubin.c
-index a973d1ee..8961d9b8 100644
+index a973d1e..61b8839 100644
 --- a/src/nouveau/cubin/nv_cubin.c
 +++ b/src/nouveau/cubin/nv_cubin.c
 @@ -78,6 +78,26 @@ nv_cubin_module_get_static_smem_size(struct nv_cubin_module *module,
@@ -29,6 +29,15 @@ index a973d1ee..8961d9b8 100644
  static bool
  nv_cubin_function_parse_base_nvinfo(struct nv_cubin_module *module,
                                      struct nv_cubin_function *function)
+@@ -212,7 +232,7 @@ nv_cubin_function_init(struct nv_cubin_module *module,
+    memset(function, 0, sizeof(*function));
+ 
+    if (symbol->st_size == 0)
+-      return nv_cubin_error("Function with no size!");
++      return nv_cubin_error("Defined function with no size!");
+ 
+    size_t code_section_index = symbol->st_shndx;
+    if (code_section_index == SHN_UNDEF)
 @@ -245,6 +265,8 @@ nv_cubin_function_init(struct nv_cubin_module *module,
     function->static_smem_size =
        nv_cubin_module_get_static_smem_size(module, symbol_name);
@@ -38,8 +47,21 @@ index a973d1ee..8961d9b8 100644
     if (module->abi < NV_ELF_OSABI_41) {
        /* old version has SHF_BARRIERS in .sectionheader */
        const uint8_t shf_barriers = (code_section_header->sh_flags >> 20) & 0xf;
+@@ -316,6 +338,12 @@ nv_cubin_module_parse_functions(struct nv_cubin_module *module)
+              ELF64_ST_VISIBILITY(symbol->st_other) != STV_DEFAULT)
+             continue;
+ 
++         /* Defined by CUDA's driver, not by the module: __assertfail, which
++          * a kernel only calls when one of its assertions fails.
++          */
++         if (symbol->st_shndx == SHN_UNDEF)
++            continue;
++
+          uint32_t function_idx = module->function_count++;
+          module->functions =
+             realloc(module->functions,
 diff --git a/src/nouveau/cubin/nv_cubin.h b/src/nouveau/cubin/nv_cubin.h
-index 75c58586..282c202c 100644
+index 75c5858..282c202 100644
 --- a/src/nouveau/cubin/nv_cubin.h
 +++ b/src/nouveau/cubin/nv_cubin.h
 @@ -30,6 +30,10 @@ struct nv_cubin_function {
@@ -54,7 +76,7 @@ index 75c58586..282c202c 100644
     uint32_t slm_size;
     uint32_t gpr_count;
 diff --git a/src/nouveau/cubin/nv_fatbin.c b/src/nouveau/cubin/nv_fatbin.c
-index 93fece7c..73c799f8 100644
+index 93fece7..73c799f 100644
 --- a/src/nouveau/cubin/nv_fatbin.c
 +++ b/src/nouveau/cubin/nv_fatbin.c
 @@ -6,8 +6,15 @@
@@ -162,7 +184,7 @@ index 93fece7c..73c799f8 100644
  
  bool
 diff --git a/src/nouveau/cubin/nv_fatbin.h b/src/nouveau/cubin/nv_fatbin.h
-index 43f5a6dd..ee0bd3cf 100644
+index 43f5a6d..ee0bd3c 100644
 --- a/src/nouveau/cubin/nv_fatbin.h
 +++ b/src/nouveau/cubin/nv_fatbin.h
 @@ -19,8 +19,14 @@ struct nv_fatbin {
@@ -182,7 +204,7 @@ index 43f5a6dd..ee0bd3cf 100644
  bool nv_is_sm_compatible(uint32_t device_sm, uint32_t requested_sm, bool backwards_compat);
  
 diff --git a/src/nouveau/cubin/nv_fatbin_defs.h b/src/nouveau/cubin/nv_fatbin_defs.h
-index d4af529a..3b7dd51d 100644
+index d4af529..3b7dd51 100644
 --- a/src/nouveau/cubin/nv_fatbin_defs.h
 +++ b/src/nouveau/cubin/nv_fatbin_defs.h
 @@ -25,10 +25,17 @@ struct nv_fatbin_object_header_t {
@@ -206,7 +228,7 @@ index d4af529a..3b7dd51d 100644
  #endif
 \ No newline at end of file
 diff --git a/src/nouveau/vulkan/nvk_cubin.c b/src/nouveau/vulkan/nvk_cubin.c
-index d8ed1e3e..80264129 100644
+index d8ed1e3..8026412 100644
 --- a/src/nouveau/vulkan/nvk_cubin.c
 +++ b/src/nouveau/vulkan/nvk_cubin.c
 @@ -55,7 +55,8 @@ nvk_cubin_module_init(struct nvk_device *dev, struct nvk_cubin_module *module,
@@ -333,7 +355,7 @@ index d8ed1e3e..80264129 100644
     nvk_cmd_dispatch_with_root(cmd, &shader, root, root_size, pLaunchInfo->gridDimX,
                                pLaunchInfo->gridDimY, pLaunchInfo->gridDimZ);
 diff --git a/src/nouveau/vulkan/nvk_cubin.h b/src/nouveau/vulkan/nvk_cubin.h
-index 5d7e9657..72d4c10a 100644
+index 5d7e965..72d4c10 100644
 --- a/src/nouveau/vulkan/nvk_cubin.h
 +++ b/src/nouveau/vulkan/nvk_cubin.h
 @@ -15,6 +15,9 @@ struct nvk_cubin_module {

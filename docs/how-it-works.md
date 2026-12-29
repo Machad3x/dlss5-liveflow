@@ -76,6 +76,8 @@ NVK has had experimental DLSS support since Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, 
 1. **zstd:** the DLL's GPU code is compressed, and NVK does not decompress it.
 2. **Stack and memory windows:** the network's kernels read them from fields that NVK leaves at zero.
 3. **Constants:** some kernels of Super Resolution and FG read theirs from a constant bank that NVK does not bind.
+4. **External functions:** 11 kernels of Super Resolution's Linux library (model K) name a function that only exists in CUDA, for
+   failed assertions. NVK rejected them, which left a grid pattern along the edges.
 
 NVIDIA's user-space package (`nvidia-utils`) stays installed for its NGX files; its kernel module is not used. DLSS FG also
 needs NVIDIA's `ptxas` (in the `cuda` package, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
