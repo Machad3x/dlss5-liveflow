@@ -8,6 +8,7 @@
 #include "DlssgOpen.h"
 #include <QStandardPaths>
 #include <vulkan/vulkan.h>
+#include <link.h>
 #include <vector>
 
 static const char *const kSystemCompatRoot = "/usr/share/steam/compatibilitytools.d";
@@ -155,7 +156,13 @@ NvkDevice nvkDevice() {
         VkPhysicalDeviceProperties2 p2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &drv};
         vkGetPhysicalDeviceProperties2(pd, &p2);
         if (drv.driverID == VK_DRIVER_ID_MESA_NVK) {
-            found = {QString::fromUtf8(p.deviceName), QByteArray(reinterpret_cast<const char *>(id.deviceUUID), VK_UUID_SIZE)};
+            found = {QString::fromUtf8(p.deviceName), QByteArray(reinterpret_cast<const char *>(id.deviceUUID), VK_UUID_SIZE), {}};
+            // the last one loaded: a driver from before a switch (NvkDriver.h) may still be in use
+            dl_iterate_phdr([](dl_phdr_info *i, size_t, void *out) {
+                const QString lib = QString::fromLocal8Bit(i->dlpi_name);
+                if (lib.contains("libvulkan_nouveau")) static_cast<NvkDevice *>(out)->driverLib = lib;
+                return 0;
+            }, &found);
             break;
         }
     }

@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include "MainWindow.h"
 #include "NgxDll.h"
+#include "NvkDriver.h"
 #include "SetupWizard.h"
 #include "WineEnv.h"
 #include "Shortcuts.h"
@@ -38,6 +39,7 @@ int main(int argc, char **argv) {
     QApplication::setDesktopFileName("dlss5-liveflow");
     QApplication::setWindowIcon(appIcon());
     applyLanguage(Settings::load(settingsPath()).language);
+    useOwnNvk();
     QCommandLineParser cli;
     cli.addHelpOption();
     cli.addOption({"headless-on", QCoreApplication::translate("main", "Starts Live Flow without a window (testing).")});

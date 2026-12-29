@@ -58,6 +58,7 @@ public:
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
     void setHud(const Settings &s) { m_hudOn = s.hudOn(); m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!m_hudOn) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }
+    void driverChanged() { if (m_vk) m_gpuLost = true; } // Vulkan has another driver: the next start makes a new device
 signals:
     void stateChanged(LiveFlow::State state, QString message);
     void stats(double fps, double netMs, QSize size, double shownFps); // the last second; shownFps counts the generated frames too

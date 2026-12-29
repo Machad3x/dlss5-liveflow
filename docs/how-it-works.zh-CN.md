@@ -79,15 +79,15 @@ NVK 从 Mesa 26.2 起提供实验性的 DLSS 支持（`NVK_EXPERIMENTAL=dlss`，
 （在 `cuda` 包中，或用 `LF_PTXAS` 指定路径）：FG 的一部分只带有 RTX 40 的代码，而 NVK 无法编译其余部分。首次启动时会生成
 这些代码并保存在应用的缓存中。
 
-打过补丁的驱动可以放在单独的文件夹里，不必替换系统的 Mesa：
+应用会自动完成：当 RTX 显卡使用没有补丁（或补丁过时）的 NVK 时，会出现提示并引导至 **NVK 驱动** 页面（首次设置也会多出一步）。
+它会检查编译工具、下载 Mesa 源代码（以 SHA512 校验）、只编译 NVK，并在编译结果上运行网络，同时显示进度和日志。驱动安装在
+`~/.local/share/dlss5-liveflow/nvk/`，仅供本应用使用；系统的 Mesa 不会改变。用 `VK_DRIVER_FILES` 指定的驱动优先。
+
+如果缺少编译所需的程序，应用会给出安装命令。测试只覆盖网络，不包括超分辨率和 FG。
+
+手动进行同样的编译：
 
 ```sh
-git clone --depth 1 --branch mesa-26.3.3 https://gitlab.freedesktop.org/mesa/mesa.git
-cd mesa
-git apply /path/to/dlss5-liveflow/packaging/mesa-nvk-dlss5.patch
-meson setup build --prefix="$HOME/.local/share/mesa-nvk-dlss5" -Dbuildtype=release -Dvulkan-drivers=nouveau \
-    -Dgallium-drivers= -Dplatforms=wayland,x11 -Dopengl=false -Dglx=disabled -Degl=disabled -Dgbm=disabled \
-    -Dgles1=disabled -Dgles2=disabled -Dllvm=enabled -Dzstd=enabled
-ninja -C build install
+packaging/nvk-build.sh packaging/mesa-nvk-dlss5.patch /tmp/nvk-build "$HOME/.local/share/mesa-nvk-dlss5"
 VK_DRIVER_FILES="$HOME/.local/share/mesa-nvk-dlss5/share/vulkan/icd.d/nouveau_icd.x86_64.json" dlss5-liveflow
 ```

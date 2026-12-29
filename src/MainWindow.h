@@ -50,7 +50,7 @@ signals:
     // the user picked another language: the app makes the window again in it (settings already saved)
     void languageRequested(const QString &code);
 public:
-    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, PageCount };
+    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Driver, PageCount }; // Driver: only on Mesa's NVK
     void showPage(int page);
     int page() const;
 protected:
@@ -81,6 +81,8 @@ private:
     QWidget *buildSuperRes();
     QWidget *buildFrameGen();
     QWidget *buildDisplay();
+    QWidget *buildDriver();
+    void showDriver(); // its bar and the notice follow the driver in use
     void wire(); // the settings into the controls, then the controls to their handlers
     void refresh();      // the bars' values, the home page and the headline follow m_s and Live Flow
     void showFrameGen(); // the frame generation controls, here and on the home page
@@ -94,6 +96,8 @@ private:
     QWidget *fields(const QList<QWidget *> &cells);
     int m_columns = 0;
     QPushButton *m_onOff = nullptr;
+    QWidget *m_nvkNotice = nullptr;
+    QLabel *m_nvkNoticeText = nullptr;
     QWidget *m_windowField = nullptr, *m_monitorField = nullptr, *m_hudStats = nullptr;
     QComboBox *m_mode = nullptr, *m_monitor = nullptr;
     void fillMonitors();

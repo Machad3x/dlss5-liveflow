@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include "Style.h"
 #include "NgxDll.h"
+#include "NvkPanel.h"
 #include "WineEnv.h"
 #include "AboutDialog.h"
 #include "Language.h"
@@ -121,10 +122,16 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     outer->addWidget(buildSidebar());
     auto *right = new QVBoxLayout; right->setContentsMargins(0, 0, 0, 0); right->setSpacing(0);
     m_error = textLabel({}, "error", true); m_error->setObjectName("error"); m_error->setContentsMargins(48, 32, 48, 0); m_error->hide();
+    m_nvkNotice = new QFrame; m_nvkNotice->setObjectName("nvkNotice"); m_nvkNotice->hide();
+    auto *notice = new QHBoxLayout(m_nvkNotice); notice->setContentsMargins(44, 14, 48, 14); notice->setSpacing(20);
+    m_nvkNoticeText = textLabel({}, "", true);
+    auto *fix = pushButton(tr("Fix it"), "", "nvkFix");
+    connect(fix, &QPushButton::clicked, this, [this] { showPage(Driver); });
+    notice->addWidget(m_nvkNoticeText, 1); notice->addWidget(fix);
     m_pages = new QStackedWidget;
-    right->addWidget(m_error); right->addWidget(m_pages, 1);
+    right->addWidget(m_nvkNotice); right->addWidget(m_error); right->addWidget(m_pages, 1);
     outer->addLayout(right, 1);
-    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay()}) { // by Page
+    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildDriver()}) { // by Page
         auto *scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
         auto *page = new QWidget; page->setObjectName("page");
         auto *v = new QVBoxLayout(page); v->setContentsMargins(48, 52, 48, 40);
@@ -143,6 +150,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         refresh();
     });
     connect(m_lf, &LiveFlow::restoreTokenChanged, this, [this](const QByteArray &t) { m_s.restoreToken = t; save(); });
+    auto *nvk = NvkBuilder::instance();
+    connect(nvk, &NvkBuilder::changed, this, &MainWindow::showDriver);
+    connect(nvk, &NvkBuilder::driverChanged, this, [this] { m_lf->driverChanged(); restartIfOn(); });
+    connect(m_pages, &QStackedWidget::currentChanged, this, &MainWindow::showDriver);
+    showDriver();
+    nvk->detect();
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
 
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -170,15 +183,16 @@ QWidget *MainWindow::buildSidebar() {
     m_status = textLabel(tr("Off"), "muted"); m_status->setObjectName("status");
     power->addWidget(m_onOff); power->addWidget(m_status);
     v->addLayout(power);
-    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display")};
+    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display"), tr("NVK driver")};
     for (int i = 0; i < PageCount; i++) {
-        auto *b = new StageBar(names[i], i == Home); b->setObjectName(QString("bar%1").arg(i));
+        auto *b = new StageBar(names[i], i == Home || i == Driver); b->setObjectName(QString("bar%1").arg(i));
         connect(b, &QAbstractButton::toggled, this, [this, i](bool on) { if (on) m_pages->setCurrentIndex(i); });
         m_bars << b;
-        v->addWidget(b);
+        if (i == Driver) v->insertWidget(v->indexOf(m_bars[Home]) + 1, b); // about the computer, not a stage
+        else v->addWidget(b);
         if (i == Home) v->addSpacing(12);
     }
-    m_bars.last()->setLast(true);
+    m_bars[Display]->setLast(true);
     v->addStretch();
     auto *foot = new QHBoxLayout; foot->setContentsMargins(14, 12, 24, 16);
     auto *keys = textLabel(tr("Ctrl+Alt+L turns it on and off"), "note");
@@ -357,6 +371,23 @@ QWidget *MainWindow::buildDisplay() {
     return page;
 }
 
+QWidget *MainWindow::buildDriver() {
+    return new NvkPanel(NvkBuilder::instance(), [this] {
+        return NvkBuilder::Test{chooseRunner(findRunners(), m_s.winePath, false), validateNgxDll(m_s.dllPath).ok ? m_s.dllPath : QString()};
+    }, "title");
+}
+
+void MainWindow::showDriver() {
+    auto *nvk = NvkBuilder::instance();
+    const NvkPatch p = nvk->patch();
+    m_bars[Driver]->setVisible(p != NvkPatch::NotNvk);
+    m_nvkNotice->setVisible((p == NvkPatch::Missing || p == NvkPatch::Outdated) && page() != Driver);
+    m_nvkNoticeText->setText(nvk->busy() ? tr("Compiling the patched NVK driver. You can keep using the app.")
+                             : p == NvkPatch::Outdated ? tr("Your patched NVK driver is outdated. DLSS FG can crash the GPU with it.")
+                                                       : tr("DLSS 5 needs a patched NVK driver, and yours does not have the patch."));
+    m_nvkNotice->findChild<QPushButton *>("nvkFix")->setText(nvk->busy() ? tr("See progress") : tr("Fix it"));
+}
+
 QWidget *MainWindow::fields(const QList<QWidget *> &cells) {
     auto *w = new QWidget;
     auto *g = new QGridLayout(w); g->setContentsMargins(0, 0, 0, 0); g->setHorizontalSpacing(56); g->setVerticalSpacing(14);
@@ -465,7 +496,7 @@ void MainWindow::refresh() {
                               m_s.fgEnabled ? QString("x%1, %2").arg(mult).arg(engineName(m_s.fgEngine)) : off,
                               m_s.hudOn() ? tr("With the HUD") : tr("No HUD")};
     const bool active[] = {false, true, true, m_s.upscaler, m_s.fgEnabled, true};
-    for (int i = Capture; i < PageCount; i++) { m_bars[i]->setValue(values[i]); m_bars[i]->setActive(on && active[i]); }
+    for (int i = Capture; i <= Display; i++) { m_bars[i]->setValue(values[i]); m_bars[i]->setActive(on && active[i]); }
 
     m_windowField->setVisible(!screen); m_monitorField->setVisible(screen); m_warning->setVisible(screen);
     m_homeWindow->setVisible(!screen); m_homeScreen->setVisible(screen);
