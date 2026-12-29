@@ -318,9 +318,9 @@ QWidget *MainWindow::buildSuperRes() {
     m_srModel->addItem(tr("Automatic"), 0);
     for (int i = 0; i < 4; i++) m_srModel->addItem(tr("Preset %1").arg(QChar('J' + i)), 10 + i);
     v->addWidget(fields({field(tr("Upscaling"), m_upscaler), field(tr("Resolution"), m_res, 250), field(tr("Auto (GPU)"), m_autoGpu), field(tr("SR model"), m_srModel, 250)}));
-    // NVIDIA's nvngx_dlss.dll, downloaded from its public SDK (first use of Upscaling, or here)
+    // NVIDIA's file (nvngx_dlss.dll, or the Linux library without Wine), downloaded from its public SDK (first use of Upscaling, or here)
     m_srInfo = textLabel({}, "note"); m_srInfo->setObjectName("srInfo");
-    m_srDownload = named(pushButton({}), "srDownload", tr("Downloads nvngx_dlss.dll (~60 MB) from NVIDIA's public DLSS SDK on GitHub."));
+    m_srDownload = named(pushButton({}), "srDownload", tr("Downloads DLSS Super Resolution (~60 MB) from NVIDIA's public DLSS SDK on GitHub."));
     v->addLayout(buttonRow(m_srInfo, {m_srDownload}));
     m_srWarning = textLabel({}, "note", true); m_srWarning->setObjectName("srWarning"); m_srWarning->hide();
     v->addWidget(m_srWarning);
@@ -433,9 +433,8 @@ QWidget *MainWindow::buildPreferences() {
     v->addLayout(buttonRow(m_supportNote, {logs, copy}));
     connect(logs, &QPushButton::clicked, this, [] { QDir().mkpath(logDir()); QDesktopServices::openUrl(QUrl::fromLocalFile(logDir())); });
     connect(copy, &QPushButton::clicked, this, [this] {
-        const QString sr = srDllDir() + "/nvngx_dlss.dll";
-        QGuiApplication::clipboard()->setText(systemReport(chooseRunner(findRunners(), m_s.winePath, m_s.upscaler).label,
-                                                           validateNgxDll(m_s.dllPath).version, isSrDll(sr) ? dllFileVersion(sr) : QString()));
+        QGuiApplication::clipboard()->setText(systemReport(runnerFor(m_s).label,
+                                                           validateNgxDll(m_s.dllPath).version, srFileVersion(srDllDir(), srNative())));
         m_supportNote->setText(tr("Copied. Paste it in the report."));
     });
     return page;
@@ -454,7 +453,7 @@ void MainWindow::fillRunners() {
 // What is picked, and, when Live Flow would run something else, what and why.
 void MainWindow::showRunner() {
     const QList<WineInfo> runners = findRunners();
-    const WineInfo picked = chooseRunner(runners, m_s.winePath, false), used = chooseRunner(runners, m_s.winePath, m_s.upscaler);
+    const WineInfo picked = chooseRunner(runners, m_s.winePath, false), used = runnerFor(m_s);
     const bool native = picked.native();
     m_native->setEnabled(!nativeWorkerPath().isEmpty()); m_withWine->setEnabled(m_wine->count() > 0);
     m_native->setChecked(native); m_withWine->setChecked(!native);
@@ -464,6 +463,7 @@ void MainWindow::showRunner() {
     if (used.wineBin.isEmpty()) note = tr("No Wine or Proton found. Install a Proton in Steam or the wine package.");
     else if (native && !used.native()) note = tr("Super Resolution is on, so the network runs in %1 for now.").arg(used.label);
     else if (used.wineBin != wished) note = tr("The one you chose is not on this computer any more. %1 is used.").arg(used.label);
+    else if (m_s.upscaler && !srReady(srDllDir(), used.native())) note = tr("Super Resolution needs another file for this choice. Its download is on the Super Resolution page.");
     m_wineNote->setText(note); m_wineNote->setVisible(!note.isEmpty());
 }
 
@@ -472,7 +472,7 @@ void MainWindow::pickRunner(const QString &winePath) {
     if (winePath != kNativeRunner) m_s.protonPath = winePath;
     else if (m_s.protonPath.isEmpty()) m_s.protonPath = m_wine->currentData().toString();
     m_s.winePath = winePath;
-    save(); showRunner(); restartIfOn();
+    save(); runnerChanged(); showRunner();
 }
 
 void MainWindow::fillGames() {
@@ -548,7 +548,7 @@ void MainWindow::wire() {
     connect(m_passes, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.passes = i + 1; m_lf->setPasses(m_s.passes); save(); });
     // Super Resolution
     connect(m_upscaler, &QCheckBox::toggled, this, [this](bool on) {
-        if (on && !isSrDll(srDllDir() + "/nvngx_dlss.dll")) { // first use: download, then turn on
+        if (on && !srReady(srDllDir(), srNative())) { // first use: download, then turn on
             const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(false);
             downloadSr([this](bool ok) {
                 if (!ok) return;
@@ -986,7 +986,9 @@ void MainWindow::applyGpuAuto() {
 void MainWindow::updateSr() {
     const QString path = srDllDir() + "/nvngx_dlss.dll";
     auto get = [this](bool ok) { if (ok && m_s.upscaler) restartIfOn(); };
-    if (!isSrDll(path)) { downloadSr(get); return; }
+    const bool native = srNative();
+    if (!srReady(srDllDir(), native)) { downloadSr(get); return; }
+    if (native) { m_srWarning->setText(tr("DLSS Super Resolution is up to date.")); m_srWarning->show(); return; } // pinned to the app's version
     if (!m_net) m_net = new QNetworkAccessManager(this);
     m_srDownload->setEnabled(false);
     m_srWarning->setText(tr("Checking for a newer DLSS Super Resolution…")); m_srWarning->show();
@@ -1008,9 +1010,9 @@ void MainWindow::updateSr() {
 }
 
 void MainWindow::showSrInfo() {
-    const QString path = srDllDir() + "/nvngx_dlss.dll";
-    const bool have = isSrDll(path);
-    m_srInfo->setText(have ? tr("DLSS Super Resolution, version %1").arg(dllFileVersion(path)) : tr("DLSS Super Resolution, not downloaded"));
+    const QString version = srFileVersion(srDllDir(), srNative());
+    const bool have = !version.isEmpty();
+    m_srInfo->setText(have ? tr("DLSS Super Resolution, version %1").arg(version) : tr("DLSS Super Resolution, not downloaded"));
     m_srDownload->setText(have ? tr("Update") : tr("Download"));
 }
 
@@ -1021,14 +1023,24 @@ void MainWindow::downloadFile(const QUrl &url, const QString &path, const QStrin
     downloadTo(m_net, url, path, [status, what](int percent) { status->setText(tr("Downloading %1… %2%").arg(what).arg(percent)); }, done);
 }
 
+// Whether Super Resolution would run without Wine: the two ways use different files.
+bool MainWindow::srNative() const { Settings s = m_s; s.upscaler = true; return runnerFor(s).native(); }
+
+void MainWindow::runnerChanged() {
+    showSrInfo();
+    if (!m_s.upscaler || srReady(srDllDir(), srNative())) { restartIfOn(); return; }
+    downloadSr([this](bool ok) { if (ok) restartIfOn(); });
+}
+
 void MainWindow::downloadSr(std::function<void(bool ok)> done) {
-    // nvngx_dlss.dll from NVIDIA's public DLSS SDK, into the app's ngx folder; a failed download keeps the one there.
+    // From NVIDIA's public DLSS SDK, into the app's ngx folder; a failed download keeps the one there.
     m_upscaler->setEnabled(false); m_srDownload->setEnabled(false);
-    const QString path = srDllDir() + "/nvngx_dlss.dll";
-    downloadFile(QUrl(kSrDllUrl), path, tr("NVIDIA DLSS Super Resolution (~60 MB)"), m_srWarning, [this, path, done](bool ok, const QString &error) {
-        ok = ok && isSrDll(path);
+    m_srWarning->setText(tr("Downloading %1…").arg(tr("NVIDIA DLSS Super Resolution (~60 MB)"))); m_srWarning->show();
+    if (!m_net) m_net = new QNetworkAccessManager(this);
+    downloadSrFile(m_net, srDllDir(), srNative(), [this](int percent) { m_srWarning->setText(tr("Downloading %1… %2%").arg(tr("NVIDIA DLSS Super Resolution (~60 MB)")).arg(percent)); },
+                   [this, done](bool ok, const QString &error) {
         m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
-        showSrInfo();
+        showSrInfo(); showRunner();
         if (ok) m_srWarning->hide();
         else { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + error); m_srWarning->show(); }
         done(ok);

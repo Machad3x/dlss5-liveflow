@@ -30,6 +30,8 @@ int jitterPhases(int scalePercent);
 QImage jitteredDownscale(const QImage &full, QSize out, QPointF jitter); // where nvngx_dlss.dll is downloaded (the app data ngx folder)
 LfNetParams toNetParams(const LookParams &p); // the network takes intensity <= 1; above that is app-side gain
 QString workerExePath(); // the Wine worker next to the app binary, or empty
+bool nativeSrBuilt(); // dlss5-net was built with DLSS SR (NVIDIA's NGX SDK)
+WineInfo runnerFor(const Settings &s); // what start(s) runs the network in
 QString nativeWorkerPath(); // the same for the Linux worker (dlss5-net), which needs no Wine
 QList<WineInfo> findRunners(); // every way to run the network on this machine
 

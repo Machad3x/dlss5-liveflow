@@ -39,7 +39,7 @@
 
 - **系统:** KDE Plasma 6(Wayland)。以下步骤适用于 Arch Linux 及其衍生版,例如 CachyOS。
 - **显卡:** NVIDIA RTX 20、30、40 或 50,并使用专有驱动。
-- **Wine 或 Steam Proton:** 神经网络在其中运行。DLSS Super Resolution 需要 Proton,例如 Proton-CachyOS。实验性模式[两者都不需要](docs/how-it-works.zh-CN.md#不使用-wine-或-proton实验性)。
+- **Wine 或 Steam Proton:** 神经网络在其中运行。此时 DLSS Super Resolution 需要 Proton,例如 Proton-CachyOS。实验性模式[两者都不需要](docs/how-it-works.zh-CN.md#不使用-wine-或-proton实验性)。
 
 ## 安装
 
@@ -60,7 +60,7 @@ makepkg -si
 
 1. **DLSS 5 神经网络:** 下载 `nvngx_dlssnr.dll`,或选择你自己的文件或其所在文件夹。
 2. **Wine 或 Proton:** 选择一个。应用会建立自己的前缀,不会影响你的游戏。
-3. **Super Resolution(可选):** 下载 `nvngx_dlss.dll`。也可以之后再下载。
+3. **Super Resolution(可选):** 下载 NVIDIA 的文件。也可以之后再下载。
 4. **测试:** 一张图像实时通过神经网络,以确认一切正常。
 
 然后打开游戏,点击 **开启**,并在 KDE 的对话框中选择窗口(仅首次)。
@@ -101,7 +101,7 @@ makepkg -si
 | DLAA | 100%,仅作抗锯齿 |
 
 关闭 **放大** 时,神经网络以窗口尺寸运行。首次开启时,应用会从
-[NVIDIA 的公开 SDK](https://github.com/NVIDIA/DLSS) 下载 `nvngx_dlss.dll`(约 60 MB)。
+[NVIDIA 的公开 SDK](https://github.com/NVIDIA/DLSS) 下载该文件(约 60 MB)。
 
 - **自动 (GPU)** 默认开启,会根据显卡的代际选择神经网络模型、分辨率和 SR 模型。手动选择其中任意一项都会将其关闭。
 - **SR 模型:** 自动模式遵循 NVIDIA(质量与平衡用 K,性能用 M,超级性能用 L)。也可以固定为 J、K、L 或 M。

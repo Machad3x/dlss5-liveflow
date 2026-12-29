@@ -50,7 +50,7 @@ QString systemReport(const QString &runner, const QString &dllVersion, const QSt
     return QString("DLSS 5 Live Flow %1\nSystem: %2, Linux %3\nDesktop: %4 (%5)\nGPU: %6\nDriver: %7\nNetwork runs in: %8\nnvngx_dlssnr.dll: %9\n")
                .arg(LF_VERSION, QSysInfo::prettyProductName(), QSysInfo::kernelVersion(), known(qEnvironmentVariable("XDG_CURRENT_DESKTOP")),
                     known(qEnvironmentVariable("XDG_SESSION_TYPE")), known(gpu), known(driver), known(runner), known(dllVersion))
-           + "nvngx_dlss.dll: " + known(srVersion) + "\nQt: " + qVersion() + "\n";
+           + "DLSS Super Resolution: " + known(srVersion) + "\nQt: " + qVersion() + "\n";
 }
 
 bool discardPrefix(const QString &prefixDir) {

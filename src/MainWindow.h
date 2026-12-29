@@ -19,7 +19,9 @@ public:
     ~MainWindow() override;
     bool useDll(const QString &fileOrDir); // validates, copies, saves; false shows why
 private:
-    void downloadSr(std::function<void(bool ok)> done); // nvngx_dlss.dll into srDllDir()
+    void downloadSr(std::function<void(bool ok)> done); // the current runner's DLSS SR file into srDllDir()
+    bool srNative() const;
+    void runnerChanged(); // m_s.winePath is new: with Super Resolution on, its file may have to be downloaded first
     void showSrInfo();
     // url into path (a failure keeps the old file); progress shown in `status` as "<what>… n%".
     void downloadFile(const QUrl &url, const QString &path, const QString &what, QLabel *status, std::function<void(bool ok, QString error)> done);

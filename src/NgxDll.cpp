@@ -196,10 +196,10 @@ void downloadTo(QNetworkAccessManager *net, const QUrl &url, const QString &path
     });
 }
 
-void downloadSrDll(QNetworkAccessManager *net, const QString &dir, const std::function<void(int percent)> &progress,
-                   const std::function<void(bool ok, const QString &err)> &done) {
-    const QString path = dir + "/nvngx_dlss.dll";
-    downloadTo(net, QUrl(kSrDllUrl), path, progress, [path, done](bool ok, const QString &err) { done(ok && isSrDll(path), err); });
+void downloadSrFile(QNetworkAccessManager *net, const QString &dir, bool native, const std::function<void(int percent)> &progress,
+                    const std::function<void(bool ok, const QString &err)> &done) {
+    downloadTo(net, QUrl(native ? kSrLibUrl : kSrDllUrl), dir + '/' + (native ? kSrLibName : "nvngx_dlss.dll"), progress,
+               [dir, native, done](bool ok, const QString &err) { done(ok && srReady(dir, native), err); });
 }
 
 void fetchNrRelease(const std::function<void(NrRelease)> &done) {
@@ -249,6 +249,17 @@ bool matchesSums(const QString &sumsText, const QString &path) {
 
 bool fgLibValid(const QString &dir) {
     return matchesSums(QString("%1  %2").arg(kFgLibSha256, kFgLibName), dir + "/" + kFgLibName);
+}
+
+bool srLibValid(const QString &dir) {
+    return matchesSums(QString("%1  %2").arg(kSrLibSha256, kSrLibName), dir + "/" + kSrLibName);
+}
+
+bool srReady(const QString &dir, bool native) { return native ? srLibValid(dir) : isSrDll(dir + "/nvngx_dlss.dll"); }
+
+QString srFileVersion(const QString &dir, bool native) {
+    if (!srReady(dir, native)) return {};
+    return native ? QString(kSrLibVersion) : dllFileVersion(dir + "/nvngx_dlss.dll");
 }
 
 void installNrRelease(const NrRelease &rel, const QString &ngxDir,

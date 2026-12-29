@@ -57,6 +57,14 @@ private slots:
         touch(dir.filePath("y.dll"), "MZ....NVSDK_NGX_VULKAN_CreateFeature....");
         QVERIFY(isSrDll(dir.filePath("y.dll")));
     }
+    void srFilePerRunner() { // each way of running the network has its own DLSS SR file
+        QTemporaryDir dir;
+        touch(dir.filePath("nvngx_dlss.dll"), "MZ....NVSDK_NGX_VULKAN_CreateFeature....");
+        QVERIFY(srReady(dir.path(), false) && !srReady(dir.path(), true));
+        touch(dir.filePath(kSrLibName), "not NVIDIA's");
+        QVERIFY(!srReady(dir.path(), true)); // pinned by its SHA256
+        QVERIFY(srFileVersion(dir.path(), true).isEmpty());
+    }
     void noArchPattern() {
         // the real DLL with its architecture check altered: a newer build the worker could not patch
         const QString real = QDir::homePath() + "/Downloads/nvngx_dlssnr.dll";

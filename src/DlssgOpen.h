@@ -17,5 +17,8 @@ void dlssgOpenRelaunch(const QStringList &args);
 bool dlssgOpenActive();
 // The folder with the shim and the layer, or empty when this build or install has none.
 QString dlssgOpenDir();
+// Mesa's NVK: NGX finds the card through NVML, which cannot start there. Puts the shim, answering with the real card,
+// in the environment of a Linux program that uses NGX (the network process with DLSS SR). Other drivers: nothing.
+void addNvmlShim(QProcessEnvironment &env);
 // Takes dlssg-open out of an environment handed to another program (the Wine worker).
 void stripDlssgOpen(QProcessEnvironment &env);
