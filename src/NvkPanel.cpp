@@ -80,7 +80,7 @@ void NvkPanel::refresh() {
     m_title->setText(busy && s != S::Test ? tr("Compiling the patched NVK") : busy ? tr("Testing on your GPU")
                      : ready ? tr("The patched NVK is in use") : p == NvkPatch::Outdated ? tr("The patched NVK is outdated") : tr("The NVK driver needs a patch"));
     m_lead->setText(ready ? tr("DLSS 5 runs on this driver. Compile it again only if something in it stopped working.")
-                    : p == NvkPatch::Outdated ? tr("The driver in use has only part of the patch, and DLSS FG can crash the GPU with it. The app can compile the current one.")
+                    : p == NvkPatch::Outdated ? tr("The driver in use has only part of the patch. Super Resolution and DLSS FG can fail with it, or even crash the GPU. The app can compile the current one.")
                     : tr("Your card runs on Mesa's NVK, and DLSS 5 only works on it with a patch. The app can compile a patched copy in a folder of its own, used only by Live Flow. Your system's Mesa does not change."));
     const QString stages[] = {{}, tr("Checking what is needed"), tr("Downloading Mesa"), tr("Preparing the build"), tr("Compiling"), tr("Installing in the app's folder"), tr("Testing the DLSS 5 network")};
     m_job->setVisible(busy);

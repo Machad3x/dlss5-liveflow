@@ -715,8 +715,8 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="386"/>
-        <source>Your patched NVK driver is outdated. DLSS FG can crash the GPU with it.</source>
-        <translation>您的 NVK 补丁驱动已过时。使用它时 DLSS FG 可能导致显卡崩溃。</translation>
+        <source>Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.</source>
+        <translation>您的 NVK 补丁驱动已过时。使用它时超分辨率和 DLSS FG 可能出错。</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="387"/>
@@ -1133,8 +1133,8 @@
     </message>
     <message>
         <location filename="../src/NvkPanel.cpp" line="83"/>
-        <source>The driver in use has only part of the patch, and DLSS FG can crash the GPU with it. The app can compile the current one.</source>
-        <translation>当前驱动只包含部分补丁，使用它时 DLSS FG 可能导致显卡崩溃。应用可以编译最新版本。</translation>
+        <source>The driver in use has only part of the patch. Super Resolution and DLSS FG can fail with it, or even crash the GPU. The app can compile the current one.</source>
+        <translation>当前驱动只包含部分补丁。使用它时超分辨率和 DLSS FG 可能出错，甚至导致显卡崩溃。应用可以编译最新版本。</translation>
     </message>
     <message>
         <location filename="../src/NvkPanel.cpp" line="84"/>

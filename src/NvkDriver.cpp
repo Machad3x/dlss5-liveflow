@@ -38,9 +38,12 @@ NvkPatch nvkPatchOf(const QString &driverLib) {
     const uchar *p = f.map(0, f.size());
     if (!p) return NvkPatch::Missing;
     const QByteArray lib = QByteArray::fromRawData(reinterpret_cast<const char *>(p), f.size());
-    // text only the patch brings: its first version had the decompression, and not yet the constants
+    // text only the patch brings: its first version had just the decompression
     if (!lib.contains("Failed to decompress bytecode in fatbin")) return NvkPatch::Missing;
-    if (!lib.contains(".nv.constant2.")) return NvkPatch::Outdated;
+    // what later versions added; a text counts from the moment the app's own patch has it
+    static const QByteArray patch = resource(":/nvk/mesa-nvk-dlss5.patch");
+    for (const char *text : {".nv.constant2.", "Defined function with no size!"})
+        if (patch.contains(text) && !lib.contains(text)) return NvkPatch::Outdated;
     const QString own = QDir(nvkRoot()).canonicalPath(), path = QFileInfo(driverLib).canonicalFilePath();
     if (!own.isEmpty() && path.startsWith(own + '/') && !path.startsWith(own + '/' + nvkBuildId() + '/')) return NvkPatch::Outdated;
     return NvkPatch::Current;

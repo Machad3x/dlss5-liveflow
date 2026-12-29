@@ -636,8 +636,8 @@
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="386"/>
-        <source>Your patched NVK driver is outdated. DLSS FG can crash the GPU with it.</source>
-        <translation>Seu driver NVK corrigido está desatualizado. O DLSS FG pode travar a placa com ele.</translation>
+        <source>Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.</source>
+        <translation>Seu driver NVK corrigido está desatualizado. O Super Resolution e o DLSS FG podem falhar com ele.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="387"/>
@@ -1133,8 +1133,8 @@
     </message>
     <message>
         <location filename="../src/NvkPanel.cpp" line="83"/>
-        <source>The driver in use has only part of the patch, and DLSS FG can crash the GPU with it. The app can compile the current one.</source>
-        <translation>O driver em uso tem só parte do patch, e o DLSS FG pode travar a placa com ele. O app pode compilar a versão atual.</translation>
+        <source>The driver in use has only part of the patch. Super Resolution and DLSS FG can fail with it, or even crash the GPU. The app can compile the current one.</source>
+        <translation>O driver em uso tem só parte do patch. O Super Resolution e o DLSS FG podem falhar com ele, ou até travar a placa. O app pode compilar a versão atual.</translation>
     </message>
     <message>
         <location filename="../src/NvkPanel.cpp" line="84"/>

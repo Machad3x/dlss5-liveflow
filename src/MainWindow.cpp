@@ -383,7 +383,7 @@ void MainWindow::showDriver() {
     m_bars[Driver]->setVisible(p != NvkPatch::NotNvk);
     m_nvkNotice->setVisible((p == NvkPatch::Missing || p == NvkPatch::Outdated) && page() != Driver);
     m_nvkNoticeText->setText(nvk->busy() ? tr("Compiling the patched NVK driver. You can keep using the app.")
-                             : p == NvkPatch::Outdated ? tr("Your patched NVK driver is outdated. DLSS FG can crash the GPU with it.")
+                             : p == NvkPatch::Outdated ? tr("Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.")
                                                        : tr("DLSS 5 needs a patched NVK driver, and yours does not have the patch."));
     m_nvkNotice->findChild<QPushButton *>("nvkFix")->setText(nvk->busy() ? tr("See progress") : tr("Fix it"));
 }

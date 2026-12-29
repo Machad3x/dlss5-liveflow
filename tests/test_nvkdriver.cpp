@@ -30,7 +30,7 @@ private slots:
     void cleanupTestCase() { QDir(nvkRoot()).removeRecursively(); }
     void buildId() { QVERIFY2(QRegularExpression("^\\d+\\.\\d+\\.\\d+-[0-9a-f]{8}$").match(nvkBuildId()).hasMatch(), qPrintable(nvkBuildId())); }
     void patchOfALibrary() {
-        const QByteArray zstd = "Failed to decompress bytecode in fatbin\n", constants = ".nv.constant2.%s\0";
+        const QByteArray zstd = "Failed to decompress bytecode in fatbin\n", constants = ".nv.constant2.%s\nDefined function with no size!\n"; // every text a version of the patch brought
         QCOMPARE(nvkPatchOf(dir.filePath("none")), NvkPatch::Missing);
         QCOMPARE(nvkPatchOf(write("a.so", "Mesa")), NvkPatch::Missing);
         QCOMPARE(nvkPatchOf(write("b.so", zstd)), NvkPatch::Outdated); // the patch's first version
