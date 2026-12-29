@@ -1,5 +1,5 @@
 // Pictures of the app's windows, drawn offscreen: manual_shot <out.png> [page] (uses a copy of the real settings file).
-// page: 0-5 the main window's (Home, Capture, DLSS 5 network, Super Resolution, Frame generation, Display), "on" Home
+// page: 0-6 the main window's (Home, Capture, DLSS 5 network, Super Resolution, Frame generation, Display, Settings), "on" Home
 // while running, "about", "menu", or "setup0" to "setup2". LF_LANG=pt_BR: in that language; LF_SIZE=900x700: at that size.
 // The setup's test needs the network: manual_wizard.
 #include "MainWindow.h"

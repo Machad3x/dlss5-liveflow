@@ -55,11 +55,11 @@ RTX 40/50 按 NVIDIA 发布的方式运行它。RTX 20/30 使用 [dlssg-open](ht
 
 ## 不使用 Wine 或 Proton（实验性）
 
-NVIDIA 只以 Windows DLL 的形式提供 DLSS 5 神经网络。在 **DLSS 5 神经网络** 中选择 **不使用 Proton（实验性）** 后，它会在 Linux 进程
+NVIDIA 只以 Windows DLL 的形式提供 DLSS 5 神经网络。在 **设置** 中选择 **不使用 Proton** 后，它会在 Linux 进程
 `dlss5-net`（[`worker/pe_loader.c`](../worker/pe_loader.c)）中运行：该进程加载 `nvngx_dlssnr.dll`，实现它调用的少量 Windows 函数，并把
 Vulkan 调用交给驱动。GPU 上的工作量不变，因此省去的是安装 Wine 和建立前缀，而不是 GPU 时间。
 
-- 如果神经网络或 Super Resolution 无法以这种方式启动，应用会改用找到的第一个 Wine 或 Proton。
+- 如果神经网络或 Super Resolution 无法以这种方式启动，应用会改用你上次选择的 Proton 或 Wine，没有则使用找到的第一个。
 - DLSS Super Resolution 在同一进程中运行，使用 NVIDIA 公开 SDK 中的 Linux 库（需另外下载，约 60 MB）。
   它需要驱动的 `libnvidia-ngx.so.1`（在 `nvidia-utils` 包中）。
 - 新版 DLL 可能调用加载器尚未实现的 Windows 函数；`~/.cache/dlss5-liveflow/worker.log` 会列出它们。
@@ -82,15 +82,15 @@ NVK 从 Mesa 26.2 起提供实验性的 DLSS 支持（`NVK_EXPERIMENTAL=dlss`，
 （在 `cuda` 包中，或用 `LF_PTXAS` 指定路径）：FG 的一部分只带有 RTX 40 的代码，而 NVK 无法编译其余部分。首次启动时会生成
 这些代码并保存在应用的缓存中。
 
-打过补丁的驱动可以放在单独的文件夹里，不必替换系统的 Mesa：
+应用会自动完成：当 RTX 显卡使用没有补丁（或补丁过时）的 NVK 时，会出现提示并引导至 **NVK 驱动** 页面（首次设置也会多出一步）。
+它会检查编译工具、下载 Mesa 源代码（以 SHA512 校验）、只编译 NVK，并在编译结果上运行网络，同时显示进度和日志。驱动安装在
+`~/.local/share/dlss5-liveflow/nvk/`，仅供本应用使用；系统的 Mesa 不会改变。用 `VK_DRIVER_FILES` 指定的驱动优先。
+
+如果缺少编译所需的程序，应用会给出 Arch、Fedora 和 Debian 系的安装命令；只在 Arch 上测试过，`apt` 还需要启用源代码仓库（`deb-src`）。测试只覆盖网络，不包括超分辨率和 FG。
+
+手动进行同样的编译：
 
 ```sh
-git clone --depth 1 --branch mesa-26.3.3 https://gitlab.freedesktop.org/mesa/mesa.git
-cd mesa
-git apply /path/to/dlss5-liveflow/packaging/mesa-nvk-dlss5.patch
-meson setup build --prefix="$HOME/.local/share/mesa-nvk-dlss5" -Dbuildtype=release -Dvulkan-drivers=nouveau \
-    -Dgallium-drivers= -Dplatforms=wayland,x11 -Dopengl=false -Dglx=disabled -Degl=disabled -Dgbm=disabled \
-    -Dgles1=disabled -Dgles2=disabled -Dllvm=enabled -Dzstd=enabled
-ninja -C build install
+packaging/nvk-build.sh packaging/mesa-nvk-dlss5.patch /tmp/nvk-build "$HOME/.local/share/mesa-nvk-dlss5"
 VK_DRIVER_FILES="$HOME/.local/share/mesa-nvk-dlss5/share/vulkan/icd.d/nouveau_icd.x86_64.json" dlss5-liveflow
 ```

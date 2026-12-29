@@ -4,22 +4,28 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QTimer>
+#include <QClipboard>
+#include <QDesktopServices>
+#include <QDir>
+#include <QProcess>
+#include "Desktop.h"
 #include "DlssgOpen.h"
 #include <QScreen>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include "Style.h"
 #include "NgxDll.h"
+#include "NvkPanel.h"
 #include "WineEnv.h"
 #include "AboutDialog.h"
 #include "Language.h"
-#include <QActionGroup>
 #include <QToolButton>
 #include <QFileDialog>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QStandardPaths>
 #include <QApplication>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -121,10 +127,16 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     outer->addWidget(buildSidebar());
     auto *right = new QVBoxLayout; right->setContentsMargins(0, 0, 0, 0); right->setSpacing(0);
     m_error = textLabel({}, "error", true); m_error->setObjectName("error"); m_error->setContentsMargins(48, 32, 48, 0); m_error->hide();
+    m_nvkNotice = new QFrame; m_nvkNotice->setObjectName("nvkNotice"); m_nvkNotice->hide();
+    auto *notice = new QHBoxLayout(m_nvkNotice); notice->setContentsMargins(44, 14, 48, 14); notice->setSpacing(20);
+    m_nvkNoticeText = textLabel({}, "", true);
+    auto *fix = pushButton(tr("Fix it"), "", "nvkFix");
+    connect(fix, &QPushButton::clicked, this, [this] { showPage(Driver); });
+    notice->addWidget(m_nvkNoticeText, 1); notice->addWidget(fix);
     m_pages = new QStackedWidget;
-    right->addWidget(m_error); right->addWidget(m_pages, 1);
+    right->addWidget(m_nvkNotice); right->addWidget(m_error); right->addWidget(m_pages, 1);
     outer->addLayout(right, 1);
-    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay()}) { // by Page
+    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildPreferences(), buildDriver()}) { // by Page
         auto *scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
         auto *page = new QWidget; page->setObjectName("page");
         auto *v = new QVBoxLayout(page); v->setContentsMargins(48, 52, 48, 40);
@@ -143,6 +155,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         refresh();
     });
     connect(m_lf, &LiveFlow::restoreTokenChanged, this, [this](const QByteArray &t) { m_s.restoreToken = t; save(); });
+    auto *nvk = NvkBuilder::instance();
+    connect(nvk, &NvkBuilder::changed, this, &MainWindow::showDriver);
+    connect(nvk, &NvkBuilder::driverChanged, this, [this] { m_lf->driverChanged(); restartIfOn(); });
+    connect(m_pages, &QStackedWidget::currentChanged, this, &MainWindow::showDriver);
+    showDriver();
+    nvk->detect();
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
 
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -170,19 +188,30 @@ QWidget *MainWindow::buildSidebar() {
     m_status = textLabel(tr("Off"), "muted"); m_status->setObjectName("status");
     power->addWidget(m_onOff); power->addWidget(m_status);
     v->addLayout(power);
-    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display")};
+    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display"), tr("Settings"), tr("NVK driver")};
+    // The stages scroll in a window too low for them; Settings, below, is always in sight.
+    auto *stages = new QWidget; stages->setObjectName("stages");
+    auto *sv = new QVBoxLayout(stages); sv->setContentsMargins(0, 0, 0, 0); sv->setSpacing(0);
+    auto *scroll = new QScrollArea; scroll->setObjectName("stagesScroll"); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); scroll->setFocusPolicy(Qt::NoFocus);
+    v->addWidget(scroll, 1);
+    auto *group = new QButtonGroup(side); // one page at a time, though the bars have two parents
     for (int i = 0; i < PageCount; i++) {
-        auto *b = new StageBar(names[i], i == Home); b->setObjectName(QString("bar%1").arg(i));
+        auto *b = new StageBar(names[i], i == Home || i == Preferences || i == Driver); b->setObjectName(QString("bar%1").arg(i));
         connect(b, &QAbstractButton::toggled, this, [this, i](bool on) { if (on) m_pages->setCurrentIndex(i); });
         m_bars << b;
-        v->addWidget(b);
-        if (i == Home) v->addSpacing(12);
+        group->addButton(b);
+        if (i == Driver) sv->insertWidget(sv->indexOf(m_bars[Home]) + 1, b); // about the computer, not a stage
+        else (i == Preferences ? v : sv)->addWidget(b);
+        if (i == Home) sv->addSpacing(12);
     }
-    m_bars.last()->setLast(true);
-    v->addStretch();
+    sv->addStretch();
+    scroll->setWidget(stages);
+    m_bars[Display]->setLast(true);
+    connect(m_bars[Preferences], &QAbstractButton::toggled, this, [this](bool on) { if (on) { fillRunners(); m_prefixNote->hide(); refresh(); } }); // a Proton may have been installed meanwhile
     auto *foot = new QHBoxLayout; foot->setContentsMargins(14, 12, 24, 16);
     auto *keys = textLabel(tr("Ctrl+Alt+L turns it on and off"), "note");
-    keys->setToolTip(tr("From anywhere, also in a game. Closing the window keeps the app in the tray."));
+    keys->setToolTip(tr("From anywhere, also in a game."));
     foot->addWidget(appMenuButton()); foot->addStretch(1); foot->addWidget(keys);
     v->addLayout(foot);
     return side;
@@ -267,11 +296,7 @@ QWidget *MainWindow::buildNetwork() {
     for (int i = 1; i <= 3; i++) m_passes->addItem(QString("%1x").arg(i), i);
     m_style = named(new Combo, "style"); // DLSSNR.Style, as the original's Modelo
     for (const QString &n : {tr("Default"), tr("Natural"), tr("Cinematic")}) m_style->addItem(n);
-    // Wine / Proton: where the network runs; DLSS SR needs a Proton (its DXVK-NVAPI)
-    m_wine = named(new Combo, "wine", tr("The Wine or Proton the network runs in, or none."));
-    for (const WineInfo &w : findRunners()) m_wine->addItem(w.label, w.wineBin);
-    if (!m_s.winePath.isEmpty() && m_wine->findData(m_s.winePath) < 0) m_wine->insertItem(0, m_s.winePath, m_s.winePath);
-    v->addWidget(fields(cells + QList<QWidget *>{field(tr("Model"), m_model), field(tr("Passes"), m_passes), field(tr("Style"), m_style), field(tr("Wine / Proton"), m_wine, 290)}));
+    v->addWidget(fields(cells + QList<QWidget *>{field(tr("Model"), m_model), field(tr("Passes"), m_passes), field(tr("Style"), m_style)}));
 
     // the DLSS 5 DLL in use, replaceable any time; the updater only shows for DLLs this app downloaded
     m_dllInfo = textLabel({}, "note"); m_dllInfo->setObjectName("dllInfo");
@@ -357,6 +382,143 @@ QWidget *MainWindow::buildDisplay() {
     return page;
 }
 
+QWidget *MainWindow::buildDriver() {
+    return new NvkPanel(NvkBuilder::instance(), [this] {
+        return NvkBuilder::Test{chooseRunner(findRunners(), m_s.winePath, false), validateNgxDll(m_s.dllPath).ok ? m_s.dllPath : QString()};
+    }, "title");
+}
+
+void MainWindow::showDriver() {
+    auto *nvk = NvkBuilder::instance();
+    const NvkPatch p = nvk->patch();
+    m_bars[Driver]->setVisible(p != NvkPatch::NotNvk); m_nvkRow->setVisible(p != NvkPatch::NotNvk);
+    m_nvkNotice->setVisible((p == NvkPatch::Missing || p == NvkPatch::Outdated) && page() != Driver);
+    m_nvkNoticeText->setText(nvk->busy() ? tr("Compiling the patched NVK driver. You can keep using the app.")
+                             : p == NvkPatch::Outdated ? tr("Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.")
+                                                       : tr("DLSS 5 needs a patched NVK driver, and yours does not have the patch."));
+    m_nvkNotice->findChild<QPushButton *>("nvkFix")->setText(nvk->busy() ? tr("See progress") : tr("Fix it"));
+}
+
+// What belongs to the computer and the app, not to a stage: how the network runs, how the app behaves, the games'
+// presets and what a bug report needs.
+QWidget *MainWindow::buildPreferences() {
+    auto *page = new QWidget;
+    auto *v = stagePage(page, tr("Settings"), tr("How the network runs on this computer, and how the app behaves."));
+    auto section = [v](const QString &name) {
+        v->addWidget(rule());
+        v->addWidget(textLabel(name, "strong"));
+    };
+
+    section(tr("Running the network"));
+    m_withWine = named(new Option(tr("With Proton or Wine"), tr("The most tested way.")), "runWine");
+    m_native = named(new Option(tr("Without Proton"), nativeWorkerPath().isEmpty() ? tr("Not included in this build of the app.") : tr("Native on Linux. Experimental.")), "runNative");
+    v->addWidget(fields({m_withWine, m_native}));
+    m_wine = named(new Combo, "wine", tr("The Wine or Proton the network runs in."));
+    m_prefixReset = named(pushButton(tr("Recreate")), "prefixReset", tr("Deletes the app's own Wine prefix; the next start makes a new one, in about a minute. Your games' prefixes are not touched."));
+    v->addWidget(fields({field(tr("Proton or Wine"), m_wine, 290), field(tr("The app's Wine prefix"), m_prefixReset)}));
+    m_wineNote = textLabel({}, "note", true); m_wineNote->setObjectName("wineNote"); v->addWidget(m_wineNote);
+    m_prefixNote = textLabel({}, "note", true); m_prefixNote->setObjectName("prefixNote"); m_prefixNote->hide(); v->addWidget(m_prefixNote);
+    auto *nvk = named(pushButton(tr("Open")), "openDriver", tr("Compile or test the patched copy of Mesa's NVK that DLSS 5 needs."));
+    connect(nvk, &QPushButton::clicked, this, [this] { showPage(Driver); });
+    m_nvkRow = field(tr("Patched NVK"), nvk); v->addWidget(m_nvkRow);
+    connect(m_withWine, &QAbstractButton::clicked, this, [this] { pickRunner(m_wine->currentData().toString()); });
+    connect(m_native, &QAbstractButton::clicked, this, [this] { pickRunner(kNativeRunner); });
+    connect(m_wine, &QComboBox::currentIndexChanged, this, [this] { pickRunner(m_wine->currentData().toString()); });
+    connect(m_prefixReset, &QPushButton::clicked, this, [this] {
+        m_prefixNote->setText(discardPrefix(defaultPrefixPath()) ? tr("Prefix deleted. The next start with Proton or Wine makes a new one.") : tr("Could not delete the prefix."));
+        m_prefixNote->show();
+        refresh();
+    });
+
+    section(tr("App"));
+    auto *lang = named(new Combo, "language");
+    for (const auto &[code, name] : languages()) lang->addItem(name, code);
+    lang->setCurrentIndex(qMax(0, lang->findData(m_s.language)));
+    connect(lang, &QComboBox::currentIndexChanged, this, [this, lang] {
+        m_s.language = lang->currentData().toString(); save();
+        emit languageRequested(m_s.language);
+    });
+    auto *start = named(new Toggle, "autostart", tr("Starts in the tray when you log in. The effect stays off until you turn it on."));
+    start->setChecked(autostartOn());
+    connect(start, &QCheckBox::toggled, this, [start](bool on) {
+        setAutostart(on);
+        const QSignalBlocker b(start); start->setChecked(autostartOn()); // what is really there
+    });
+    auto *tray = named(new Toggle, "closeToTray", tr("Closing the window keeps the app and the effect running. Off: closing quits the app."));
+    tray->setChecked(m_s.closeToTray);
+    connect(tray, &QCheckBox::toggled, this, [this](bool on) { m_s.closeToTray = on; save(); });
+    QList<QWidget *> app{field(tr("Language"), lang), field(tr("Open with the system"), start), field(tr("Keep in the tray when closed"), tray)};
+    if (const QString kde = QStandardPaths::findExecutable("systemsettings"); !kde.isEmpty()) {
+        auto *keys = named(pushButton(tr("Open KDE's shortcuts")), "shortcut", tr("The shortcut that turns the effect on and off belongs to KDE: it is changed in System Settings."));
+        connect(keys, &QPushButton::clicked, this, [kde] { QProcess::startDetached(kde, {"kcm_keys"}); });
+        app << field(tr("Keyboard shortcut"), keys);
+    }
+    v->addWidget(fields(app));
+
+    section(tr("Game presets"));
+    auto *games = new QWidget; games->setObjectName("games");
+    m_games = new QVBoxLayout(games); m_games->setContentsMargins(0, 0, 0, 0); m_games->setSpacing(6);
+    v->addWidget(games);
+
+    section(tr("Help with a problem"));
+    auto *logs = named(pushButton(tr("Open the logs folder")), "openLogs");
+    auto *copy = named(pushButton(tr("Copy system information")), "copyReport", tr("Versions of the app, the system, the driver and the DLLs, to paste in a bug report. Nothing is sent."));
+    m_supportNote = textLabel(tr("What to attach to a bug report."), "note");
+    v->addLayout(buttonRow(m_supportNote, {logs, copy}));
+    connect(logs, &QPushButton::clicked, this, [] { QDir().mkpath(logDir()); QDesktopServices::openUrl(QUrl::fromLocalFile(logDir())); });
+    connect(copy, &QPushButton::clicked, this, [this] {
+        QGuiApplication::clipboard()->setText(systemReport(runnerFor(m_s).label,
+                                                           validateNgxDll(m_s.dllPath).version, srFileVersion(srDllDir(), srNative())));
+        m_supportNote->setText(tr("Copied. Paste it in the report."));
+    });
+    return page;
+}
+
+void MainWindow::fillRunners() {
+    const QSignalBlocker b(m_wine);
+    m_wine->clear();
+    for (const WineInfo &w : findWines()) m_wine->addItem(w.label, w.wineBin);
+    const QString wished = m_s.winePath.isEmpty() || m_s.winePath == kNativeRunner ? m_s.protonPath : m_s.winePath;
+    if (!wished.isEmpty() && m_wine->findData(wished) < 0) m_wine->insertItem(0, tr("%1 (not found)").arg(wished), wished);
+    m_wine->setCurrentIndex(m_wine->count() ? qMax(0, m_wine->findData(wished)) : -1);
+    showRunner();
+}
+
+// What is picked, and, when Live Flow would run something else, what and why.
+void MainWindow::showRunner() {
+    const QList<WineInfo> runners = findRunners();
+    const WineInfo picked = chooseRunner(runners, m_s.winePath, false), used = runnerFor(m_s);
+    const bool native = picked.native();
+    m_native->setEnabled(!nativeWorkerPath().isEmpty()); m_withWine->setEnabled(m_wine->count() > 0);
+    m_native->setChecked(native); m_withWine->setChecked(!native);
+    m_wine->setEnabled(!native && m_wine->count() > 0);
+    const QString wished = native ? QString(kNativeRunner) : m_wine->currentData().toString();
+    QString note;
+    if (used.wineBin.isEmpty()) note = tr("No Wine or Proton found. Install a Proton in Steam or the wine package.");
+    else if (native && !used.native()) note = tr("Super Resolution is on, so the network runs in %1 for now.").arg(used.label);
+    else if (used.wineBin != wished) note = tr("The one you chose is not on this computer any more. %1 is used.").arg(used.label);
+    else if (m_s.upscaler && !srReady(srDllDir(), used.native())) note = tr("Super Resolution needs another file for this choice. Its download is on the Super Resolution page.");
+    m_wineNote->setText(note); m_wineNote->setVisible(!note.isEmpty());
+}
+
+void MainWindow::pickRunner(const QString &winePath) {
+    if (m_updating || winePath.isEmpty() || winePath == m_s.winePath) { showRunner(); return; }
+    if (winePath != kNativeRunner) m_s.protonPath = winePath;
+    else if (m_s.protonPath.isEmpty()) m_s.protonPath = m_wine->currentData().toString();
+    m_s.winePath = winePath;
+    save(); runnerChanged(); showRunner();
+}
+
+void MainWindow::fillGames() {
+    while (QLayoutItem *i = m_games->takeAt(0)) { if (QWidget *w = i->widget()) { w->hide(); w->deleteLater(); } delete i; }
+    for (const QString &game : m_s.games.keys()) {
+        auto *remove = pushButton(tr("Remove"), "", "removeGame");
+        connect(remove, &QPushButton::clicked, this, [this, game] { m_s.games.remove(game); save(); updateGameActions(); });
+        m_games->addWidget(field(game, remove));
+    }
+    if (m_s.games.isEmpty()) m_games->addWidget(textLabel(tr("None yet. With a game on, use Menu, Save preset for this game."), "note", true));
+}
+
 QWidget *MainWindow::fields(const QList<QWidget *> &cells) {
     auto *w = new QWidget;
     auto *g = new QGridLayout(w); g->setContentsMargins(0, 0, 0, 0); g->setHorizontalSpacing(56); g->setVerticalSpacing(14);
@@ -385,7 +547,8 @@ void MainWindow::wire() {
     m_updating = true;
     m_mode->setCurrentIndex(m_s.mode == Settings::Mode::Screen);
     fillMonitors();
-    m_wine->setCurrentIndex(m_wine->findData(m_s.winePath) >= 0 ? m_wine->findData(m_s.winePath) : qMin(0, m_wine->count() - 1));
+    fillRunners();
+    updateGameActions();
     m_autoGpu->setChecked(m_s.autoGpu);
     m_updating = false;
     showPipeline();
@@ -417,7 +580,6 @@ void MainWindow::wire() {
     connect(m_style, &QComboBox::currentIndexChanged, this, [this] { onSlider(); save(); });
     connect(m_model, &QComboBox::currentIndexChanged, this, [this](int i) { manualGpuChoice(); m_s.model = i; save(); restartIfOn(); });
     connect(m_passes, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.passes = i + 1; m_lf->setPasses(m_s.passes); save(); });
-    connect(m_wine, &QComboBox::currentIndexChanged, this, [this] { m_s.winePath = m_wine->currentData().toString(); save(); runnerChanged(); });
     // Super Resolution
     connect(m_upscaler, &QCheckBox::toggled, this, [this](bool on) {
         if (on && !srReady(srDllDir(), srNative())) { // first use: download, then turn on
@@ -465,12 +627,13 @@ void MainWindow::refresh() {
                               m_s.fgEnabled ? QString("x%1, %2").arg(mult).arg(engineName(m_s.fgEngine)) : off,
                               m_s.hudOn() ? tr("With the HUD") : tr("No HUD")};
     const bool active[] = {false, true, true, m_s.upscaler, m_s.fgEnabled, true};
-    for (int i = Capture; i < PageCount; i++) { m_bars[i]->setValue(values[i]); m_bars[i]->setActive(on && active[i]); }
+    for (int i = Capture; i <= Display; i++) { m_bars[i]->setValue(values[i]); m_bars[i]->setActive(on && active[i]); }
 
     m_windowField->setVisible(!screen); m_monitorField->setVisible(screen); m_warning->setVisible(screen);
     m_homeWindow->setVisible(!screen); m_homeScreen->setVisible(screen);
     m_look->setCurrentIndex(m_look->findData(m_s.look)); m_homeLook->setCurrentIndex(m_homeLook->findData(m_s.look));
 
+    m_prefixReset->setEnabled(!on && QFileInfo::exists(defaultPrefixPath())); // not under a running Wine
     { const QSignalBlocker b(m_homeHud); m_homeHud->setChecked(m_s.hudOn()); }
 
     const QString fps = number(m_fps, 0), shown = number(m_shownFps, 0);
@@ -538,27 +701,13 @@ void MainWindow::showState(LiveFlow::State st, const QString &msg) {
     refresh();
 }
 
-// At the sidebar's foot: Language, the game's preset and About.
+// At the sidebar's foot: the game's preset and About.
 QWidget *MainWindow::appMenuButton() {
     auto *b = new QToolButton; b->setObjectName("appMenu"); b->setText(tr("Menu"));
     b->setCursor(Qt::PointingHandCursor); b->setFocusPolicy(Qt::TabFocus);
     auto *menu = new QMenu(b); menu->setObjectName("appMenuPopup");
     menu->setAttribute(Qt::WA_TranslucentBackground); // its corners are round
     menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
-    QMenu *lang = menu->addMenu(tr("Language"));
-    lang->setAttribute(Qt::WA_TranslucentBackground);
-    lang->setWindowFlags(lang->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
-    auto *group = new QActionGroup(lang);
-    for (const auto &[code, name] : languages()) {
-        QAction *a = lang->addAction(name); a->setCheckable(true); a->setChecked(code == m_s.language); a->setData(code);
-        group->addAction(a);
-        connect(a, &QAction::triggered, this, [this, code] {
-            if (code == m_s.language) return;
-            m_s.language = code; save();
-            emit languageRequested(code);
-        });
-    }
-    menu->addSeparator();
     m_saveGame = menu->addAction(tr("Save preset for this game"));
     m_delGame = menu->addAction(tr("Remove this game's preset"));
     m_saveGame->setEnabled(false); m_delGame->setEnabled(false);
@@ -587,6 +736,8 @@ void MainWindow::fillMonitors() {
     }
     m_monitor->setCurrentIndex(qMax(0, i));
 }
+
+void MainWindow::showInTray() { if (!m_tray) showMinimized(); }
 
 void MainWindow::bringUp() { showNormal(); raise(); activateWindow(); }
 
@@ -634,6 +785,7 @@ bool MainWindow::dropGamePreset() {
 void MainWindow::updateGameActions() {
     m_saveGame->setEnabled(!m_gameClass.isEmpty());
     m_delGame->setEnabled(m_s.games.contains(m_gameClass));
+    fillGames();
 }
 
 void MainWindow::applyGamePreset(const QString &cls) {
@@ -742,8 +894,9 @@ Settings MainWindow::globalSettings() const {
 }
 
 void MainWindow::closeEvent(QCloseEvent *e) {
-    if (m_tray && m_tray->isVisible()) { hide(); e->ignore(); return; } // keeps running in the tray
+    if (m_s.closeToTray && m_tray && m_tray->isVisible()) { hide(); e->ignore(); return; } // keeps running in the tray
     QWidget::closeEvent(e);
+    if (!m_s.closeToTray) qApp->quit(); // the overlay over a game is a window too: closing this one alone would not end the app
 }
 
 bool MainWindow::useDll(const QString &fileOrDir) {
@@ -921,7 +1074,7 @@ void MainWindow::downloadSr(std::function<void(bool ok)> done) {
     downloadSrFile(m_net, srDllDir(), srNative(), [this](int percent) { m_srWarning->setText(tr("Downloading %1… %2%").arg(tr("NVIDIA DLSS Super Resolution (~60 MB)")).arg(percent)); },
                    [this, done](bool ok, const QString &error) {
         m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
-        showSrInfo();
+        showSrInfo(); showRunner();
         if (ok) m_srWarning->hide();
         else { m_srWarning->setText(tr("Could not download DLSS Super Resolution: ") + error); m_srWarning->show(); }
         done(ok);
@@ -956,7 +1109,7 @@ void MainWindow::chooseFgEngine(const QString &engine) {
         // RTX 20/30: dlssg-open has to be in place when the app starts (DlssgOpen.h)
         m_fgNote->setText(tr("Restarting the app to turn DLSS Frame Generation on for this GPU…")); m_fgNote->show();
         m_lf->stop();
-        QTimer::singleShot(300, this, [] { dlssgOpenRelaunch(QCoreApplication::arguments()); });
+        QTimer::singleShot(300, this, [] { QStringList args = QCoreApplication::arguments(); args.removeAll("--tray"); dlssgOpenRelaunch(args); });
         return;
     }
     restartIfOn();

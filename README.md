@@ -38,7 +38,7 @@ and after. Captured on an RTX 3080 Ti with the Natural look and 2 passes.
 ## Requirements
 
 - **System:** KDE Plasma 6 on Wayland. The steps below are for Arch Linux and its derivatives, such as CachyOS.
-- **Graphics card:** NVIDIA RTX 20, 30, 40 or 50 with the proprietary driver.
+- **Graphics card:** NVIDIA RTX 20, 30, 40 or 50 with the proprietary driver. Mesa's NVK also works, as an experiment, [with a patch the app compiles for itself](docs/how-it-works.md#mesas-nvk-driver-experimental).
 - **Wine or a Steam Proton:** the network runs inside it. There, DLSS Super Resolution needs a Proton, for example Proton-CachyOS. An experimental mode [needs neither](docs/how-it-works.md#without-wine-or-proton-experimental).
 
 ## Install
@@ -74,13 +74,17 @@ Then open the game, click **Turn on** and pick the window in KDE's dialog (first
 | Stage | What it does |
 |---|---|
 | **Capture** | One window or the whole screen, and which monitor. |
-| **DLSS 5 network** | The look (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive), sliders to fine-tune it, the model (Fast or Quality), 1 to 3 passes, Wine / Proton and the DLL. |
+| **DLSS 5 network** | The look (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive), sliders to fine-tune it, the model (Fast or Quality), 1 to 3 passes and the DLL. |
 | **Super Resolution** | Runs the network at a lower resolution and brings the image back to the window's size. |
 | **Frame generation** | Creates x2 to x6 frames with FLOW MFG, NVIDIA DLSS FG or AMD FSR 3.1 FG (x2 only). |
 | **Display** | The HUD over the video: FPS, frame time, DLSS time and input latency, with one switch for all of it. |
 
-The **Menu** at the bottom left has the language (English, Brazilian Portuguese or Simplified Chinese), About, and
-**Save preset for this game**, which brings your settings back whenever that game is captured.
+**Settings**, at the foot of the sidebar, has what belongs to the computer: running the network with Proton or Wine
+(and which one) or without them, the language (English, Brazilian Portuguese or Simplified Chinese), opening with the
+system, the tray, the keyboard shortcut, the saved game presets, and the logs and system information for a bug report.
+
+The **Menu** at the bottom left has About and **Save preset for this game**, which brings your settings back whenever
+that game is captured.
 
 ### Window or whole screen
 

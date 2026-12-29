@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include "MainWindow.h"
 #include "NgxDll.h"
+#include "NvkDriver.h"
 #include "SetupWizard.h"
 #include "WineEnv.h"
 #include "Shortcuts.h"
@@ -38,6 +39,7 @@ int main(int argc, char **argv) {
     QApplication::setDesktopFileName("dlss5-liveflow");
     QApplication::setWindowIcon(appIcon());
     applyLanguage(Settings::load(settingsPath()).language);
+    useOwnNvk();
     QCommandLineParser cli;
     cli.addHelpOption();
     cli.addOption({"headless-on", QCoreApplication::translate("main", "Starts Live Flow without a window (testing).")});
@@ -48,6 +50,7 @@ int main(int argc, char **argv) {
     cli.addOption({"passes", QCoreApplication::translate("main", "With --headless-on: network passes per frame (1-3)."), "n"});
     cli.addOption({"preset", QCoreApplication::translate("main", "Look preset to apply (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive)."), "name"});
     cli.addOption({"game", QCoreApplication::translate("main", "Game whose stored preset to apply (its window class or name)."), "class"});
+    cli.addOption({"tray", QCoreApplication::translate("main", "Starts in the tray, without opening the window.")});
     cli.process(app);
 
     if (cli.isSet("headless-on")) {
@@ -110,7 +113,8 @@ int main(int argc, char **argv) {
         });
         if (geometry.isValid()) w->setGeometry(geometry);
         w->showPage(page);
-        w->show();
+        if (geometry.isValid() || !cli.isSet("tray")) w->show();
+        else w->showInTray();
     };
     open({}, MainWindow::Home);
     if (cli.isSet("game")) w->applyGamePreset(cli.value("game"));

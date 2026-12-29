@@ -50,6 +50,8 @@ static void applyJson(Settings &s, const QJsonObject &o) {
     str("dllOrigin", s.dllOrigin);
     boolean("autoGpu", s.autoGpu);
     str("winePath", s.winePath);
+    str("protonPath", s.protonPath);
+    boolean("closeToTray", s.closeToTray);
     str("language", s.language);
     str("monitor", s.monitor);
     if (o.contains("restoreToken")) s.restoreToken = QByteArray::fromBase64(o["restoreToken"].toString().toLatin1());
@@ -73,7 +75,7 @@ bool Settings::save(const QString &path) const {
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
                   {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hudEnabled", hudEnabled}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath}, {"dllOrigin", dllOrigin}, {"autoGpu", autoGpu},
-                  {"winePath", winePath}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
+                  {"winePath", winePath}, {"protonPath", protonPath}, {"closeToTray", closeToTray}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QJsonObject g;
     for (auto it = games.constBegin(); it != games.constEnd(); ++it) g[it.key()] = it.value();
     o.insert("games", g);

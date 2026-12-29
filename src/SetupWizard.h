@@ -11,7 +11,7 @@ class QStackedWidget; class StageBar; class WorkerClient;
 // First run, in four steps down the left side: 1) the DLSS 5 network DLL (downloaded, or a file or folder, copied into
 // the app's data), 2) the Wine/Proton build and its prefix, 3) DLSS Super Resolution, which is optional and needs a
 // Proton, 4) a picture going through the network live, with before and after to compare.
-class SetupWizard : public QDialog {
+class SetupWizard : public QDialog { // on Mesa's NVK without the patch there is one more, before the test: Driver
     Q_OBJECT
 public:
     explicit SetupWizard(const QString &ngxDir, QWidget *parent = nullptr);
@@ -23,7 +23,7 @@ public:
     QString dllOrigin() const { return m_origin; }
     QString winePath() const;
 
-    enum Step { Network, Wine, SuperRes, Test, StepCount };
+    enum Step { Network, Wine, SuperRes, Driver, Test, StepCount };
     int step() const;
     void next(); // the Continue button: leaves the step once its work is done
     void go(int step); // entering Test starts it
@@ -56,6 +56,9 @@ private:
     QString m_ngxDir, m_dll, m_origin, m_dllVersion, m_srVersion;
     QList<WineInfo> m_wineList;
     int m_wine = 0;
+    bool m_needsNvk = false; // the Driver step shows; it stays once the driver is built
+    int beside(int by) const; // the step after (1) or before (-1) this one
+    QLabel *m_intro;
     QNetworkAccessManager *m_net;
     State m_network = State::Idle, m_prefix = State::Idle, m_sr = State::Idle, m_test = State::Idle;
     int m_percent = 0;   // of the running download; 100: it is being checked and installed

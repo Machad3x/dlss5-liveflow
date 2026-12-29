@@ -38,7 +38,7 @@ antes e o depois. Captura feita numa RTX 3080 Ti, com o visual Natural e 2 passa
 ## Requisitos
 
 - **Sistema:** KDE Plasma 6 no Wayland. Os passos abaixo são para o Arch Linux e derivados, como o CachyOS.
-- **Placa de vídeo:** NVIDIA RTX 20, 30, 40 ou 50 com o driver proprietário.
+- **Placa de vídeo:** NVIDIA RTX 20, 30, 40 ou 50 com o driver proprietário. O NVK do Mesa também funciona, de forma experimental, [com um patch que o app compila para si](docs/how-it-works.pt-BR.md#driver-nvk-do-mesa-experimental).
 - **Wine ou um Proton do Steam:** a rede roda dentro dele. Nesse caso, o DLSS Super Resolution precisa de um Proton, por exemplo o Proton-CachyOS. Um modo experimental [dispensa os dois](docs/how-it-works.pt-BR.md#sem-wine-nem-proton-experimental).
 
 ## Instalar
@@ -74,13 +74,16 @@ O **Início** tem os ajustes do dia a dia. As barras à esquerda seguem o caminh
 | Etapa | O que faz |
 |---|---|
 | **Captura** | Uma janela ou a tela inteira, e qual monitor. |
-| **Rede do DLSS 5** | O visual (Fiel, Natural, Forte / Cinematográfico, Extremo / Overdrive), controles para refinar, o modelo (Rápido ou Qualidade), 1 a 3 passadas, Wine / Proton e a DLL. |
+| **Rede do DLSS 5** | O visual (Fiel, Natural, Forte / Cinematográfico, Extremo / Overdrive), controles para refinar, o modelo (Rápido ou Qualidade), 1 a 3 passadas e a DLL. |
 | **Super Resolution** | Roda a rede em resolução menor e devolve a imagem ao tamanho da janela. |
 | **Geração de quadros** | Cria de x2 a x6 quadros com FLOW MFG, NVIDIA DLSS FG ou AMD FSR 3.1 FG (só x2). |
 | **Tela** | O HUD sobre o vídeo: FPS, Tempo de quadro, Tempo DLSS, Latência de entrada, com um interruptor geral. |
 
-O **Menu**, no canto inferior esquerdo, tem o idioma (inglês, português do Brasil ou chinês simplificado), o Sobre e
-**Salvar predefinição para este jogo**, que traz seus ajustes de volta sempre que esse jogo for capturado.
+**Configurações**, no pé da barra lateral, tem o que é do computador: rodar a rede com Proton ou Wine (e qual) ou sem
+eles, o idioma (inglês, português do Brasil ou chinês simplificado), abrir com o sistema, a bandeja, o atalho de teclado,
+as predefinições salvas por jogo, e os registros e informações do sistema para um relato de erro.
+
+O **Menu**, no canto inferior esquerdo, tem o Sobre e **Salvar predefinição para este jogo**, que traz seus ajustes de volta sempre que esse jogo for capturado.
 
 ### Janela ou tela inteira
 

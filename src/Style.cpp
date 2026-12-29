@@ -342,7 +342,7 @@ QString appStyleSheet() {
     return R"(
 QWidget { color: #eef2f4; font-family: "Saira"; font-size: 16px; }
 MainWindow, SetupWizard, AboutDialog { background: #20272d; }
-QScrollArea, #page { background: transparent; border: none; }
+QScrollArea, #page, #stages { background: transparent; border: none; }
 #sidebar { background: #283138; }
 #appName { font-size: 20px; font-weight: 600; }
 QLabel[role="display"] { font-size: 48px; font-weight: 600; letter-spacing: -1px; }
@@ -398,6 +398,9 @@ QScrollBar:horizontal { background: #20272d; height: 10px; margin: 0; }
 QScrollBar::handle { background: #46525b; border-radius: 5px; min-height: 30px; min-width: 30px; }
 QScrollBar::handle:hover { background: #59656f; }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; width: 0; height: 0; }
+QPlainTextEdit { background: #181d22; border: 1px solid #46525b; border-radius: 6px; padding: 8px; font-family: monospace; font-size: 13px; }
+#nvkCommand { background: #181d22; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 14px; }
+#nvkNotice { background: #3a3420; border-left: 4px solid #e0b43c; }
 QToolTip { background: #2a333a; color: #eef2f4; border: 1px solid #56616b; padding: 6px; font-size: 14px; }
 )";
 }
