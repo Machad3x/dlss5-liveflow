@@ -42,6 +42,7 @@ private:
     void refresh(); // every step's widgets, the bars and the buttons, from the state below
     void downloadNetwork();
     void downloadSr();
+    void checkSr(); // whether the chosen runner's DLSS SR file is already here
     void prepareWine();
     void startTest();
     QString startWorker(); // empty: it is starting

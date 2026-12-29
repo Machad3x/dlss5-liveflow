@@ -36,8 +36,9 @@ bool arch_override_arm(void *dll, unsigned arch) {
     return pe_patch(code + call, mov, sizeof mov);
 }
 
-// DLSS Super Resolution stays with the Wine build: the app starts that one when it is on.
+#ifndef LF_HAVE_SR // built without NVIDIA's NGX SDK: the app starts the Wine build when DLSS SR is on
 NgxSr *ngx_sr_open(VkCtx *vk, char *err, int errlen) { (void)vk; snprintf(err, (size_t)errlen, "sr-init"); return NULL; }
 bool ngx_sr_prepare(NgxSr *s, uint32_t w, uint32_t h, uint32_t ow, uint32_t oh) { (void)s; (void)w; (void)h; (void)ow; (void)oh; return false; }
 bool ngx_sr_record(NgxSr *s, VkCommandBuffer cb, VkTex *in, VkTex *mvec, LfJitter j, bool reset) { (void)s; (void)cb; (void)in; (void)mvec; (void)j; (void)reset; return false; }
 VkTex *ngx_sr_out(NgxSr *s) { (void)s; return NULL; }
+#endif

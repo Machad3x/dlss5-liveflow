@@ -39,7 +39,7 @@ antes e o depois. Captura feita numa RTX 3080 Ti, com o visual Natural e 2 passa
 
 - **Sistema:** KDE Plasma 6 no Wayland. Os passos abaixo são para o Arch Linux e derivados, como o CachyOS.
 - **Placa de vídeo:** NVIDIA RTX 20, 30, 40 ou 50 com o driver proprietário.
-- **Wine ou um Proton do Steam:** a rede roda dentro dele. O DLSS Super Resolution precisa de um Proton, por exemplo o Proton-CachyOS. Um modo experimental [dispensa os dois](docs/how-it-works.pt-BR.md#sem-wine-nem-proton-experimental).
+- **Wine ou um Proton do Steam:** a rede roda dentro dele. Nesse caso, o DLSS Super Resolution precisa de um Proton, por exemplo o Proton-CachyOS. Um modo experimental [dispensa os dois](docs/how-it-works.pt-BR.md#sem-wine-nem-proton-experimental).
 
 ## Instalar
 
@@ -60,7 +60,7 @@ A configuração tem quatro passos, feitos uma vez só:
 
 1. **Rede do DLSS 5:** baixe a `nvngx_dlssnr.dll`, ou escolha o seu arquivo ou a pasta dele.
 2. **Wine ou Proton:** escolha um. O app prepara um prefixo próprio e não mexe nos seus jogos.
-3. **Super Resolution (opcional):** baixe a `nvngx_dlss.dll`. Também dá para fazer depois.
+3. **Super Resolution (opcional):** baixe o arquivo da NVIDIA. Também dá para fazer depois.
 4. **Teste:** uma imagem passa pela rede ao vivo, para confirmar que tudo funciona.
 
 Depois, abra o jogo, clique em **Ligar** e escolha a janela no diálogo do KDE (só da primeira vez).
@@ -97,8 +97,8 @@ O **Menu**, no canto inferior esquerdo, tem o idioma (inglês, português do Bra
 | Qualidade | 67% |
 | DLAA | 100%, só como antialiasing |
 
-Com o **Upscaling** desligado, a rede roda no tamanho da janela. Na primeira vez que você liga, o app baixa a
-`nvngx_dlss.dll` (~60 MB) do [SDK público da NVIDIA](https://github.com/NVIDIA/DLSS).
+Com o **Upscaling** desligado, a rede roda no tamanho da janela. Na primeira vez que você liga, o app baixa
+o arquivo da NVIDIA (~60 MB) do [SDK público da NVIDIA](https://github.com/NVIDIA/DLSS).
 
 - **Auto (GPU)**, ligado por padrão, escolhe o modelo da rede, a resolução e o modelo SR para a geração da sua placa.
   Escolher qualquer um deles à mão o desliga.

@@ -2,7 +2,8 @@
 //   --selftest <dll> <in.ppm> <out.ppm> [passes [sr-factor]]  one image through the network (and DLSS SR); prints SELFTEST OK/FAIL
 //   --serve <dll> [--sr] <shm-path>       serve frames over stdin/stdout (common/lf_protocol.h); --sr: DLSS Super Resolution
 // The name must contain "nvngx.dll": the network refuses any other caller.
-// The same code also builds as dlss5-net, a Linux program that needs no Wine (platform.h) and has no DLSS SR.
+// The same code also builds as dlss5-net, a Linux program that needs no Wine (platform.h); there DLSS SR is NVIDIA's
+// Linux library, in the folder LF_SR_DIR names.
 #include "ngx_net.h"
 #include "ngx_param.h"
 #include "platform.h"
@@ -81,13 +82,16 @@ static int serve(const char *dll, const char *shm_path, bool with_sr) {
     char err[64] = ""; VkCtx vk; NgxNet *n;
     if (!vk_ctx_create(&vk, err, sizeof err) || !(n = ngx_net_open(&vk, dll, gpu_arch(), err, sizeof err))) return fail(h.seq, err);
     ngx_net_set_max(n, h.max_w, h.max_h);
+    NgxSr *sr = NULL;
     if (with_sr) {
-        NgxSr *sr = ngx_sr_open(&vk, err, sizeof err);
+        sr = ngx_sr_open(&vk, err, sizeof err);
         if (!sr) return fail(h.seq, err);
         ngx_net_set_sr(n, sr);
     }
 #ifndef _WIN32
-    if (!ngx_net_prepare(n)) return fail(h.seq, "create"); // before the hello: the app can still fall back to Wine
+    // before the hello, while the app can still fall back to Wine: the network, and DLSS SR at a typical ratio
+    if (!ngx_net_prepare(n)) return fail(h.seq, "create");
+    if (sr && !ngx_sr_prepare(sr, (h.max_w * 2 + 2) / 3, (h.max_h * 2 + 2) / 3, h.max_w, h.max_h)) return fail(h.seq, "sr-create");
 #endif
     write_msg(&h);
     for (;;) {

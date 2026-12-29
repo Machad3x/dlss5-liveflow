@@ -39,7 +39,7 @@ and after. Captured on an RTX 3080 Ti with the Natural look and 2 passes.
 
 - **System:** KDE Plasma 6 on Wayland. The steps below are for Arch Linux and its derivatives, such as CachyOS.
 - **Graphics card:** NVIDIA RTX 20, 30, 40 or 50 with the proprietary driver.
-- **Wine or a Steam Proton:** the network runs inside it. DLSS Super Resolution needs a Proton, for example Proton-CachyOS. An experimental mode [needs neither](docs/how-it-works.md#without-wine-or-proton-experimental).
+- **Wine or a Steam Proton:** the network runs inside it. There, DLSS Super Resolution needs a Proton, for example Proton-CachyOS. An experimental mode [needs neither](docs/how-it-works.md#without-wine-or-proton-experimental).
 
 ## Install
 
@@ -60,7 +60,7 @@ The setup has four steps, done only once:
 
 1. **DLSS 5 network:** download `nvngx_dlssnr.dll`, or pick your own file or its folder.
 2. **Wine or Proton:** pick one. The app prepares a prefix of its own and leaves your games alone.
-3. **Super Resolution (optional):** download `nvngx_dlss.dll`. It can also be done later.
+3. **Super Resolution (optional):** download NVIDIA's file. It can also be done later.
 4. **Test:** a picture goes through the network live, to confirm that everything works.
 
 Then open the game, click **Turn on** and pick the window in KDE's dialog (first time only).
@@ -98,7 +98,7 @@ The **Menu** at the bottom left has the language (English, Brazilian Portuguese 
 | DLAA | 100%, as anti-aliasing only |
 
 With **Upscaling** off, the network runs at the window's size. The first time you turn it on, the app downloads
-`nvngx_dlss.dll` (~60 MB) from [NVIDIA's public SDK](https://github.com/NVIDIA/DLSS).
+NVIDIA's file (~60 MB) from [NVIDIA's public SDK](https://github.com/NVIDIA/DLSS).
 
 - **Auto (GPU)**, on by default, picks the network's model, the resolution and the SR model for your card's
   generation. Choosing any of them by hand turns it off.
