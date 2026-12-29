@@ -55,12 +55,12 @@ movimento do FLOW MFG e faz a síntese: vídeo 43,4 dB, objeto rápido 35,3 dB, 
 
 ## Sem Wine nem Proton (experimental)
 
-A NVIDIA só distribui a rede do DLSS 5 como DLL do Windows. Em **Rede do DLSS 5**, a opção **Sem Proton (experimental)** roda essa
+A NVIDIA só distribui a rede do DLSS 5 como DLL do Windows. Em **Configurações**, a opção **Sem Proton** roda essa
 DLL em um processo Linux, o `dlss5-net` ([`worker/pe_loader.c`](../worker/pe_loader.c)): ele carrega a `nvngx_dlssnr.dll`, responde às
 poucas funções do Windows que ela chama e entrega ao driver as chamadas de Vulkan. O trabalho da placa é o mesmo, então isso poupa a
 instalação do Wine e o prefixo, não tempo de GPU.
 
-- Se a rede não iniciar assim, o app a inicia no primeiro Wine ou Proton que encontrar.
+- Se a rede não iniciar assim, o app a inicia no último Proton ou Wine escolhido, ou no primeiro que encontrar.
 - O DLSS Super Resolution ainda precisa de um Proton: com ele ligado, o app usa um.
 - Uma versão nova da DLL pode chamar funções do Windows que o carregador não tem; `~/.cache/dlss5-liveflow/worker.log` diz quais.
 

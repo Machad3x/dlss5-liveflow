@@ -22,12 +22,12 @@ private slots:
     void roundTrip() {
         QTemporaryDir d; const QString p = d.filePath("sub/settings.json");
         Settings s; s.look = "Custom"; s.params.localTone = 1.25f; s.mode = Settings::Mode::Screen;
-        s.fgEnabled = true; s.fgMultiplier = 4; s.passes = 3; s.dllPath = "/x/y.dll"; s.winePath = "/w"; s.restoreToken = QByteArray("\x01\x02tok", 5);
+        s.fgEnabled = true; s.fgMultiplier = 4; s.passes = 3; s.dllPath = "/x/y.dll"; s.winePath = "/w"; s.protonPath = "/p"; s.closeToTray = false; s.restoreToken = QByteArray("\x01\x02tok", 5);
         QVERIFY(s.save(p));
         const Settings t = Settings::load(p);
         QCOMPARE(t.look, s.look); QCOMPARE(t.params.localTone, 1.25f); QCOMPARE(t.mode, s.mode);
         QCOMPARE(t.fgEnabled, true); QCOMPARE(t.fgMultiplier, 4); QCOMPARE(t.passes, 3); QCOMPARE(t.dllPath, s.dllPath);
-        QCOMPARE(t.winePath, s.winePath); QCOMPARE(t.restoreToken, s.restoreToken);
+        QCOMPARE(t.winePath, s.winePath); QCOMPARE(t.protonPath, s.protonPath); QVERIFY(!t.closeToTray); QCOMPARE(t.restoreToken, s.restoreToken);
     }
     void corruptFile() {
         QTemporaryDir d; const QString p = d.filePath("settings.json");

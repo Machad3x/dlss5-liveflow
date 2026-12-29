@@ -55,11 +55,11 @@ RTX 40/50 按 NVIDIA 发布的方式运行它。RTX 20/30 使用 [dlssg-open](ht
 
 ## 不使用 Wine 或 Proton（实验性）
 
-NVIDIA 只以 Windows DLL 的形式提供 DLSS 5 神经网络。在 **DLSS 5 神经网络** 中选择 **不使用 Proton（实验性）** 后，它会在 Linux 进程
+NVIDIA 只以 Windows DLL 的形式提供 DLSS 5 神经网络。在 **设置** 中选择 **不使用 Proton** 后，它会在 Linux 进程
 `dlss5-net`（[`worker/pe_loader.c`](../worker/pe_loader.c)）中运行：该进程加载 `nvngx_dlssnr.dll`，实现它调用的少量 Windows 函数，并把
 Vulkan 调用交给驱动。GPU 上的工作量不变，因此省去的是安装 Wine 和建立前缀，而不是 GPU 时间。
 
-- 如果神经网络无法以这种方式启动，应用会改用找到的第一个 Wine 或 Proton。
+- 如果神经网络无法以这种方式启动，应用会改用你上次选择的 Proton 或 Wine，没有则使用找到的第一个。
 - DLSS Super Resolution 仍然需要 Proton：开启后应用会使用 Proton。
 - 新版 DLL 可能调用加载器尚未实现的 Windows 函数；`~/.cache/dlss5-liveflow/worker.log` 会列出它们。
 

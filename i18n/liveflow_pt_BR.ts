@@ -221,671 +221,838 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="39"/>
+        <location filename="../src/MainWindow.cpp" line="43"/>
         <source>Custom</source>
         <translation>Personalizado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="42"/>
+        <location filename="../src/MainWindow.cpp" line="46"/>
         <source>Faithful</source>
         <translation>Fiel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="43"/>
-        <location filename="../src/MainWindow.cpp" line="269"/>
+        <location filename="../src/MainWindow.cpp" line="47"/>
+        <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Natural</source>
         <translation>Natural</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="44"/>
+        <location filename="../src/MainWindow.cpp" line="48"/>
         <source>Strong / Cinematic</source>
         <translation>Forte / Cinematográfico</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="45"/>
+        <location filename="../src/MainWindow.cpp" line="49"/>
         <source>Extreme / Overdrive</source>
         <translation>Extremo / Overdrive</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="170"/>
-        <location filename="../src/MainWindow.cpp" line="460"/>
+        <location filename="../src/MainWindow.cpp" line="174"/>
+        <location filename="../src/MainWindow.cpp" line="578"/>
         <source>Off</source>
         <translation>Desligado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="169"/>
-        <location filename="../src/MainWindow.cpp" line="535"/>
+        <location filename="../src/MainWindow.cpp" line="173"/>
+        <location filename="../src/MainWindow.cpp" line="654"/>
         <source>Turn on</source>
         <translation>Ligar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="173"/>
-        <location filename="../src/MainWindow.cpp" line="224"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <location filename="../src/MainWindow.cpp" line="229"/>
         <source>Capture</source>
         <translation>Captura</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="226"/>
-        <location filename="../src/MainWindow.cpp" line="462"/>
+        <location filename="../src/MainWindow.cpp" line="231"/>
+        <location filename="../src/MainWindow.cpp" line="580"/>
         <source>Single window</source>
         <translation>Janela específica</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="203"/>
-        <location filename="../src/MainWindow.cpp" line="226"/>
-        <location filename="../src/MainWindow.cpp" line="462"/>
+        <location filename="../src/MainWindow.cpp" line="208"/>
+        <location filename="../src/MainWindow.cpp" line="231"/>
+        <location filename="../src/MainWindow.cpp" line="580"/>
         <source>Whole screen</source>
         <translation>Tela inteira</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="202"/>
-        <location filename="../src/MainWindow.cpp" line="227"/>
+        <location filename="../src/MainWindow.cpp" line="190"/>
+        <source>From anywhere, also in a game.</source>
+        <translation>De qualquer lugar, também dentro do jogo.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="207"/>
+        <location filename="../src/MainWindow.cpp" line="232"/>
         <source>Change window</source>
         <translation>Trocar janela</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="228"/>
+        <location filename="../src/MainWindow.cpp" line="233"/>
         <source>Forgets the chosen window: KDE asks again on the next start.</source>
         <translation>Esquece a janela escolhida: o KDE pergunta de novo na próxima inicialização.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="232"/>
+        <location filename="../src/MainWindow.cpp" line="237"/>
         <source>The monitor captured in whole-screen mode. Auto always takes the primary monitor.</source>
         <translation>O monitor capturado no modo tela inteira. Auto usa sempre o monitor primário.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="233"/>
+        <location filename="../src/MainWindow.cpp" line="238"/>
         <source>Monitor</source>
         <translation>Monitor</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="237"/>
+        <location filename="../src/MainWindow.cpp" line="242"/>
         <source>In whole-screen mode the effect does not show in recordings or streams (Sunshine/OBS).</source>
         <translation>No modo tela inteira o efeito não aparece em gravações nem no streaming (Sunshine/OBS).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="266"/>
+        <location filename="../src/MainWindow.cpp" line="271"/>
         <source>How many times the network runs on each frame. Each extra pass costs another full network run.</source>
         <translation>Quantas vezes a rede é aplicada sobre o quadro. Cada passada a mais custa outra execução inteira da rede.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="269"/>
+        <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Default</source>
         <translation>Padrão</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="269"/>
+        <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Cinematic</source>
         <translation>Cinematográfico</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="212"/>
+        <location filename="../src/MainWindow.cpp" line="217"/>
         <source>Look</source>
         <translation>Visual</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="274"/>
+        <location filename="../src/MainWindow.cpp" line="275"/>
         <source>Style</source>
         <translation>Estilo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="253"/>
+        <location filename="../src/MainWindow.cpp" line="258"/>
         <source>Intensity</source>
         <translation>Intensidade</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="253"/>
+        <location filename="../src/MainWindow.cpp" line="258"/>
         <source>Local tone</source>
         <translation>Tom local</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="253"/>
+        <location filename="../src/MainWindow.cpp" line="258"/>
         <source>Local structure</source>
         <translation>Estrutura local</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="253"/>
+        <location filename="../src/MainWindow.cpp" line="258"/>
         <source>Skin structure</source>
         <translation>Estrutura da pele</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="327"/>
+        <location filename="../src/MainWindow.cpp" line="328"/>
         <source>FLOW MFG is made for captured images; DLSS FG is NVIDIA&apos;s (downloaded on first use); FSR 3.1 FG is AMD&apos;s (x2 only).</source>
         <translation>O FLOW MFG é feito para imagens capturadas; o DLSS FG é o da NVIDIA (baixado no primeiro uso); o FSR 3.1 FG é o da AMD (só x2).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="329"/>
+        <location filename="../src/MainWindow.cpp" line="330"/>
         <source>Multiplier</source>
         <translation>Multiplicador</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="329"/>
+        <location filename="../src/MainWindow.cpp" line="330"/>
         <source>Generator</source>
         <translation>Gerador</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="173"/>
-        <location filename="../src/MainWindow.cpp" line="245"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <location filename="../src/MainWindow.cpp" line="250"/>
         <source>DLSS 5 network</source>
         <translation>Rede do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="765"/>
+        <location filename="../src/MainWindow.cpp" line="874"/>
         <source>No valid DLL chosen</source>
         <translation>Nenhuma DLL válida escolhida</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="280"/>
+        <location filename="../src/MainWindow.cpp" line="281"/>
         <source>Change DLL</source>
         <translation>Trocar DLL</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="278"/>
+        <location filename="../src/MainWindow.cpp" line="279"/>
         <source>Downloads the latest nvngx_dlssnr.dll from the app&apos;s releases, verified by SHA256SUMS.</source>
         <translation>Baixa a nvngx_dlssnr.dll mais nova dos releases do app, verificada por SHA256SUMS.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="279"/>
+        <location filename="../src/MainWindow.cpp" line="280"/>
         <source>Checks the app&apos;s releases for a newer nvngx_dlssnr.dll.</source>
         <translation>Verifica nos releases do app se há uma nvngx_dlssnr.dll mais nova.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="281"/>
+        <location filename="../src/MainWindow.cpp" line="282"/>
+        <location filename="../src/MainWindow.cpp" line="471"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="281"/>
+        <location filename="../src/MainWindow.cpp" line="282"/>
         <source>Forgets the DLL. The download option comes back.</source>
         <translation>Esquece a DLL. A opção de baixar volta.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="280"/>
+        <location filename="../src/MainWindow.cpp" line="281"/>
         <source>Picks another nvngx_dlssnr.dll (or the folder holding it).</source>
         <translation>Escolhe outra nvngx_dlssnr.dll (ou a pasta que a contém).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="265"/>
+        <location filename="../src/MainWindow.cpp" line="270"/>
         <source>Fast</source>
         <translation>Rápido</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="53"/>
-        <location filename="../src/MainWindow.cpp" line="265"/>
+        <location filename="../src/MainWindow.cpp" line="57"/>
+        <location filename="../src/MainWindow.cpp" line="270"/>
         <source>Quality</source>
         <translation>Qualidade</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="264"/>
+        <location filename="../src/MainWindow.cpp" line="269"/>
         <source>The 310.9.16 DLL has two models. Quality costs about twice the network time per frame.</source>
         <translation>A DLL 310.9.16 traz dois modelos. O de qualidade custa cerca de 2x o tempo da rede por quadro.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="312"/>
+        <location filename="../src/MainWindow.cpp" line="313"/>
         <source>Downloads nvngx_dlss.dll (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
         <translation>Baixa a nvngx_dlss.dll (~60 MB) do SDK público do DLSS da NVIDIA no GitHub.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="274"/>
-        <source>Wine / Proton</source>
-        <translation>Wine / Proton</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="274"/>
+        <location filename="../src/MainWindow.cpp" line="275"/>
         <source>Model</source>
         <translation>Modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="274"/>
+        <location filename="../src/MainWindow.cpp" line="275"/>
         <source>Passes</source>
         <translation>Passadas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="302"/>
+        <location filename="../src/MainWindow.cpp" line="303"/>
         <source>Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window&apos;s size.</source>
         <translation>Roda a rede numa resolução menor e usa o DLSS Super Resolution da NVIDIA (baixado na primeira vez) para voltar ao tamanho da janela.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="309"/>
+        <location filename="../src/MainWindow.cpp" line="310"/>
         <source>Resolution</source>
         <translation>Resolução</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="309"/>
+        <location filename="../src/MainWindow.cpp" line="310"/>
         <source>Upscaling</source>
         <translation>Upscaling</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="306"/>
+        <location filename="../src/MainWindow.cpp" line="307"/>
         <source>DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance.</source>
         <translation>Modelo do DLSS SR. Automático segue a NVIDIA: K em Qualidade e Equilibrado, M em Performance, L em Ultra Performance.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="307"/>
+        <location filename="../src/MainWindow.cpp" line="308"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="308"/>
+        <location filename="../src/MainWindow.cpp" line="309"/>
         <source>Preset %1</source>
         <translation>Predefinição %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="309"/>
+        <location filename="../src/MainWindow.cpp" line="310"/>
         <source>SR model</source>
         <translation>Modelo SR</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="305"/>
+        <location filename="../src/MainWindow.cpp" line="306"/>
         <source>Picks the model and the resolution share from the GPU generation. Choosing by hand turns it off.</source>
         <translation>Escolhe o modelo e a proporção da resolução pela geração da GPU. Escolher à mão desliga isto.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="309"/>
+        <location filename="../src/MainWindow.cpp" line="310"/>
         <source>Auto (GPU)</source>
         <translation>Auto (GPU)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="535"/>
+        <location filename="../src/MainWindow.cpp" line="654"/>
         <source>Turn off</source>
         <translation>Desligar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="484"/>
-        <location filename="../src/MainWindow.cpp" line="485"/>
+        <location filename="../src/MainWindow.cpp" line="603"/>
+        <location filename="../src/MainWindow.cpp" line="604"/>
         <source>Starting…</source>
         <translation>Ligando…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="44"/>
+        <location filename="../src/MainWindow.cpp" line="48"/>
         <source>Strong</source>
         <translation>Forte</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="45"/>
+        <location filename="../src/MainWindow.cpp" line="49"/>
         <source>Extreme</source>
         <translation>Extremo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="50"/>
+        <location filename="../src/MainWindow.cpp" line="54"/>
         <source>Ultra Performance</source>
         <translation>Ultra Performance</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="51"/>
+        <location filename="../src/MainWindow.cpp" line="55"/>
         <source>Performance</source>
         <translation>Performance</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="52"/>
+        <location filename="../src/MainWindow.cpp" line="56"/>
         <source>Balanced</source>
         <translation>Equilibrado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="173"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
         <source>Home</source>
         <translation>Início</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="173"/>
-        <location filename="../src/MainWindow.cpp" line="301"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <location filename="../src/MainWindow.cpp" line="302"/>
         <source>Super Resolution</source>
         <translation>Super Resolution</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="173"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
         <source>Display</source>
         <translation>Tela</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="184"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <location filename="../src/MainWindow.cpp" line="365"/>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="189"/>
         <source>Ctrl+Alt+L turns it on and off</source>
         <translation>Ctrl+Alt+L liga e desliga</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="185"/>
-        <source>From anywhere, also in a game. Closing the window keeps the app in the tray.</source>
-        <translation>De qualquer lugar, inclusive dentro do jogo. Fechar a janela mantém o app na bandeja.</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="208"/>
+        <location filename="../src/MainWindow.cpp" line="213"/>
         <source>None</source>
         <translation>Nenhum</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="212"/>
+        <location filename="../src/MainWindow.cpp" line="217"/>
         <source>Game window</source>
         <translation>Janela do jogo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="213"/>
+        <location filename="../src/MainWindow.cpp" line="218"/>
         <source>Generated frames</source>
         <translation>Quadros gerados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="213"/>
+        <location filename="../src/MainWindow.cpp" line="218"/>
         <source>HUD in the game</source>
         <translation>HUD no jogo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="224"/>
+        <location filename="../src/MainWindow.cpp" line="229"/>
         <source>The image that enters the flow. KDE asks which window to use the first time.</source>
         <translation>A imagem que entra no fluxo. O KDE pergunta qual janela usar na primeira vez.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="230"/>
+        <location filename="../src/MainWindow.cpp" line="235"/>
         <source>Chosen window</source>
         <translation>Janela escolhida</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="236"/>
+        <location filename="../src/MainWindow.cpp" line="241"/>
         <source>What to capture</source>
         <translation>O que capturar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="245"/>
+        <location filename="../src/MainWindow.cpp" line="250"/>
         <source>The game&apos;s look. Pick a starting point and adjust what you like.</source>
         <translation>O visual do jogo. Escolha um ponto de partida e ajuste o que quiser.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="271"/>
-        <source>The Wine or Proton the network runs in, or none. DLSS Super Resolution needs a Proton: with it on, one is used anyway.</source>
-        <translation>O Wine ou Proton em que a rede roda, ou nenhum. O DLSS Super Resolution precisa de um Proton: com ele ligado, um Proton é usado mesmo assim.</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="301"/>
+        <location filename="../src/MainWindow.cpp" line="302"/>
         <source>The network runs smaller and DLSS brings the image back to the window&apos;s size.</source>
         <translation>A rede roda menor e o DLSS devolve a imagem ao tamanho da janela.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="323"/>
+        <location filename="../src/MainWindow.cpp" line="324"/>
         <source>In-between frames created from each pair of the game&apos;s real frames.</source>
         <translation>Quadros intermediários criados entre dois quadros reais do jogo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="338"/>
+        <location filename="../src/MainWindow.cpp" line="339"/>
         <source>Display and HUD</source>
         <translation>Tela e HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="338"/>
+        <location filename="../src/MainWindow.cpp" line="339"/>
         <source>What shows over the video.</source>
         <translation>O que aparece por cima do vídeo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="341"/>
+        <location filename="../src/MainWindow.cpp" line="342"/>
         <source>Show the HUD</source>
         <translation>Mostrar HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="460"/>
+        <location filename="../src/MainWindow.cpp" line="365"/>
+        <source>How the network runs on this computer, and how the app behaves.</source>
+        <translation>Como a rede roda neste computador e como o app se comporta.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="371"/>
+        <source>Running the network</source>
+        <translation>Execução da rede</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="372"/>
+        <source>With Proton or Wine</source>
+        <translation>Com Proton ou Wine</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="372"/>
+        <source>The most tested way.</source>
+        <translation>O modo mais testado.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="373"/>
+        <source>Without Proton</source>
+        <translation>Sem Proton</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="373"/>
+        <source>Not included in this build of the app.</source>
+        <translation>Não incluído nesta compilação do app.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="373"/>
+        <source>Native on Linux. Experimental.</source>
+        <translation>Nativo no Linux. Experimental.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="375"/>
+        <source>The Wine or Proton the network runs in.</source>
+        <translation>O Wine ou Proton em que a rede roda.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="376"/>
+        <source>Recreate</source>
+        <translation>Recriar</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="376"/>
+        <source>Deletes the app&apos;s own Wine prefix; the next start makes a new one, in about a minute. Your games&apos; prefixes are not touched.</source>
+        <translation>Apaga o prefixo Wine do próprio app; a próxima vez que ligar cria um novo, em cerca de um minuto. Os prefixos dos seus jogos não são alterados.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="377"/>
+        <source>Proton or Wine</source>
+        <translation>Proton ou Wine</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="377"/>
+        <source>The app&apos;s Wine prefix</source>
+        <translation>Prefixo Wine do app</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="384"/>
+        <source>Prefix deleted. The next start with Proton or Wine makes a new one.</source>
+        <translation>Prefixo apagado. Um novo será criado na próxima vez que ligar com Proton ou Wine.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="384"/>
+        <source>Could not delete the prefix.</source>
+        <translation>Não foi possível apagar o prefixo.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="389"/>
+        <source>App</source>
+        <translation>Aplicativo</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="397"/>
+        <source>Starts in the tray when you log in. The effect stays off until you turn it on.</source>
+        <translation>Abre na bandeja quando você entra no sistema. O efeito fica desligado até você ligar.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="403"/>
+        <source>Closing the window keeps the app and the effect running. Off: closing quits the app.</source>
+        <translation>Fechar a janela mantém o app e o efeito rodando. Desligado: fechar encerra o app.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="406"/>
+        <source>Open with the system</source>
+        <translation>Abrir com o sistema</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="406"/>
+        <source>Keep in the tray when closed</source>
+        <translation>Manter na bandeja ao fechar</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="408"/>
+        <source>Open KDE&apos;s shortcuts</source>
+        <translation>Abrir atalhos do KDE</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="408"/>
+        <source>The shortcut that turns the effect on and off belongs to KDE: it is changed in System Settings.</source>
+        <translation>O atalho que liga e desliga o efeito é do KDE: a troca é feita nas Configurações do Sistema.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="410"/>
+        <source>Keyboard shortcut</source>
+        <translation>Atalho de teclado</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="414"/>
+        <source>Game presets</source>
+        <translation>Predefinições por jogo</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="419"/>
+        <source>Help with a problem</source>
+        <translation>Ajuda com problemas</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="420"/>
+        <source>Open the logs folder</source>
+        <translation>Abrir pasta de registros</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="421"/>
+        <source>Copy system information</source>
+        <translation>Copiar informações do sistema</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="421"/>
+        <source>Versions of the app, the system, the driver and the DLLs, to paste in a bug report. Nothing is sent.</source>
+        <translation>Versões do app, do sistema, do driver e das DLLs, para colar em um relato de erro. Nada é enviado.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="422"/>
+        <source>What to attach to a bug report.</source>
+        <translation>O que anexar a um relato de erro.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="429"/>
+        <source>Copied. Paste it in the report.</source>
+        <translation>Copiado. Cole no relato.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="439"/>
+        <source>%1 (not found)</source>
+        <translation>%1 (não encontrado)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="454"/>
+        <source>No Wine or Proton found. Install a Proton in Steam or the wine package.</source>
+        <translation>Nenhum Wine ou Proton encontrado. Instale um Proton pelo Steam ou o pacote wine.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="455"/>
+        <source>Super Resolution is on, so the network runs in %1 for now.</source>
+        <translation>O Super Resolution está ligado, então por enquanto a rede roda no %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="456"/>
+        <source>The one you chose is not on this computer any more. %1 is used.</source>
+        <translation>O que você escolheu não está mais neste computador. O app usa: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="475"/>
+        <source>None yet. With a game on, use Menu, Save preset for this game.</source>
+        <translation>Nenhuma ainda. Com um jogo capturado, use Menu, Salvar predefinição para este jogo.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="578"/>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="463"/>
+        <location filename="../src/MainWindow.cpp" line="581"/>
         <source>%1, %2</source>
         <comment>look, milliseconds</comment>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="466"/>
+        <location filename="../src/MainWindow.cpp" line="584"/>
         <source>With the HUD</source>
         <translation>Com HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="466"/>
+        <location filename="../src/MainWindow.cpp" line="584"/>
         <source>No HUD</source>
         <translation>Sem HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="479"/>
+        <location filename="../src/MainWindow.cpp" line="598"/>
         <source>Ready to turn on</source>
         <translation>Pronto para ligar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="480"/>
+        <location filename="../src/MainWindow.cpp" line="599"/>
         <source>Open the game and click Turn on.</source>
         <translation>Abra o jogo e clique em Ligar.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="481"/>
+        <location filename="../src/MainWindow.cpp" line="600"/>
         <source>Open the game and click Turn on. KDE asks which window to use.</source>
         <translation>Abra o jogo e clique em Ligar. O KDE pergunta qual janela usar.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="482"/>
+        <location filename="../src/MainWindow.cpp" line="601"/>
         <source>Open the game and click Turn on. The window you chose last time is used again.</source>
         <translation>Abra o jogo e clique em Ligar. O app usa de novo a janela que você escolheu da última vez.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="484"/>
-        <location filename="../src/MainWindow.cpp" line="485"/>
+        <location filename="../src/MainWindow.cpp" line="603"/>
+        <location filename="../src/MainWindow.cpp" line="604"/>
         <source>On</source>
         <translation>Ligado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="486"/>
+        <location filename="../src/MainWindow.cpp" line="605"/>
         <source>The network is getting ready.</source>
         <translation>A rede está se preparando.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="488"/>
+        <location filename="../src/MainWindow.cpp" line="607"/>
         <source>%1 fps in the game, %2 fps on screen</source>
         <translation>%1 fps no jogo, %2 fps na tela</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="488"/>
-        <location filename="../src/MainWindow.cpp" line="489"/>
+        <location filename="../src/MainWindow.cpp" line="607"/>
+        <location filename="../src/MainWindow.cpp" line="608"/>
         <source>%1 fps on screen</source>
         <translation>%1 fps na tela</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="490"/>
+        <location filename="../src/MainWindow.cpp" line="609"/>
         <source>The DLSS 5 network takes %1 per frame.</source>
         <translation>A rede do DLSS 5 leva %1 por quadro.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="491"/>
+        <location filename="../src/MainWindow.cpp" line="610"/>
         <source>%1 from the game and %2 generated by %3.</source>
         <translation>%1 do jogo e %2 gerados pelo %3.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="492"/>
+        <location filename="../src/MainWindow.cpp" line="611"/>
         <source>Only the game&apos;s own frames.</source>
         <translation>Só os quadros do jogo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="562"/>
+        <location filename="../src/MainWindow.cpp" line="667"/>
         <source>Save preset for this game</source>
         <translation>Salvar predefinição para este jogo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="563"/>
+        <location filename="../src/MainWindow.cpp" line="668"/>
         <source>Remove this game&apos;s preset</source>
         <translation>Remover a predefinição deste jogo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="764"/>
+        <location filename="../src/MainWindow.cpp" line="873"/>
         <source>nvngx_dlssnr.dll, version %1</source>
         <translation>nvngx_dlssnr.dll, versão %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="794"/>
+        <location filename="../src/MainWindow.cpp" line="903"/>
         <source>Downloading the DLSS 5 network…</source>
         <translation>Baixando a rede DLSS 5…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="818"/>
+        <location filename="../src/MainWindow.cpp" line="927"/>
         <source>The DLSS 5 network is up to date (version %1).</source>
         <translation>A rede DLSS 5 está atualizada (versão %1).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894"/>
+        <location filename="../src/MainWindow.cpp" line="1003"/>
         <source>DLSS Super Resolution, version %1</source>
         <translation>DLSS Super Resolution, versão %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="894"/>
+        <location filename="../src/MainWindow.cpp" line="1003"/>
         <source>DLSS Super Resolution, not downloaded</source>
         <translation>DLSS Super Resolution, não baixado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="900"/>
+        <location filename="../src/MainWindow.cpp" line="1009"/>
         <source>Downloading %1…</source>
         <translation>Baixando %1…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="902"/>
+        <location filename="../src/MainWindow.cpp" line="1011"/>
         <source>Downloading %1… %2%</source>
         <translation>Baixando %1… %2%</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="909"/>
+        <location filename="../src/MainWindow.cpp" line="1018"/>
         <source>NVIDIA DLSS Super Resolution (~60 MB)</source>
         <translation>NVIDIA DLSS Super Resolution (~60 MB)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="921"/>
+        <location filename="../src/MainWindow.cpp" line="1030"/>
         <source>AMD FSR 3.1 frame generation, on FLOW MFG&apos;s motion estimate. x2 only; the HUD comes out softer than with FLOW MFG.</source>
         <translation>Geração de quadros AMD FSR 3.1, sobre a estimativa de movimento do FLOW MFG. Só x2; o HUD sai mais borrado que no FLOW MFG.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="932"/>
+        <location filename="../src/MainWindow.cpp" line="1041"/>
         <source>NVIDIA DLSS Frame Generation (~7 MB)</source>
         <translation>NVIDIA DLSS Frame Generation (~7 MB)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="938"/>
+        <location filename="../src/MainWindow.cpp" line="1047"/>
         <source>Could not download DLSS Frame Generation: </source>
         <translation>Não foi possível baixar o DLSS Frame Generation: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="945"/>
+        <location filename="../src/MainWindow.cpp" line="1054"/>
         <source>Restarting the app to turn DLSS Frame Generation on for this GPU…</source>
         <translation>Reiniciando o app para ativar o DLSS Frame Generation nesta GPU…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="344"/>
+        <location filename="../src/MainWindow.cpp" line="345"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="345"/>
+        <location filename="../src/MainWindow.cpp" line="346"/>
         <source>Frame time</source>
         <translation>Tempo de quadro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="346"/>
+        <location filename="../src/MainWindow.cpp" line="347"/>
         <source>DLSS time</source>
         <translation>Tempo DLSS</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="347"/>
+        <location filename="../src/MainWindow.cpp" line="348"/>
         <source>Input latency</source>
         <translation>Latência de entrada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="340"/>
+        <location filename="../src/MainWindow.cpp" line="341"/>
         <source>Shows the HUD over the video. Off hides it and keeps the stats you chose.</source>
         <translation>Mostra o HUD sobre o vídeo. Desligado, ele some e as estatísticas escolhidas ficam guardadas.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="344"/>
+        <location filename="../src/MainWindow.cpp" line="345"/>
         <source>Real frames per second, with the generated ones in parentheses.</source>
         <translation>Quadros por segundo reais, com os gerados entre parênteses.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="345"/>
+        <location filename="../src/MainWindow.cpp" line="346"/>
         <source>Average time between real frames.</source>
         <translation>Tempo médio entre os quadros reais.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="346"/>
+        <location filename="../src/MainWindow.cpp" line="347"/>
         <source>Time the DLSS network takes per frame.</source>
         <translation>Tempo que a rede DLSS leva por quadro.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="347"/>
+        <location filename="../src/MainWindow.cpp" line="348"/>
         <source>Capture to processed frame: the game&apos;s own latency before capture is not counted.</source>
         <translation>Da captura até o quadro processado: a latência do próprio jogo antes da captura não é contada.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="173"/>
-        <location filename="../src/MainWindow.cpp" line="323"/>
-        <location filename="../src/MainWindow.cpp" line="329"/>
+        <location filename="../src/MainWindow.cpp" line="177"/>
+        <location filename="../src/MainWindow.cpp" line="324"/>
+        <location filename="../src/MainWindow.cpp" line="330"/>
         <source>Frame generation</source>
         <translation>Geração de quadros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="151"/>
+        <location filename="../src/MainWindow.cpp" line="155"/>
         <source>Turn on/off</source>
         <translation>Ligar/Desligar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="152"/>
+        <location filename="../src/MainWindow.cpp" line="156"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="153"/>
+        <location filename="../src/MainWindow.cpp" line="157"/>
         <source>Quit</source>
         <translation>Sair</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="543"/>
+        <location filename="../src/MainWindow.cpp" line="662"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="548"/>
+        <location filename="../src/MainWindow.cpp" line="406"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="567"/>
+        <location filename="../src/MainWindow.cpp" line="672"/>
         <source>About</source>
         <translation>Sobre</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="581"/>
+        <location filename="../src/MainWindow.cpp" line="686"/>
         <source>Auto (primary: %1)</source>
         <translation>Auto (primário: %1)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="585"/>
+        <location filename="../src/MainWindow.cpp" line="690"/>
         <source>%1 (not connected)</source>
         <translation>%1 (desconectado)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="873"/>
+        <location filename="../src/MainWindow.cpp" line="982"/>
         <source>Checking for a newer DLSS Super Resolution…</source>
         <translation>Procurando uma versão mais nova do DLSS Super Resolution…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="884"/>
+        <location filename="../src/MainWindow.cpp" line="993"/>
         <source>Could not check for updates: </source>
         <translation>Não consegui procurar atualizações: </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="886"/>
+        <location filename="../src/MainWindow.cpp" line="995"/>
         <source>DLSS Super Resolution is up to date.</source>
         <translation>O DLSS Super Resolution já está atualizado.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="279"/>
-        <location filename="../src/MainWindow.cpp" line="895"/>
+        <location filename="../src/MainWindow.cpp" line="280"/>
+        <location filename="../src/MainWindow.cpp" line="1004"/>
         <source>Update</source>
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="278"/>
-        <location filename="../src/MainWindow.cpp" line="895"/>
+        <location filename="../src/MainWindow.cpp" line="279"/>
+        <location filename="../src/MainWindow.cpp" line="1004"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="914"/>
+        <location filename="../src/MainWindow.cpp" line="1023"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>Não consegui baixar o DLSS Super Resolution: </translation>
     </message>
@@ -953,7 +1120,7 @@
         <translation>Sem espaço para o download temporário.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="938"/>
+        <location filename="../src/MainWindow.cpp" line="1047"/>
         <location filename="../src/NgxDll.cpp" line="288"/>
         <source>Checksum mismatch: the download was rejected.</source>
         <translation>Soma de verificação difere: o download foi rejeitado.</translation>
@@ -1543,6 +1710,11 @@
         <location filename="../src/main.cpp" line="50"/>
         <source>Game whose stored preset to apply (its window class or name).</source>
         <translation>Jogo cujo preset guardado deve ser aplicado (sua classe de janela ou nome).</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="51"/>
+        <source>Starts in the tray, without opening the window.</source>
+        <translation>Abre na bandeja, sem mostrar a janela.</translation>
     </message>
 </context>
 </TS>

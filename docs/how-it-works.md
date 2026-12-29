@@ -55,12 +55,12 @@ the synthesis: video 43.4 dB, fast object 35.3 dB, HUD 38 dB.
 
 ## Without Wine or Proton (experimental)
 
-NVIDIA ships the DLSS 5 network only as a Windows DLL. Under **DLSS 5 network**, **Without Proton (experimental)** runs it in a
+NVIDIA ships the DLSS 5 network only as a Windows DLL. In **Settings**, **Without Proton** runs it in a
 Linux process, `dlss5-net` ([`worker/pe_loader.c`](../worker/pe_loader.c)): it maps `nvngx_dlssnr.dll`, answers the few Windows
 functions it calls and hands its Vulkan calls to the driver. The work on the GPU is the same, so this saves the Wine install and its
 prefix, not GPU time.
 
-- If the network does not start this way, the app starts it in the first Wine or Proton it finds.
+- If the network does not start this way, the app starts it in the Proton or Wine you last chose, or the first it finds.
 - DLSS Super Resolution still needs a Proton: with it on, the app uses one.
 - A new version of the DLL may call Windows functions the loader lacks; `~/.cache/dlss5-liveflow/worker.log` names them.
 
