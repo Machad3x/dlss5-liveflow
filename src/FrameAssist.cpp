@@ -21,7 +21,7 @@ bool SceneCut::feed(const QImage &frame) {
 FrameAssist::~FrameAssist() {
     if (!m_vk) return;
     m_vk->df()->vkDeviceWaitIdle(m_vk->device());
-    for (VkTexture *t : {&m_full, &m_prev, &m_cur, &m_jit, &m_mv, &m_net, &m_out}) m_vk->destroyTexture(*t);
+    for (VkTexture *t : {&m_full, &m_fullPrev, &m_prev, &m_cur, &m_jit, &m_mv, &m_net, &m_out}) m_vk->destroyTexture(*t);
     m_vk->destroyHostBuffer(m_imageBack);
 }
 
@@ -34,8 +34,9 @@ bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPoint
     mvec.clear();
     if (net != m_cur.size) reset = true;
     std::swap(m_prev, m_cur); // the last frame becomes prev
+    std::swap(m_fullPrev, m_full);
+    m_hasPrev = m_hasCur; m_hasCur = false;
     const bool havePrev = m_hasPrev && !reset;
-    m_hasPrev = false;
     auto ensure = [this](VkTexture &t, QSize s, VkFormat f) {
         if (t.size == s && t.format == f) return true;
         m_vk->destroyTexture(t);
@@ -54,16 +55,17 @@ bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPoint
             if (readImage) readImg = m_vk->recordDownload(cb, jitter ? m_jit : m_cur, &m_imageBack);
         }) || (readImage && !readImg))
         return false;
-    m_hasPrev = true;
+    m_hasCur = true;
     if (readMv) mvec = m_vk->readback(m_mv);
     toNet = readImage ? m_vk->readbackImage(jitter ? m_jit : m_cur, &m_imageBack) : capture;
     return true;
 }
 
-QImage FrameAssist::gain(const QImage &net, float g) {
-    if (!m_hasPrev || g <= 1.0f) return net;
-    // with DLSS SR the output is full-size: m_cur is the smaller input, so amplify against the capture
-    const VkTexture &base = net.size() == m_cur.size ? m_cur : m_full;
+QImage FrameAssist::gain(const QImage &net, float g, bool oneBefore) {
+    if (!(oneBefore ? m_hasPrev : m_hasCur) || g <= 1.0f) return net;
+    const VkTexture &small = oneBefore ? m_prev : m_cur, &full = oneBefore ? m_fullPrev : m_full;
+    // with DLSS SR the output is full-size: small is the network's input, so amplify against the capture
+    const VkTexture &base = net.size() == small.size ? small : full;
     if (base.size != net.size()) return net;
     if (!m_vk->stageUpload(net, m_net)) return net;
     if (m_out.size != net.size()) {

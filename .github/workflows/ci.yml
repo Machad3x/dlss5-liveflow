@@ -23,5 +23,5 @@ jobs:
         shell: bash # with pipefail: tee must not hide a failure
         # Qt has no Vulkan on "offscreen", hence Xvfb; "Skipped" would mean the driver was not found
         run: |
-          LF_ANY_GPU=1 QT_QPA_PLATFORM=xcb xvfb-run -a ctest --test-dir build -R '^(gain|motion|flowmfg)$' --output-on-failure | tee gpu.log
+          LF_ANY_GPU=1 QT_QPA_PLATFORM=xcb xvfb-run -a ctest --test-dir build -R '^(gain|motion|flowmfg|liveflow)$' --output-on-failure | tee gpu.log
           ! grep -q Skipped gpu.log
