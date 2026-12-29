@@ -56,6 +56,18 @@ private slots:
         QVERIFY(res.wait(2000));
         QVERIFY(!failed.isEmpty() || failed.wait(2000)); // it may have come along with the result
     }
+    void nativeWithSr() { // --sr goes before the shared memory's path, as worker/main.c reads it
+        QTemporaryDir d;
+        const QString sh = d.filePath("worker"), args = d.filePath("args");
+        QFile f(sh); QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("#!/bin/sh\necho \"$1 $2 $3 $4\" > " + args.toLocal8Bit() + "\n"); f.close();
+        f.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        WorkerClient w; QSignalSpy failed(&w, &WorkerClient::failed);
+        QVERIFY(w.start({kNativeRunner, {}}, QProcessEnvironment::systemEnvironment(), sh, "net.dll", QSize(64, 64), true));
+        QVERIFY(!failed.isEmpty() || failed.wait(5000));
+        QFile a(args); QVERIFY(a.open(QIODevice::ReadOnly));
+        QVERIFY(a.readAll().startsWith("--serve net.dll --sr /dev/shm/"));
+    }
     void shmCleaned() {
         QString path;
         { WorkerClient w; QVERIFY(startFake(w)); path = w.shmPath(); QVERIFY(QFile::exists(path)); w.stop(); QVERIFY(!QFile::exists(path)); }

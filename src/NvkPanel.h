@@ -18,7 +18,7 @@ private:
     void refresh();
     NvkBuilder *m_b;
     std::function<NvkBuilder::Test()> m_test;
-    QLabel *m_title, *m_lead, *m_size, *m_stage, *m_percent, *m_error, *m_command, *m_needs, *m_note;
+    QLabel *m_title, *m_lead, *m_size, *m_stage, *m_percent, *m_error, *m_command, *m_needs, *m_note, *m_untested;
     QWidget *m_job, *m_missing, *m_done;
     Progress *m_bar;
     QPushButton *m_build, *m_again, *m_cancel, *m_copyLog, *m_recheck, *m_copyCommand;

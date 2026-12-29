@@ -51,7 +51,7 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent)
     QSize size(1280, 860);
     if (const QScreen *s = QGuiApplication::primaryScreen()) size = size.boundedTo(s->availableSize());
     m_wineList = findRunners();
-    if (isSrDll(srDllDir() + "/nvngx_dlss.dll")) m_sr = State::Done, m_srVersion = dllFileVersion(srDllDir() + "/nvngx_dlss.dll");
+    checkSr();
     m_feed.setSingleShot(true); m_feed.setInterval(33); // about 30 frames a second are enough to see it live
     connect(&m_feed, &QTimer::timeout, this, &SetupWizard::feedTest);
     m_stall.setSingleShot(true); m_stall.setInterval(60000);
@@ -160,11 +160,12 @@ QWidget *SetupWizard::buildWine() {
     m_wineOptions = new QWidget;
     auto *list = new QVBoxLayout(m_wineOptions); list->setContentsMargins(0, 0, 0, 0); list->setSpacing(10);
     for (int i = 0; i < m_wineList.size(); i++) {
-        auto *o = new Option(m_wineList[i].label, m_wineList[i].native() ? tr("Nothing to install or prepare. Still being tested, and without DLSS Super Resolution.") : hasDxvkNvapi(m_wineList[i]) ? tr("Can also run DLSS Super Resolution.") : tr("Works, but without DLSS Super Resolution."));
+        auto *o = new Option(m_wineList[i].label, m_wineList[i].native() ? tr("Nothing to install or prepare. Still being tested.") : hasDxvkNvapi(m_wineList[i]) ? tr("Can also run DLSS Super Resolution.") : tr("Works, but without DLSS Super Resolution."));
         o->setObjectName(QString("wine%1").arg(i)); o->setChecked(i == m_wine);
         connect(o, &QAbstractButton::toggled, this, [this, i](bool on) {
             if (!on || i == m_wine) return;
             m_wine = i; m_prefix = State::Idle; m_test = State::Idle; // both belong to the other one
+            checkSr();
             refresh();
         });
         list->addWidget(o);
@@ -179,7 +180,7 @@ QWidget *SetupWizard::buildWine() {
 
 QWidget *SetupWizard::buildSuperRes() {
     auto *page = new QWidget;
-    auto *v = stepPage(page, m_srTitle, {}, textLabel(tr("NVIDIA's file nvngx_dlss.dll, the one Streamline ships. With it the network runs at a lower resolution and the image comes back to the window's size."), "lead", true));
+    auto *v = stepPage(page, m_srTitle, {}, textLabel(tr("NVIDIA's DLSS Super Resolution. With it the network runs at a lower resolution and the image comes back to the window's size."), "lead", true));
     m_srStatus = textLabel({}, "error", true); m_srStatus->setObjectName("srStatus");
     m_srDownload = pushButton(tr("Download"), "primary", "srDownload"); m_srDownload->setMinimumWidth(150);
     m_srOffer = row({m_srDownload, textLabel(tr("About 60 MB, from NVIDIA's public SDK on GitHub"), "muted")}, 20);
@@ -221,7 +222,7 @@ void SetupWizard::refresh() {
     using S = State;
     const int cur = step();
     const bool busy = m_network == S::Busy || m_prefix == S::Busy || m_sr == S::Busy;
-    const bool proton = hasDxvkNvapi(wine()), sr = proton && m_sr == S::Done;
+    const bool proton = wine().native() ? nativeSrBuilt() : hasDxvkNvapi(wine()), sr = proton && m_sr == S::Done;
     const NvkPatch nvk = NvkBuilder::instance()->patch();
     m_needsNvk = m_needsNvk || nvk == NvkPatch::Missing || nvk == NvkPatch::Outdated;
     const bool compiling = NvkBuilder::instance()->busy(), driver = nvk == NvkPatch::Current;
@@ -343,12 +344,17 @@ void SetupWizard::downloadNetwork() {
     });
 }
 
+void SetupWizard::checkSr() {
+    m_srVersion = srFileVersion(srDllDir(), wine().native());
+    m_sr = m_srVersion.isEmpty() ? State::Idle : State::Done;
+}
+
 void SetupWizard::downloadSr() {
     m_sr = State::Busy; m_percent = 0; refresh();
     // m_net goes with this window, and the download with it
-    downloadSrDll(m_net, srDllDir(), [this](int percent) { if (percent != m_percent) { m_percent = percent; refresh(); } }, [this](bool ok, const QString &err) {
+    downloadSrFile(m_net, srDllDir(), wine().native(), [this](int percent) { if (percent != m_percent) { m_percent = percent; refresh(); } }, [this](bool ok, const QString &err) {
         m_sr = ok ? State::Done : State::Error;
-        if (ok) m_srVersion = dllFileVersion(srDllDir() + "/nvngx_dlss.dll");
+        if (ok) m_srVersion = srFileVersion(srDllDir(), wine().native());
         else m_srStatus->setText(tr("Could not download DLSS Super Resolution: ") + err);
         refresh();
     });

@@ -43,10 +43,10 @@ QList<WineInfo> findRunners(const QList<WineInfo> &wines, bool haveNative) {
     return all;
 }
 
-WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool withSr) {
+WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool needWine) {
     WineInfo first;
     for (const WineInfo &r : runners) {
-        if (withSr && r.native()) continue;
+        if (needWine && r.native()) continue;
         if (r.wineBin == winePath) return r;
         if (first.wineBin.isEmpty()) first = r;
     }

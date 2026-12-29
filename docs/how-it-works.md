@@ -60,8 +60,9 @@ Linux process, `dlss5-net` ([`worker/pe_loader.c`](../worker/pe_loader.c)): it m
 functions it calls and hands its Vulkan calls to the driver. The work on the GPU is the same, so this saves the Wine install and its
 prefix, not GPU time.
 
-- If the network does not start this way, the app starts it in the first Wine or Proton it finds.
-- DLSS Super Resolution still needs a Proton: with it on, the app uses one.
+- If the network or Super Resolution does not start this way, the app uses the first Wine or Proton it finds.
+- DLSS Super Resolution runs in the same process, through the Linux library of NVIDIA's public SDK (a separate ~60 MB download).
+  It needs the driver's `libnvidia-ngx.so.1` (in `nvidia-utils`).
 - A new version of the DLL may call Windows functions the loader lacks; `~/.cache/dlss5-liveflow/worker.log` names them.
 
 ## Mesa's NVK driver (experimental)
@@ -75,6 +76,8 @@ NVK has had experimental DLSS support since Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, 
 1. **zstd:** the DLL's GPU code is compressed, and NVK does not decompress it.
 2. **Stack and memory windows:** the network's kernels read them from fields that NVK leaves at zero.
 3. **Constants:** some kernels of Super Resolution and FG read theirs from a constant bank that NVK does not bind.
+4. **External functions:** 11 kernels of Super Resolution's Linux library (model K) name a function that only exists in CUDA, for
+   failed assertions. NVK rejected them, which left a grid pattern along the edges.
 
 NVIDIA's user-space package (`nvidia-utils`) stays installed for its NGX files; its kernel module is not used. DLSS FG also
 needs NVIDIA's `ptxas` (in the `cuda` package, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
@@ -86,7 +89,8 @@ the **NVK driver** page (the first-run setup gets a step of its own). It checks 
 `~/.local/share/dlss5-liveflow/nvk/` and only the app uses it; the system's Mesa does not change. A driver chosen with
 `VK_DRIVER_FILES` comes first.
 
-What is missing to compile is named with the command that installs it. The test covers the network, not Super Resolution or FG.
+What is missing to compile is named with the command that installs it, for Arch, Fedora and Debian families; only Arch was
+tested, and `apt` also needs the source repositories (`deb-src`) enabled. The test covers the network, not Super Resolution or FG.
 
 The same build by hand:
 

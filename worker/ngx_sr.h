@@ -8,7 +8,8 @@
 // A screen capture has no depth and no jitter: depth is a constant plane, jitter is 0, and the
 // motion vectors are the app's own estimate at the render size.
 typedef struct NgxSr NgxSr;
-// Needs nvngx_dlss.dll next to this executable and DXVK-NVAPI in the prefix (DXVK_ENABLE_NVAPI=1).
+// Under Wine it needs nvngx_dlss.dll next to this executable and DXVK-NVAPI in the prefix (DXVK_ENABLE_NVAPI=1);
+// on Linux, libnvidia-ngx-dlss.so in LF_SR_DIR and, under Mesa's NVK, dlssg-open's NVML shim.
 // On failure returns NULL and writes one of: sr-load-dll, sr-exports, sr-init.
 NgxSr *ngx_sr_open(VkCtx *vk, char *err, int errlen);
 // Makes the feature and the output for w x h -> ow x oh (recreated when either changes, ~0.3 s).

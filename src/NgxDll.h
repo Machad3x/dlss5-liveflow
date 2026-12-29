@@ -25,7 +25,16 @@ QString gitBlobSha1(const QString &path); // sha1("blob <size>\0" + bytes), "" w
 inline constexpr const char *kFgLibName = "libnvidia-ngx-dlssg.so.310.9.16";
 inline constexpr const char *kFgLibUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Linux_x86_64/rel/libnvidia-ngx-dlssg.so.310.9.16";
 inline constexpr const char *kFgLibSha256 = "574839cae01c835de4d5845c36ca9cf75361f8160bd52397142c36a24e29e6f7";
-// Where the app keeps it (and NGX its own files for it).
+// DLSS Super Resolution's, for the network process that runs without Wine: pinned the same way, from the same commit.
+inline constexpr const char *kSrLibName = "libnvidia-ngx-dlss.so.310.9.16";
+inline constexpr const char *kSrLibVersion = "310.9.16.0";
+inline constexpr const char *kSrLibUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Linux_x86_64/rel/libnvidia-ngx-dlss.so.310.9.16";
+inline constexpr const char *kSrLibSha256 = "30982c937afed85c96b8d313323de9a650a2eec6de1bb0f714b21750f4ce98f6";
+bool srLibValid(const QString &dir); // dir holds exactly that file
+// The DLSS SR file a runner needs: the Linux library without Wine, nvngx_dlss.dll in one.
+bool srReady(const QString &dir, bool native);
+QString srFileVersion(const QString &dir, bool native); // "" when it is not there
+// Where the app keeps DLSS FG's library (and NGX its own files for it).
 QString dlssFgDir();
 bool fgLibValid(const QString &dir); // dir holds exactly that file
 inline constexpr const char *kSrDllUrl = "https://raw.githubusercontent.com/NVIDIA/DLSS/main/lib/Windows_x86_64/rel/nvngx_dlss.dll";
@@ -51,6 +60,6 @@ void installNrRelease(const NrRelease &rel, const QString &ngxDir,
 // url into path; a failed download keeps the file already there. Nothing is called after net is gone.
 void downloadTo(QNetworkAccessManager *net, const QUrl &url, const QString &path, const std::function<void(int percent)> &progress,
                 const std::function<void(bool ok, const QString &err)> &done);
-// NVIDIA's nvngx_dlss.dll (kSrDllUrl) into dir, checked to be one.
-void downloadSrDll(QNetworkAccessManager *net, const QString &dir, const std::function<void(int percent)> &progress,
+// That DLSS SR file, from NVIDIA's public SDK into dir, checked.
+void downloadSrFile(QNetworkAccessManager *net, const QString &dir, bool native, const std::function<void(int percent)> &progress,
                    const std::function<void(bool ok, const QString &err)> &done);

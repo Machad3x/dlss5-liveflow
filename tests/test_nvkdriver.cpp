@@ -102,6 +102,7 @@ private slots:
         b.startNetwork = network({"--crash-after", "3"});
         b.test({});
         QTRY_COMPARE(b.stage(), Stage::Failed);
+        QFile log(NvkBuilder::logPath()); QVERIFY(log.open(QIODevice::ReadOnly)); QVERIFY(log.readAll().contains("error: x")); // the build's log stays
     }
     void needsShownBeforeBuilding() {
         NvkBuilder b; b.root = dir.filePath("root5");
@@ -114,7 +115,16 @@ private slots:
         QVERIFY(needs->isVisible()); QVERIFY(needs->text().contains("meson, python3 mako"));
         QCOMPARE(panel.findChild<QLabel *>("nvkCommand")->text(), QString("sudo pacman -S --needed meson python-mako"));
         QVERIFY(!build->isEnabled());
-        write("ready", "");
+        auto *untested = panel.findChild<QLabel *>("nvkUntested");
+        QVERIFY(!untested->isVisible()); // pacman's command was tried; the others say they were not
+        for (const QByteArray command : {"sudo apt build-dep mesa", "sudo dnf builddep mesa", ""}) {
+            b.script = write("other.sh", "echo '::needs meson'; echo '::missing " + command + "'; exit 3");
+            panel.findChild<QPushButton *>("nvkRecheck")->click();
+            QTRY_COMPARE(b.installCommand(), QString(command));
+            QTRY_VERIFY(untested->isVisible());
+            QCOMPARE(untested->text().contains("deb-src"), command.contains(" apt "));
+        }
+        b.script = write("check2.sh", "exit 0");
         panel.findChild<QPushButton *>("nvkRecheck")->click();
         QTRY_VERIFY(build->isEnabled());
         QVERIFY(!needs->isVisible());

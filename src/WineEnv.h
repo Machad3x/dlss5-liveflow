@@ -14,8 +14,8 @@ QStringList defaultWineRoots(); // Steam compatibility tools and Proton installs
 QList<WineInfo> findWines(const QStringList &roots = defaultWineRoots());
 // The Wines found and, when the app came with the Linux worker, the way without one, last: it is experimental.
 QList<WineInfo> findRunners(const QList<WineInfo> &wines, bool haveNative);
-// The runner the settings name (else the first). DLSS Super Resolution needs a Wine: with it on, never the native one.
-WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool withSr);
+// The runner the settings name (else the first). needWine: never the native one.
+WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool needWine);
 // The Wine brings DXVK-NVAPI (a Proton does), which DLSS Super Resolution needs.
 bool hasDxvkNvapi(const WineInfo &wine);
 // Creates the prefix if needed, copies NVIDIA's Wine NGX runtime (when installed) into system32 and sets the

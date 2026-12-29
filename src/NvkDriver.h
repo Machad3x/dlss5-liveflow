@@ -68,7 +68,7 @@ signals:
     void driverChanged(); // Vulkan has another driver from here on
 private:
     void setStage(Stage s, int percent = -1);
-    void begin();
+    void begin(bool keepLog = false); // a test on its own goes after the build's log
     void output();
     bool requirement(const QString &line); // one of the script's lines about what is missing
     void line(const QString &text);

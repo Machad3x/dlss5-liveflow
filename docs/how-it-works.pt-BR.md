@@ -60,8 +60,9 @@ DLL em um processo Linux, o `dlss5-net` ([`worker/pe_loader.c`](../worker/pe_loa
 poucas funções do Windows que ela chama e entrega ao driver as chamadas de Vulkan. O trabalho da placa é o mesmo, então isso poupa a
 instalação do Wine e o prefixo, não tempo de GPU.
 
-- Se a rede não iniciar assim, o app a inicia no primeiro Wine ou Proton que encontrar.
-- O DLSS Super Resolution ainda precisa de um Proton: com ele ligado, o app usa um.
+- Se a rede ou o Super Resolution não iniciar assim, o app usa o primeiro Wine ou Proton que encontrar.
+- O DLSS Super Resolution roda no mesmo processo, pela biblioteca para Linux do SDK público da NVIDIA (outro download, de ~60 MB).
+  Ele precisa da `libnvidia-ngx.so.1` do driver (do pacote `nvidia-utils`).
 - Uma versão nova da DLL pode chamar funções do Windows que o carregador não tem; `~/.cache/dlss5-liveflow/worker.log` diz quais.
 
 ## Driver NVK do Mesa (experimental)
@@ -75,6 +76,8 @@ O NVK tem suporte experimental a DLSS desde o Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`
 1. **zstd:** o código da placa vem comprimido na DLL, e o NVK não descomprime.
 2. **Pilha e janelas de memória:** os programas da rede leem esses endereços de campos que o NVK deixa em zero.
 3. **Constantes:** alguns programas do Super Resolution e do FG leem as suas em um banco que o NVK não liga.
+4. **Funções externas:** 11 programas da biblioteca do Super Resolution para Linux (modelo K) citam uma função que só existe no CUDA,
+   para erros internos. O NVK recusava esses programas, e as bordas saíam com um padrão de grade.
 
 O pacote `nvidia-utils` continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
 também precisa do `ptxas` da NVIDIA (do pacote `cuda`, ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para
@@ -86,7 +89,8 @@ O app faz isso sozinho: em uma placa RTX que usa o NVK sem o patch, ou com uma v
 `~/.local/share/dlss5-liveflow/nvk/` e só o app o usa; o Mesa do sistema não muda. Um driver escolhido com `VK_DRIVER_FILES`
 tem prioridade.
 
-Se faltar algo para compilar, o app mostra o comando que instala. O teste cobre a rede, não o Super Resolution nem o FG.
+Se faltar algo para compilar, o app mostra o comando que instala, nas famílias Arch, Fedora e Debian; só o Arch foi testado,
+e o `apt` também precisa dos repositórios de código-fonte (`deb-src`) ativados. O teste cobre a rede, não o Super Resolution nem o FG.
 
 A mesma compilação à mão:
 

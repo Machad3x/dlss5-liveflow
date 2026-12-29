@@ -140,11 +140,11 @@ void NvkBuilder::setStage(Stage s, int percent) {
     emit changed();
 }
 
-void NvkBuilder::begin() {
+void NvkBuilder::begin(bool keepLog) {
     m_error.clear(); m_install.clear(); m_missing.clear(); m_log.clear(); m_buf.clear(); m_ms = 0;
     m_logFile.close(); m_logFile.setFileName(logPath());
     QDir().mkpath(QFileInfo(logPath()).absolutePath());
-    if (!m_logFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) m_logFile.setFileName({});
+    if (!m_logFile.open(QIODevice::WriteOnly | (keepLog ? QIODevice::Append : QIODevice::Truncate))) m_logFile.setFileName({});
 }
 
 void NvkBuilder::append(const QString &text) {
@@ -220,7 +220,7 @@ void NvkBuilder::built(int exitCode) {
 
 void NvkBuilder::test(const Test &test) {
     if (busy()) return;
-    begin();
+    begin(true);
     m_test = test;
     startTest();
 }

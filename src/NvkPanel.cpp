@@ -41,7 +41,8 @@ NvkPanel::NvkPanel(NvkBuilder *builder, std::function<NvkBuilder::Test()> test, 
     connect(m_recheck, &QPushButton::clicked, m_b, &NvkBuilder::check);
     auto *actions = new Flow(12); actions->addWidget(m_copyCommand); actions->addWidget(m_recheck);
     connect(m_copyCommand, &QPushButton::clicked, this, [this] { QGuiApplication::clipboard()->setText(m_command->text()); });
-    m->addWidget(m_command); m->addLayout(actions);
+    m_untested = textLabel({}, "muted", true); m_untested->setObjectName("nvkUntested");
+    m->addWidget(m_command); m->addWidget(m_untested); m->addLayout(actions);
     v->addWidget(m_missing);
 
     m_job = new QWidget;
@@ -98,6 +99,10 @@ void NvkPanel::refresh() {
     m_needs->setText((command ? tr("Before compiling, install what is missing on this computer: %1. Run this command in a terminal:")
                               : tr("Before compiling, install what is missing on this computer: %1. Use your system's package manager.")).arg(m_b->missing()));
     m_command->setText(m_b->installCommand()); m_command->setVisible(command); m_copyCommand->setVisible(command);
+    QStringList notes; // pacman's command is the only one that was tried
+    if (m_b->installCommand().contains(" apt ")) notes << tr("This command also needs the source repositories (deb-src) enabled in apt.");
+    if (!m_b->installCommand().contains(" pacman ")) notes << tr("Not tested on this distribution yet, only on Arch Linux and its derivatives.");
+    m_untested->setText(notes.join(' ')); m_untested->setVisible(!notes.isEmpty());
     m_done->setVisible(s == S::Done);
     m_note->setText(m_b->testMs() > 0 ? tr("The test passed: %1 ms per frame at best.").arg(QLocale().toString(m_b->testMs(), 'f', 1))
                     : !m_test ? tr("The driver is ready. The next step tests it.")
