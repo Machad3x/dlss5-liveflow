@@ -52,3 +52,28 @@ Also in the Generator list, x2 only: AMD's FSR 3.1 frame interpolation from the 
 ([`third_party/fidelityfx`](../third_party/fidelityfx), MIT, with a few changes to build on Linux; its shaders are precompiled). Fed only the image,
 FSR just blends the two frames (video 40.7 dB, fast object 21.3 dB), so it gets FLOW MFG's motion estimate and does
 the synthesis: video 43.4 dB, fast object 35.3 dB, HUD 38 dB.
+
+## Mesa's NVK driver (experimental)
+
+The network also runs on NVK, the open-source driver, with a patched Mesa. Tested only on an RTX 3080 Ti with
+Mesa 26.3.3: still pictures and about 4 minutes live over a 1920x1040 window. DLSS Super Resolution and DLSS FG were not
+tested there.
+
+NVK has had experimental DLSS support since Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, which the app sets by itself).
+[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) adds the two things the DLSS 5 network still needs:
+
+1. **zstd:** the DLL's GPU code is compressed, and NVK does not decompress it.
+2. **Stack and memory windows:** the network's kernels read them from fields that NVK leaves at zero.
+
+The patched driver can stay in a folder of its own, without replacing the system's Mesa:
+
+```sh
+git clone --depth 1 --branch mesa-26.3.3 https://gitlab.freedesktop.org/mesa/mesa.git
+cd mesa
+git apply /path/to/dlss5-liveflow/packaging/mesa-nvk-dlss5.patch
+meson setup build --prefix="$HOME/.local/share/mesa-nvk-dlss5" -Dbuildtype=release -Dvulkan-drivers=nouveau \
+    -Dgallium-drivers= -Dplatforms=wayland,x11 -Dopengl=false -Dglx=disabled -Degl=disabled -Dgbm=disabled \
+    -Dgles1=disabled -Dgles2=disabled -Dllvm=enabled -Dzstd=enabled
+ninja -C build install
+VK_DRIVER_FILES="$HOME/.local/share/mesa-nvk-dlss5/share/vulkan/icd.d/nouveau_icd.x86_64.json" dlss5-liveflow
+```
