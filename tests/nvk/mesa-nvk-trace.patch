@@ -1,0 +1,24 @@
+--- a/src/nouveau/vulkan/nvk_cubin.c
++++ b/src/nouveau/vulkan/nvk_cubin.c
+@@ -340,6 +340,21 @@
+       }
+    }
+ 
++   if (getenv("NVK_CUBIN_TRACE")) {
++      fprintf(stderr, "[cu] %s code=%llx+%x block=%u,%u,%u grid=%u,%u,%u slm=%x smem=%x+%x params:",
++              function_info->name, (unsigned long long)function->upload_addr,
++              function->upload_size, pLaunchInfo->blockDimX, pLaunchInfo->blockDimY,
++              pLaunchInfo->blockDimZ, pLaunchInfo->gridDimX, pLaunchInfo->gridDimY,
++              pLaunchInfo->gridDimZ, function_info->slm_size,
++              function_info->static_smem_size, (unsigned)pLaunchInfo->sharedMemBytes);
++      for (uint32_t i = 0; i + 4 <= function_info->params_size; i += 4) {
++         uint32_t v;
++         memcpy(&v, (uint8_t *)root + function_info->params_offset + i, 4);
++         fprintf(stderr, " %x", v);
++      }
++      fprintf(stderr, "\n");
++   }
++
+    struct nvk_shader shader;
+    memset(&shader, 0, sizeof(shader));
+    shader.upload_size = function->upload_size;

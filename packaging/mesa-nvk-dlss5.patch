@@ -1,5 +1,5 @@
 diff --git a/src/nouveau/cubin/nv_fatbin.c b/src/nouveau/cubin/nv_fatbin.c
-index 93fece7c..536f0e82 100644
+index 93fece7c..73c799f8 100644
 --- a/src/nouveau/cubin/nv_fatbin.c
 +++ b/src/nouveau/cubin/nv_fatbin.c
 @@ -6,8 +6,15 @@
@@ -35,7 +35,7 @@ index 93fece7c..536f0e82 100644
 +      return false;
 +   }
 +
-+   void *inflated = malloc(object->uncompressed_size);
++   void *inflated = calloc(1, object->uncompressed_size);
 +   if (!inflated)
 +      return false;
 +
@@ -151,7 +151,7 @@ index d4af529a..3b7dd51d 100644
  #endif
 \ No newline at end of file
 diff --git a/src/nouveau/vulkan/nvk_cubin.c b/src/nouveau/vulkan/nvk_cubin.c
-index d8ed1e3e..6ae811ec 100644
+index d8ed1e3e..fb326909 100644
 --- a/src/nouveau/vulkan/nvk_cubin.c
 +++ b/src/nouveau/vulkan/nvk_cubin.c
 @@ -55,7 +55,8 @@ nvk_cubin_module_init(struct nvk_device *dev, struct nvk_cubin_module *module,
@@ -172,6 +172,49 @@ index d8ed1e3e..6ae811ec 100644
     vk_object_free(&dev->vk, pAllocator, module);
  }
  
+@@ -224,8 +226,21 @@ nvk_DestroyCuFunctionNVX(VkDevice _device, VkCuFunctionNVX _function,
+ struct nvk_cubin_root_descriptor {
+    uint32_t block_dim[3];
+    uint32_t grid_dim[3];
+-   uint8_t data[4096 - (6 * sizeof(uint32_t))];
+-};
++   /* The driver-provided part of the CUDA ABI from sm_70 up to sm_1xx */
++   uint64_t shared_window; /* 0x18 */
++   uint64_t local_window;  /* 0x20 */
++   uint32_t stack_top;     /* 0x28, the initial value of R1 */
++   uint8_t data[4096 - 0x2c];
++} __attribute__((packed));
++
++static_assert(offsetof(struct nvk_cubin_root_descriptor, shared_window) == 0x18,
++              "CUDA ABI");
++static_assert(offsetof(struct nvk_cubin_root_descriptor, local_window) == 0x20,
++              "CUDA ABI");
++static_assert(offsetof(struct nvk_cubin_root_descriptor, stack_top) == 0x28,
++              "CUDA ABI");
++static_assert(sizeof(struct nvk_cubin_root_descriptor) == 4096,
++              "root descriptor size");
+ 
+ /* extra launch parameters taken from vkd3d-proton */
+ #define CU_LAUNCH_PARAM_BUFFER_POINTER ((const void *)0x01)
+@@ -264,6 +279,18 @@ nvk_CmdCuLaunchKernelNVX(VkCommandBuffer commandBuffer,
+    root->grid_dim[1] = pLaunchInfo->gridDimY;
+    root->grid_dim[2] = pLaunchInfo->gridDimZ;
+ 
++   const uint32_t sm = function->module->info->sm;
++   if (sm >= 70 && sm < 100) {
++      /* Must match the windows set in nvk_push_dispatch_state_init() */
++      root->shared_window = 0xfeull << 24;
++      root->local_window = 0xffull << 24;
++
++      /* The stack grows down from the end of the local memory, which the QMD
++       * gets in units of 16 bytes.
++       */
++      root->stack_top = align(function_info->slm_size, 0x10);
++   }
++
+    const void *param_buffer = NULL;
+    const uint32_t *param_buffer_size = NULL;
+    if (pLaunchInfo->extraCount) {
 diff --git a/src/nouveau/vulkan/nvk_cubin.h b/src/nouveau/vulkan/nvk_cubin.h
 index 5d7e9657..2136504d 100644
 --- a/src/nouveau/vulkan/nvk_cubin.h
