@@ -1,3 +1,6 @@
+#ifndef _WIN32
+#define _GNU_SOURCE // O_PATH
+#endif
 #include "ngx_sr.h"
 #include "ngx_param.h"
 #include "ngx_vk.h"
@@ -14,7 +17,7 @@ typedef NgxParam SrParam;
 #define sr_ptr ngx_set_ptr
 #else
 #include "nvsdk_ngx_vk.h"
-#include <locale.h>
+#include <fcntl.h>
 #include <wchar.h>
 typedef NVSDK_NGX_Parameter SrParam;
 #define sr_ui NVSDK_NGX_Parameter_SetUI
@@ -69,13 +72,13 @@ static void sr_release(NgxSr *s) { if (s->release) s->release(s->feature); }
 
 NgxSr *ngx_sr_open(VkCtx *vk, char *err, int errlen) {
     // LF_SR_DIR holds NVIDIA's libnvidia-ngx-dlss.so. The SDK loads the driver's NGX core itself.
-    static wchar_t dir[4096]; // NGX keeps the pointers
+    static wchar_t dir[32]; // NGX keeps the pointers
     static const wchar_t *paths[1] = {dir};
     static NVSDK_NGX_FeatureCommonInfo info;
     const char *d = getenv("LF_SR_DIR");
-    if (!setlocale(LC_CTYPE, "C.UTF-8")) setlocale(LC_CTYPE, "");
-    const size_t n = d && *d ? mbstowcs(dir, d, 4096) : (size_t)-1;
-    if (n == (size_t)-1 || n >= 4096) { snprintf(err, errlen, "sr-load-dll"); return NULL; }
+    const int fd = d ? open(d, O_PATH | O_DIRECTORY) : -1; // stays open: NGX goes through it
+    if (fd < 0) { snprintf(err, errlen, "sr-load-dll"); return NULL; }
+    swprintf(dir, sizeof dir / sizeof *dir, L"/proc/self/fd/%d", fd); // NGX cannot open a folder with accents in its name
     info.PathListInfo.Path = paths; info.PathListInfo.Length = 1;
     // stdout carries the app's protocol: NGX must not print there
     info.LoggingInfo.MinimumLoggingLevel = NVSDK_NGX_LOGGING_LEVEL_OFF;
