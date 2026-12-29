@@ -83,15 +83,18 @@ NVIDIA's user-space package (`nvidia-utils`) stays installed for its NGX files; 
 needs NVIDIA's `ptxas` (in the `cuda` package, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
 cannot compile the rest. The first start builds that code and keeps it in the app's cache.
 
-The patched driver can stay in a folder of its own, without replacing the system's Mesa:
+The app does this by itself: on an RTX card that runs on NVK without the patch, or with an old version of it, a notice leads to
+the **NVK driver** page (the first-run setup gets a step of its own). It checks the build tools, downloads Mesa's source
+(pinned by its SHA512), compiles only NVK and runs the network on the result, with progress and log. The driver goes to
+`~/.local/share/dlss5-liveflow/nvk/` and only the app uses it; the system's Mesa does not change. A driver chosen with
+`VK_DRIVER_FILES` comes first.
+
+What is missing to compile is named with the command that installs it, for Arch, Fedora and Debian families; only Arch was
+tested, and `apt` also needs the source repositories (`deb-src`) enabled. The test covers the network, not Super Resolution or FG.
+
+The same build by hand:
 
 ```sh
-git clone --depth 1 --branch mesa-26.3.3 https://gitlab.freedesktop.org/mesa/mesa.git
-cd mesa
-git apply /path/to/dlss5-liveflow/packaging/mesa-nvk-dlss5.patch
-meson setup build --prefix="$HOME/.local/share/mesa-nvk-dlss5" -Dbuildtype=release -Dvulkan-drivers=nouveau \
-    -Dgallium-drivers= -Dplatforms=wayland,x11 -Dopengl=false -Dglx=disabled -Degl=disabled -Dgbm=disabled \
-    -Dgles1=disabled -Dgles2=disabled -Dllvm=enabled -Dzstd=enabled
-ninja -C build install
+packaging/nvk-build.sh packaging/mesa-nvk-dlss5.patch /tmp/nvk-build "$HOME/.local/share/mesa-nvk-dlss5"
 VK_DRIVER_FILES="$HOME/.local/share/mesa-nvk-dlss5/share/vulkan/icd.d/nouveau_icd.x86_64.json" dlss5-liveflow
 ```

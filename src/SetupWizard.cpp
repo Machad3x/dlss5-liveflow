@@ -1,6 +1,7 @@
 #include "SetupWizard.h"
 #include "LiveFlow.h"
 #include "NgxDll.h"
+#include "NvkPanel.h"
 #include "Style.h"
 #include "WorkerClient.h"
 #include <QApplication>
@@ -60,10 +61,10 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent)
     auto *side = new QFrame; side->setObjectName("sidebar"); side->setFixedWidth(320);
     auto *sv = new QVBoxLayout(side); sv->setContentsMargins(0, 0, 0, 0); sv->setSpacing(0);
     sv->addWidget(appHeader(devicePixelRatioF()));
-    auto *intro = textLabel(tr("First time here? Four steps, done only once."), "muted", true);
-    intro->setContentsMargins(28, 0, 24, 28);
-    sv->addWidget(intro);
-    const QString names[] = {tr("DLSS 5 network"), tr("Wine or Proton"), tr("Super Resolution"), tr("Test")};
+    m_intro = textLabel({}, "muted", true);
+    m_intro->setContentsMargins(28, 0, 24, 28);
+    sv->addWidget(m_intro);
+    const QString names[] = {tr("DLSS 5 network"), tr("Wine or Proton"), tr("Super Resolution"), tr("NVK driver"), tr("Test")};
     for (int i = 0; i < StepCount; i++) {
         auto *b = new StageBar(names[i]); b->setObjectName(QString("step%1").arg(i));
         connect(b, &QAbstractButton::clicked, this, [this, i] { go(i); });
@@ -75,7 +76,8 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent)
 
     auto *right = new QVBoxLayout; right->setContentsMargins(0, 0, 0, 0); right->setSpacing(0);
     m_pages = new QStackedWidget;
-    for (QWidget *body : {buildNetwork(), buildWine(), buildSuperRes(), buildTest()}) { // by Step
+    QWidget *driver = new NvkPanel(NvkBuilder::instance(), {}, "display");
+    for (QWidget *body : {buildNetwork(), buildWine(), buildSuperRes(), driver, buildTest()}) { // by Step
         auto *scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
         auto *page = new QWidget; page->setObjectName("page");
         auto *v = new QVBoxLayout(page); v->setContentsMargins(48, 52, 48, 24);
@@ -93,10 +95,12 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent)
     right->addLayout(foot);
     outer->addLayout(right, 1);
     connect(m_cancel, &QPushButton::clicked, this, &QDialog::reject);
-    connect(m_back, &QPushButton::clicked, this, [this] { go(step() - 1); });
+    connect(m_back, &QPushButton::clicked, this, [this] { go(beside(-1)); });
     connect(m_next, &QPushButton::clicked, this, &SetupWizard::next);
     connect(m_open, &QPushButton::clicked, this, &QDialog::accept);
     resize(size);
+    connect(NvkBuilder::instance(), &NvkBuilder::changed, this, &SetupWizard::refresh);
+    NvkBuilder::instance()->detect();
     setFocusPolicy(Qt::ClickFocus); setFocus(); // no button looks picked when the window opens
     refresh();
 }
@@ -219,6 +223,10 @@ void SetupWizard::refresh() {
     const int cur = step();
     const bool busy = m_network == S::Busy || m_prefix == S::Busy || m_sr == S::Busy;
     const bool proton = wine().native() ? nativeSrBuilt() : hasDxvkNvapi(wine()), sr = proton && m_sr == S::Done;
+    const NvkPatch nvk = NvkBuilder::instance()->patch();
+    m_needsNvk = m_needsNvk || nvk == NvkPatch::Missing || nvk == NvkPatch::Outdated;
+    const bool compiling = NvkBuilder::instance()->busy(), driver = nvk == NvkPatch::Current;
+    m_intro->setText(m_needsNvk ? tr("First time here? Five steps, done only once.") : tr("First time here? Four steps, done only once."));
     const QString version = tr("Version %1");
     const int percent = m_percent < 100 ? m_percent : -1;
 
@@ -254,24 +262,26 @@ void SetupWizard::refresh() {
     showSpeed();
     m_again->setVisible(m_test == S::Done || m_test == S::Error);
 
-    const bool done[] = {m_network == S::Done, m_prefix == S::Done, sr, m_test == S::Done};
-    const bool reachable[] = {true, done[Network], done[Network] && done[Wine], m_test == S::Done};
+    const bool done[] = {m_network == S::Done, m_prefix == S::Done, sr, driver, m_test == S::Done};
+    const bool reachable[] = {true, done[Network], done[Network] && done[Wine], done[Network] && done[Wine], m_test == S::Done};
     const QString values[] = {
         m_network == S::Done ? version.arg(m_dllVersion) : m_network == S::Busy ? tr("Downloading") : tr("To download"),
         m_prefix == S::Done ? wine().label : m_prefix == S::Busy ? tr("Preparing") : tr("To choose"),
         sr ? version.arg(m_srVersion) : m_sr == S::Busy ? tr("Downloading") : m_test == S::Done || cur == Test ? tr("Without it") : tr("Optional"),
+        driver ? tr("Ready") : compiling ? tr("Compiling") : tr("Needs the patch"),
         m_test == S::Done ? tr("Passed") : m_test == S::Busy ? tr("Testing") : m_test == S::Error ? tr("Failed") : tr("Comes last")};
     for (int i = 0; i < StepCount; i++) {
         m_bars[i]->setValue(values[i]); m_bars[i]->setActive(done[i] && (i == Network || done[Wine])); // not ahead of the steps before it
+        m_bars[i]->setVisible(i != Driver || m_needsNvk);
         m_bars[i]->setChecked(i == cur);
         m_bars[i]->setEnabled(i == cur || (reachable[i] && !busy));
     }
-    const bool skip = cur == SuperRes && !sr && m_sr != S::Busy;
+    const bool skip = (cur == SuperRes && !sr && m_sr != S::Busy) || (cur == Driver && !driver && !compiling);
     m_back->setVisible(cur > 0); m_back->setEnabled(!busy);
     m_next->setVisible(cur != Test); m_open->setVisible(cur == Test); m_open->setEnabled(m_test == S::Done);
     m_next->setText(skip ? tr("Skip") : tr("Continue"));
-    m_next->setEnabled(!busy && (cur != Network || done[Network]) && (cur != Wine || !m_wineList.isEmpty()));
-    const char *kind = skip && proton ? "big" : "primary"; // the green button is the download's
+    m_next->setEnabled(!busy && (cur != Network || done[Network]) && (cur != Wine || !m_wineList.isEmpty()) && (cur != Driver || !compiling));
+    const char *kind = skip && (proton || cur == Driver) ? "big" : "primary"; // the green button is the download's
     if (m_next->property("kind").toString() != kind) { m_next->setProperty("kind", kind); m_next->style()->unpolish(m_next); m_next->style()->polish(m_next); }
 }
 
@@ -290,7 +300,12 @@ void SetupWizard::go(int to) {
 void SetupWizard::next() {
     if (!m_next->isEnabled()) return;
     if (step() == Wine && m_prefix != State::Done) { prepareWine(); return; }
-    if (step() < Test) go(step() + 1);
+    if (step() < Test) go(beside(1));
+}
+
+int SetupWizard::beside(int by) const {
+    const int to = step() + by;
+    return to == Driver && !m_needsNvk ? to + by : to;
 }
 
 void SetupWizard::done(int result) { stopTest(); QDialog::done(result); }

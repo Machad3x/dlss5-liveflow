@@ -15,6 +15,7 @@
 #include <QJsonDocument>
 #include "Style.h"
 #include "NgxDll.h"
+#include "NvkPanel.h"
 #include "WineEnv.h"
 #include "AboutDialog.h"
 #include "Language.h"
@@ -126,10 +127,16 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     outer->addWidget(buildSidebar());
     auto *right = new QVBoxLayout; right->setContentsMargins(0, 0, 0, 0); right->setSpacing(0);
     m_error = textLabel({}, "error", true); m_error->setObjectName("error"); m_error->setContentsMargins(48, 32, 48, 0); m_error->hide();
+    m_nvkNotice = new QFrame; m_nvkNotice->setObjectName("nvkNotice"); m_nvkNotice->hide();
+    auto *notice = new QHBoxLayout(m_nvkNotice); notice->setContentsMargins(44, 14, 48, 14); notice->setSpacing(20);
+    m_nvkNoticeText = textLabel({}, "", true);
+    auto *fix = pushButton(tr("Fix it"), "", "nvkFix");
+    connect(fix, &QPushButton::clicked, this, [this] { showPage(Driver); });
+    notice->addWidget(m_nvkNoticeText, 1); notice->addWidget(fix);
     m_pages = new QStackedWidget;
-    right->addWidget(m_error); right->addWidget(m_pages, 1);
+    right->addWidget(m_nvkNotice); right->addWidget(m_error); right->addWidget(m_pages, 1);
     outer->addLayout(right, 1);
-    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildPreferences()}) { // by Page
+    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildPreferences(), buildDriver()}) { // by Page
         auto *scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
         auto *page = new QWidget; page->setObjectName("page");
         auto *v = new QVBoxLayout(page); v->setContentsMargins(48, 52, 48, 40);
@@ -148,6 +155,12 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
         refresh();
     });
     connect(m_lf, &LiveFlow::restoreTokenChanged, this, [this](const QByteArray &t) { m_s.restoreToken = t; save(); });
+    auto *nvk = NvkBuilder::instance();
+    connect(nvk, &NvkBuilder::changed, this, &MainWindow::showDriver);
+    connect(nvk, &NvkBuilder::driverChanged, this, [this] { m_lf->driverChanged(); restartIfOn(); });
+    connect(m_pages, &QStackedWidget::currentChanged, this, &MainWindow::showDriver);
+    showDriver();
+    nvk->detect();
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
 
     if (QSystemTrayIcon::isSystemTrayAvailable()) {
@@ -175,7 +188,7 @@ QWidget *MainWindow::buildSidebar() {
     m_status = textLabel(tr("Off"), "muted"); m_status->setObjectName("status");
     power->addWidget(m_onOff); power->addWidget(m_status);
     v->addLayout(power);
-    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display"), tr("Settings")};
+    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display"), tr("Settings"), tr("NVK driver")};
     // The stages scroll in a window too low for them; Settings, below, is always in sight.
     auto *stages = new QWidget; stages->setObjectName("stages");
     auto *sv = new QVBoxLayout(stages); sv->setContentsMargins(0, 0, 0, 0); sv->setSpacing(0);
@@ -184,11 +197,12 @@ QWidget *MainWindow::buildSidebar() {
     v->addWidget(scroll, 1);
     auto *group = new QButtonGroup(side); // one page at a time, though the bars have two parents
     for (int i = 0; i < PageCount; i++) {
-        auto *b = new StageBar(names[i], i == Home || i == Preferences); b->setObjectName(QString("bar%1").arg(i));
+        auto *b = new StageBar(names[i], i == Home || i == Preferences || i == Driver); b->setObjectName(QString("bar%1").arg(i));
         connect(b, &QAbstractButton::toggled, this, [this, i](bool on) { if (on) m_pages->setCurrentIndex(i); });
         m_bars << b;
         group->addButton(b);
-        (i == Preferences ? v : sv)->addWidget(b);
+        if (i == Driver) sv->insertWidget(sv->indexOf(m_bars[Home]) + 1, b); // about the computer, not a stage
+        else (i == Preferences ? v : sv)->addWidget(b);
         if (i == Home) sv->addSpacing(12);
     }
     sv->addStretch();
@@ -368,6 +382,23 @@ QWidget *MainWindow::buildDisplay() {
     return page;
 }
 
+QWidget *MainWindow::buildDriver() {
+    return new NvkPanel(NvkBuilder::instance(), [this] {
+        return NvkBuilder::Test{chooseRunner(findRunners(), m_s.winePath, false), validateNgxDll(m_s.dllPath).ok ? m_s.dllPath : QString()};
+    }, "title");
+}
+
+void MainWindow::showDriver() {
+    auto *nvk = NvkBuilder::instance();
+    const NvkPatch p = nvk->patch();
+    m_bars[Driver]->setVisible(p != NvkPatch::NotNvk); m_nvkRow->setVisible(p != NvkPatch::NotNvk);
+    m_nvkNotice->setVisible((p == NvkPatch::Missing || p == NvkPatch::Outdated) && page() != Driver);
+    m_nvkNoticeText->setText(nvk->busy() ? tr("Compiling the patched NVK driver. You can keep using the app.")
+                             : p == NvkPatch::Outdated ? tr("Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.")
+                                                       : tr("DLSS 5 needs a patched NVK driver, and yours does not have the patch."));
+    m_nvkNotice->findChild<QPushButton *>("nvkFix")->setText(nvk->busy() ? tr("See progress") : tr("Fix it"));
+}
+
 // What belongs to the computer and the app, not to a stage: how the network runs, how the app behaves, the games'
 // presets and what a bug report needs.
 QWidget *MainWindow::buildPreferences() {
@@ -387,6 +418,9 @@ QWidget *MainWindow::buildPreferences() {
     v->addWidget(fields({field(tr("Proton or Wine"), m_wine, 290), field(tr("The app's Wine prefix"), m_prefixReset)}));
     m_wineNote = textLabel({}, "note", true); m_wineNote->setObjectName("wineNote"); v->addWidget(m_wineNote);
     m_prefixNote = textLabel({}, "note", true); m_prefixNote->setObjectName("prefixNote"); m_prefixNote->hide(); v->addWidget(m_prefixNote);
+    auto *nvk = named(pushButton(tr("Open")), "openDriver", tr("Compile or test the patched copy of Mesa's NVK that DLSS 5 needs."));
+    connect(nvk, &QPushButton::clicked, this, [this] { showPage(Driver); });
+    m_nvkRow = field(tr("Patched NVK"), nvk); v->addWidget(m_nvkRow);
     connect(m_withWine, &QAbstractButton::clicked, this, [this] { pickRunner(m_wine->currentData().toString()); });
     connect(m_native, &QAbstractButton::clicked, this, [this] { pickRunner(kNativeRunner); });
     connect(m_wine, &QComboBox::currentIndexChanged, this, [this] { pickRunner(m_wine->currentData().toString()); });

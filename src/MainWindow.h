@@ -53,7 +53,7 @@ signals:
     // the user picked another language: the app makes the window again in it (settings already saved)
     void languageRequested(const QString &code);
 public:
-    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Preferences, PageCount };
+    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Preferences, Driver, PageCount }; // Driver: only on Mesa's NVK
     void showPage(int page);
     int page() const;
 protected:
@@ -84,6 +84,8 @@ private:
     QWidget *buildSuperRes();
     QWidget *buildFrameGen();
     QWidget *buildDisplay();
+    QWidget *buildDriver();
+    void showDriver(); // its bar and the notice follow the driver in use
     QWidget *buildPreferences();
     void fillRunners(); // the Wines found now and the choice between them and the native way
     void showRunner();
@@ -102,6 +104,8 @@ private:
     QWidget *fields(const QList<QWidget *> &cells);
     int m_columns = 0;
     QPushButton *m_onOff = nullptr;
+    QWidget *m_nvkNotice = nullptr, *m_nvkRow = nullptr;
+    QLabel *m_nvkNoticeText = nullptr;
     QWidget *m_windowField = nullptr, *m_monitorField = nullptr, *m_hudStats = nullptr;
     QComboBox *m_mode = nullptr, *m_monitor = nullptr;
     class Option *m_withWine = nullptr, *m_native = nullptr;

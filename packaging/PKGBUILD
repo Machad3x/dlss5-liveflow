@@ -8,7 +8,7 @@ license=('MIT' 'LicenseRef-NVIDIA-RTX-SDK') # the app; NVIDIA's NGX library link
 depends=('vulkan-driver' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'wireplumber' 'vulkan-icd-loader' 'wine' 'wayland'
          'xdg-desktop-portal-kde')
 optdepends=('nvidia-utils: the proprietary driver; also DLSS Super Resolution and DLSS FG'
-            'vulkan-nouveau: Mesa NVK, experimental; needs packaging/mesa-nvk-dlss5.patch'
+            'vulkan-nouveau: Mesa NVK, experimental; the app compiles a patched copy for itself'
             'cuda: ptxas, for DLSS FG on Mesa NVK')
 makedepends=('git' 'cmake' 'mingw-w64-gcc' 'shaderc' 'vulkan-headers' 'qt6-tools')
 options=('!strip' '!debug') # the worker is a Windows PE: leave it to mingw
