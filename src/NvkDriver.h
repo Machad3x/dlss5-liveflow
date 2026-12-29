@@ -42,6 +42,11 @@ public:
     NvkPatch patch() const { return m_patch; }
     void setPatch(NvkPatch p);
 
+    // Looks for the programs a build needs, before the user asks for one: checked() and missing() then tell.
+    void check();
+    bool checked() const { return m_checked; }
+    QString missing() const { return m_missing; } // their names, "" when nothing is
+
     void build(const Test &test);
     void test(const Test &test); // the network again, on the driver in use
     void cancel();
@@ -65,6 +70,7 @@ private:
     void setStage(Stage s, int percent = -1);
     void begin();
     void output();
+    bool requirement(const QString &line); // one of the script's lines about what is missing
     void line(const QString &text);
     void append(const QString &text);
     void built(int exitCode);
@@ -79,7 +85,9 @@ private:
     int m_percent = -1, m_run = 0, m_frames = 0;
     double m_ms = 0;
     Test m_test;
-    QString m_error, m_install;
+    QString m_error, m_install, m_missing;
+    bool m_checked = false;
+    QProcess m_check;
     QStringList m_log;
     QFile m_logFile;
     QByteArray m_buf;

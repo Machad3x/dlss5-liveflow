@@ -32,12 +32,16 @@ NvkPanel::NvkPanel(NvkBuilder *builder, std::function<NvkBuilder::Test()> test, 
     v->addWidget(m_error);
     m_missing = new QWidget;
     auto *m = column(m_missing, 10);
-    m->addWidget(textLabel(tr("Install them with this command in a terminal, then try again:"), "muted", true));
+    m_needs = textLabel({}, "", true); m_needs->setObjectName("nvkNeeds");
+    m->addWidget(m_needs);
     m_command = textLabel({}, "", true); m_command->setObjectName("nvkCommand");
     m_command->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    auto *copy = pushButton(tr("Copy command"), "", "nvkCopyCommand");
-    connect(copy, &QPushButton::clicked, this, [this] { QGuiApplication::clipboard()->setText(m_command->text()); });
-    m->addWidget(m_command); m->addWidget(copy, 0, Qt::AlignLeft);
+    m_copyCommand = pushButton(tr("Copy command"), "", "nvkCopyCommand");
+    m_recheck = pushButton(tr("Check again"), "", "nvkRecheck");
+    connect(m_recheck, &QPushButton::clicked, m_b, &NvkBuilder::check);
+    auto *actions = new Flow(12); actions->addWidget(m_copyCommand); actions->addWidget(m_recheck);
+    connect(m_copyCommand, &QPushButton::clicked, this, [this] { QGuiApplication::clipboard()->setText(m_command->text()); });
+    m->addWidget(m_command); m->addLayout(actions);
     v->addWidget(m_missing);
 
     m_job = new QWidget;
@@ -72,6 +76,8 @@ NvkPanel::NvkPanel(NvkBuilder *builder, std::function<NvkBuilder::Test()> test, 
     refresh();
 }
 
+void NvkPanel::showEvent(QShowEvent *e) { QWidget::showEvent(e); m_b->check(); }
+
 void NvkPanel::refresh() {
     using S = NvkBuilder::Stage;
     const S s = m_b->stage();
@@ -87,12 +93,16 @@ void NvkPanel::refresh() {
     if (busy) m_stage->setText(tr("Step %1 of %2: %3").arg(int(s)).arg(int(S::Test)).arg(stages[int(s)]));
     m_percent->setText(m_b->percent() < 0 ? QString() : QString("%1%").arg(m_b->percent())); m_bar->setValue(m_b->percent());
     m_error->setVisible(failed); m_error->setText(m_b->error());
-    m_missing->setVisible(failed && !m_b->installCommand().isEmpty()); m_command->setText(m_b->installCommand());
+    const bool lacks = !busy && !m_b->missing().isEmpty(), command = !m_b->installCommand().isEmpty();
+    m_missing->setVisible(lacks);
+    m_needs->setText((command ? tr("Before compiling, install what is missing on this computer: %1. Run this command in a terminal:")
+                              : tr("Before compiling, install what is missing on this computer: %1. Use your system's package manager.")).arg(m_b->missing()));
+    m_command->setText(m_b->installCommand()); m_command->setVisible(command); m_copyCommand->setVisible(command);
     m_done->setVisible(s == S::Done);
     m_note->setText(m_b->testMs() > 0 ? tr("The test passed: %1 ms per frame at best.").arg(QLocale().toString(m_b->testMs(), 'f', 1))
                     : !m_test ? tr("The driver is ready. The next step tests it.")
                     : tr("The driver is ready, but not tested. Install the DLSS 5 network, then click Test again."));
-    m_build->setVisible(!busy); m_size->setVisible(!busy && !ready);
+    m_build->setVisible(!busy); m_build->setEnabled(!lacks); m_size->setVisible(!busy && !ready && !lacks);
     m_build->setText(ready ? tr("Compile again") : tr("Compile the patched NVK"));
     const char *kind = ready ? "" : "primary";
     if (m_build->property("kind").toString() != kind) { m_build->setProperty("kind", kind); m_build->style()->unpolish(m_build); m_build->style()->polish(m_build); }

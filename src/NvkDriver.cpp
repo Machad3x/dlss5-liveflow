@@ -100,11 +100,19 @@ NvkBuilder::NvkBuilder(QObject *parent) : QObject(parent) {
     connect(&m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
         if (e == QProcess::FailedToStart) fail(tr("Could not start the build (bash was not found)."));
     });
+    connect(&m_check, &QProcess::finished, this, [this](int code, QProcess::ExitStatus st) {
+        if (busy() || st != QProcess::NormalExit || (code != 0 && code != 3)) return; // the build checks again
+        m_missing.clear(); m_install.clear();
+        for (const QString &l : QString::fromUtf8(m_check.readAllStandardOutput()).split('\n')) requirement(l);
+        m_checked = true;
+        if (m_stage == Stage::Failed && m_missing.isEmpty()) m_stage = Stage::Idle; // an earlier "missing" is solved
+        emit changed();
+    });
     m_stall.setSingleShot(true); m_stall.setInterval(60000);
     connect(&m_stall, &QTimer::timeout, this, [this] { fail(tr("The network did not answer within 60 s.")); });
 }
 
-NvkBuilder::~NvkBuilder() { disconnect(&m_proc, nullptr, this, nullptr); cancel(); }
+NvkBuilder::~NvkBuilder() { disconnect(&m_check, nullptr, this, nullptr); disconnect(&m_proc, nullptr, this, nullptr); cancel(); }
 
 NvkBuilder *NvkBuilder::instance() {
     static QPointer<NvkBuilder> one;
@@ -133,7 +141,7 @@ void NvkBuilder::setStage(Stage s, int percent) {
 }
 
 void NvkBuilder::begin() {
-    m_error.clear(); m_install.clear(); m_log.clear(); m_buf.clear(); m_ms = 0;
+    m_error.clear(); m_install.clear(); m_missing.clear(); m_log.clear(); m_buf.clear(); m_ms = 0;
     m_logFile.close(); m_logFile.setFileName(logPath());
     QDir().mkpath(QFileInfo(logPath()).absolutePath());
     if (!m_logFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) m_logFile.setFileName({});
@@ -143,6 +151,18 @@ void NvkBuilder::append(const QString &text) {
     m_log << text;
     if (m_logFile.isOpen()) { m_logFile.write(text.toUtf8() + '\n'); m_logFile.flush(); }
     emit logged(text);
+}
+
+bool NvkBuilder::requirement(const QString &line) {
+    if (line.startsWith("::missing")) m_install = line.mid(10).trimmed();
+    else if (line.startsWith("::needs ")) m_missing = line.mid(8).trimmed();
+    else return false;
+    return true;
+}
+
+void NvkBuilder::check() {
+    if (busy() || m_check.state() != QProcess::NotRunning) return;
+    m_check.start("bash", {"-c", QString::fromUtf8(resource(script)), "nvk-build", "--check"});
 }
 
 void NvkBuilder::build(const Test &test) {
@@ -176,7 +196,7 @@ void NvkBuilder::line(const QString &text) {
     static const QHash<QString, Stage> stages{{"check", Stage::Check}, {"download", Stage::Download}, {"configure", Stage::Configure},
                                               {"compile", Stage::Compile}, {"install", Stage::Install}};
     if (text.startsWith("::step ")) { setStage(stages.value(text.mid(7), m_stage)); return; }
-    if (text.startsWith("::missing")) { m_install = text.mid(10).trimmed(); return; }
+    if (requirement(text)) return;
     if (m_stage == Stage::Download)
         if (const auto m = curl.match(text); m.hasMatch()) { if (m.hasCaptured(1)) setStage(m_stage, m.captured(1).toInt()); return; }
     if (m_stage == Stage::Compile)
@@ -189,6 +209,7 @@ void NvkBuilder::built(int exitCode) {
     output();
     if (!m_buf.trimmed().isEmpty()) line(QString::fromUtf8(m_buf));
     m_buf.clear();
+    m_checked = true;
     if (exitCode == 3) return fail(tr("Some programs needed to compile Mesa are missing."));
     if (exitCode) return fail(m_stage == Stage::Download ? tr("Could not download Mesa. Check the connection and try again.")
                                                          : tr("The build stopped with an error. The log says where."));

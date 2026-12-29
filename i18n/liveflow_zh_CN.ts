@@ -163,7 +163,7 @@
     </message>
     <message>
         <location filename="../src/LiveFlow.cpp" line="346"/>
-        <location filename="../src/NvkDriver.cpp" line="254"/>
+        <location filename="../src/NvkDriver.cpp" line="278"/>
         <source>No Wine/Proton found.</source>
         <translation>未找到 Wine/Proton。</translation>
     </message>
@@ -999,67 +999,67 @@
 <context>
     <name>NvkBuilder</name>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="98"/>
+        <location filename="../src/NvkDriver.cpp" line="101"/>
         <source>Could not start the build (bash was not found).</source>
         <translation>无法开始编译（未找到 bash）。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="101"/>
+        <location filename="../src/NvkDriver.cpp" line="112"/>
         <source>The network did not answer within 60 s.</source>
         <translation>网络在 60 秒内没有响应。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="151"/>
+        <location filename="../src/NvkDriver.cpp" line="174"/>
         <source>Could not write to %1.</source>
         <translation>无法写入 %1。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="189"/>
+        <location filename="../src/NvkDriver.cpp" line="213"/>
         <source>Some programs needed to compile Mesa are missing.</source>
         <translation>缺少编译 Mesa 所需的一些程序。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="190"/>
+        <location filename="../src/NvkDriver.cpp" line="214"/>
         <source>Could not download Mesa. Check the connection and try again.</source>
         <translation>无法下载 Mesa。请检查网络连接后重试。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="191"/>
+        <location filename="../src/NvkDriver.cpp" line="215"/>
         <source>The build stopped with an error. The log says where.</source>
         <translation>编译因错误而停止。日志中有具体位置。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="211"/>
+        <location filename="../src/NvkDriver.cpp" line="235"/>
         <source>The driver was built, but Vulkan did not load it.</source>
         <translation>驱动已编译，但 Vulkan 没有加载它。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="212"/>
+        <location filename="../src/NvkDriver.cpp" line="236"/>
         <source>No DLSS 5 network installed yet: the driver was not tested.</source>
         <translation>尚未安装 DLSS 5 网络：驱动未经测试。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="214"/>
+        <location filename="../src/NvkDriver.cpp" line="238"/>
         <source>Testing the DLSS 5 network on this driver…</source>
         <translation>正在此驱动上测试 DLSS 5 网络…</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="228"/>
+        <location filename="../src/NvkDriver.cpp" line="252"/>
         <source>%1 frames, %2 ms per frame at best, mean change in the picture %3 of 255</source>
         <translation>%1 帧，最快每帧 %2 毫秒，画面平均变化 %3（满值 255）</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="230"/>
+        <location filename="../src/NvkDriver.cpp" line="254"/>
         <source>The network ran, but the picture that came back is wrong.</source>
         <translation>网络已运行，但返回的画面不正确。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="240"/>
+        <location filename="../src/NvkDriver.cpp" line="264"/>
         <source>Could not start the network process.</source>
         <translation>无法启动网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="299"/>
+        <location filename="../src/NvkDriver.cpp" line="323"/>
         <source>Cancelled.</source>
         <translation>已取消。</translation>
     </message>
@@ -1067,137 +1067,147 @@
 <context>
     <name>NvkPanel</name>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="35"/>
-        <source>Install them with this command in a terminal, then try again:</source>
-        <translation>在终端中用此命令安装，然后重试：</translation>
-    </message>
-    <message>
-        <location filename="../src/NvkPanel.cpp" line="38"/>
+        <location filename="../src/NvkPanel.cpp" line="39"/>
         <source>Copy command</source>
         <translation>复制命令</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="53"/>
+        <location filename="../src/NvkPanel.cpp" line="40"/>
+        <source>Check again</source>
+        <translation>重新检查</translation>
+    </message>
+    <message>
+        <location filename="../src/NvkPanel.cpp" line="57"/>
         <source>Test again</source>
         <translation>再次测试</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="54"/>
+        <location filename="../src/NvkPanel.cpp" line="58"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="55"/>
+        <location filename="../src/NvkPanel.cpp" line="59"/>
         <source>Copy log</source>
         <translation>复制日志</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="56"/>
+        <location filename="../src/NvkPanel.cpp" line="60"/>
         <source>Downloads about 100 MB and can take several minutes</source>
         <translation>约需下载 100 MB，可能需要几分钟</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="61"/>
+        <location filename="../src/NvkPanel.cpp" line="65"/>
         <source>Build log</source>
         <translation>编译日志</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="80"/>
+        <location filename="../src/NvkPanel.cpp" line="86"/>
         <source>Compiling the patched NVK</source>
         <translation>正在编译打过补丁的 NVK</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="80"/>
+        <location filename="../src/NvkPanel.cpp" line="86"/>
         <source>Testing on your GPU</source>
         <translation>正在您的显卡上测试</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="81"/>
+        <location filename="../src/NvkPanel.cpp" line="87"/>
         <source>The patched NVK is in use</source>
         <translation>正在使用打过补丁的 NVK</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="81"/>
+        <location filename="../src/NvkPanel.cpp" line="87"/>
         <source>The patched NVK is outdated</source>
         <translation>NVK 补丁版本已过时</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="81"/>
+        <location filename="../src/NvkPanel.cpp" line="87"/>
         <source>The NVK driver needs a patch</source>
         <translation>NVK 驱动需要补丁</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="82"/>
+        <location filename="../src/NvkPanel.cpp" line="88"/>
         <source>DLSS 5 runs on this driver. Compile it again only if something in it stopped working.</source>
         <translation>DLSS 5 可在此驱动上运行。仅当它出现问题时才需要重新编译。</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="83"/>
+        <location filename="../src/NvkPanel.cpp" line="89"/>
         <source>The driver in use has only part of the patch. Super Resolution and DLSS FG can fail with it, or even crash the GPU. The app can compile the current one.</source>
         <translation>当前驱动只包含部分补丁。使用它时超分辨率和 DLSS FG 可能出错，甚至导致显卡崩溃。应用可以编译最新版本。</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="84"/>
+        <location filename="../src/NvkPanel.cpp" line="90"/>
         <source>Your card runs on Mesa&apos;s NVK, and DLSS 5 only works on it with a patch. The app can compile a patched copy in a folder of its own, used only by Live Flow. Your system&apos;s Mesa does not change.</source>
         <translation>您的显卡使用 Mesa 的 NVK，DLSS 5 只有在打过补丁后才能在其上运行。应用可以在自己的文件夹中编译一份打过补丁的副本，仅供 Live Flow 使用。系统的 Mesa 不会改变。</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Checking what is needed</source>
         <translation>正在检查所需程序</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Downloading Mesa</source>
         <translation>正在下载 Mesa</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Preparing the build</source>
         <translation>正在准备编译</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Compiling</source>
         <translation>正在编译</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Installing in the app&apos;s folder</source>
         <translation>正在安装到应用文件夹</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Testing the DLSS 5 network</source>
         <translation>正在测试 DLSS 5 网络</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="87"/>
+        <location filename="../src/NvkPanel.cpp" line="93"/>
         <source>Step %1 of %2: %3</source>
         <translation>第 %1 步，共 %2 步：%3</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="92"/>
+        <location filename="../src/NvkPanel.cpp" line="98"/>
+        <source>Before compiling, install what is missing on this computer: %1. Run this command in a terminal:</source>
+        <translation>编译前，请安装此电脑上缺少的程序：%1。在终端中运行此命令：</translation>
+    </message>
+    <message>
+        <location filename="../src/NvkPanel.cpp" line="99"/>
+        <source>Before compiling, install what is missing on this computer: %1. Use your system&apos;s package manager.</source>
+        <translation>编译前，请安装此电脑上缺少的程序：%1。请使用系统的软件包管理器。</translation>
+    </message>
+    <message>
+        <location filename="../src/NvkPanel.cpp" line="102"/>
         <source>The test passed: %1 ms per frame at best.</source>
         <translation>测试通过：最快每帧 %1 毫秒。</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="93"/>
+        <location filename="../src/NvkPanel.cpp" line="103"/>
         <source>The driver is ready. The next step tests it.</source>
         <translation>驱动已就绪。下一步将进行测试。</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="94"/>
+        <location filename="../src/NvkPanel.cpp" line="104"/>
         <source>The driver is ready, but not tested. Install the DLSS 5 network, then click Test again.</source>
         <translation>驱动已就绪，但尚未测试。请安装 DLSS 5 网络，然后点击“再次测试”。</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="96"/>
+        <location filename="../src/NvkPanel.cpp" line="106"/>
         <source>Compile again</source>
         <translation>重新编译</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="96"/>
+        <location filename="../src/NvkPanel.cpp" line="106"/>
         <source>Compile the patched NVK</source>
         <translation>编译打过补丁的 NVK</translation>
     </message>

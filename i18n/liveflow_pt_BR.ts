@@ -158,7 +158,7 @@
     </message>
     <message>
         <location filename="../src/LiveFlow.cpp" line="346"/>
-        <location filename="../src/NvkDriver.cpp" line="254"/>
+        <location filename="../src/NvkDriver.cpp" line="278"/>
         <source>No Wine/Proton found.</source>
         <translation>Nenhum Wine/Proton encontrado.</translation>
     </message>
@@ -999,67 +999,67 @@
 <context>
     <name>NvkBuilder</name>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="98"/>
+        <location filename="../src/NvkDriver.cpp" line="101"/>
         <source>Could not start the build (bash was not found).</source>
         <translation>Não foi possível iniciar a compilação (o bash não foi encontrado).</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="101"/>
+        <location filename="../src/NvkDriver.cpp" line="112"/>
         <source>The network did not answer within 60 s.</source>
         <translation>A rede não respondeu em 60 s.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="151"/>
+        <location filename="../src/NvkDriver.cpp" line="174"/>
         <source>Could not write to %1.</source>
         <translation>Não foi possível gravar em %1.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="189"/>
+        <location filename="../src/NvkDriver.cpp" line="213"/>
         <source>Some programs needed to compile Mesa are missing.</source>
         <translation>Faltam alguns programas necessários para compilar o Mesa.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="190"/>
+        <location filename="../src/NvkDriver.cpp" line="214"/>
         <source>Could not download Mesa. Check the connection and try again.</source>
         <translation>Não foi possível baixar o Mesa. Confira a conexão e tente de novo.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="191"/>
+        <location filename="../src/NvkDriver.cpp" line="215"/>
         <source>The build stopped with an error. The log says where.</source>
         <translation>A compilação parou com um erro. O log mostra onde.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="211"/>
+        <location filename="../src/NvkDriver.cpp" line="235"/>
         <source>The driver was built, but Vulkan did not load it.</source>
         <translation>O driver foi compilado, mas o Vulkan não o carregou.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="212"/>
+        <location filename="../src/NvkDriver.cpp" line="236"/>
         <source>No DLSS 5 network installed yet: the driver was not tested.</source>
         <translation>A rede do DLSS 5 ainda não está instalada: o driver não foi testado.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="214"/>
+        <location filename="../src/NvkDriver.cpp" line="238"/>
         <source>Testing the DLSS 5 network on this driver…</source>
         <translation>Testando a rede do DLSS 5 neste driver…</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="228"/>
+        <location filename="../src/NvkDriver.cpp" line="252"/>
         <source>%1 frames, %2 ms per frame at best, mean change in the picture %3 of 255</source>
         <translation>%1 quadros, %2 ms por quadro no melhor caso, mudança média na imagem de %3 em 255</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="230"/>
+        <location filename="../src/NvkDriver.cpp" line="254"/>
         <source>The network ran, but the picture that came back is wrong.</source>
         <translation>A rede rodou, mas a imagem que voltou está errada.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="240"/>
+        <location filename="../src/NvkDriver.cpp" line="264"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/NvkDriver.cpp" line="299"/>
+        <location filename="../src/NvkDriver.cpp" line="323"/>
         <source>Cancelled.</source>
         <translation>Cancelado.</translation>
     </message>
@@ -1067,137 +1067,147 @@
 <context>
     <name>NvkPanel</name>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="35"/>
-        <source>Install them with this command in a terminal, then try again:</source>
-        <translation>Instale-os com este comando em um terminal e tente de novo:</translation>
-    </message>
-    <message>
-        <location filename="../src/NvkPanel.cpp" line="38"/>
+        <location filename="../src/NvkPanel.cpp" line="39"/>
         <source>Copy command</source>
         <translation>Copiar comando</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="53"/>
+        <location filename="../src/NvkPanel.cpp" line="40"/>
+        <source>Check again</source>
+        <translation>Conferir de novo</translation>
+    </message>
+    <message>
+        <location filename="../src/NvkPanel.cpp" line="57"/>
         <source>Test again</source>
         <translation>Testar de novo</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="54"/>
+        <location filename="../src/NvkPanel.cpp" line="58"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="55"/>
+        <location filename="../src/NvkPanel.cpp" line="59"/>
         <source>Copy log</source>
         <translation>Copiar log</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="56"/>
+        <location filename="../src/NvkPanel.cpp" line="60"/>
         <source>Downloads about 100 MB and can take several minutes</source>
         <translation>Baixa cerca de 100 MB e pode levar vários minutos</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="61"/>
+        <location filename="../src/NvkPanel.cpp" line="65"/>
         <source>Build log</source>
         <translation>Log da compilação</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="80"/>
+        <location filename="../src/NvkPanel.cpp" line="86"/>
         <source>Compiling the patched NVK</source>
         <translation>Compilando o NVK corrigido</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="80"/>
+        <location filename="../src/NvkPanel.cpp" line="86"/>
         <source>Testing on your GPU</source>
         <translation>Testando na sua placa</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="81"/>
+        <location filename="../src/NvkPanel.cpp" line="87"/>
         <source>The patched NVK is in use</source>
         <translation>O NVK corrigido está em uso</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="81"/>
+        <location filename="../src/NvkPanel.cpp" line="87"/>
         <source>The patched NVK is outdated</source>
         <translation>O NVK corrigido está desatualizado</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="81"/>
+        <location filename="../src/NvkPanel.cpp" line="87"/>
         <source>The NVK driver needs a patch</source>
         <translation>O driver NVK precisa de um patch</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="82"/>
+        <location filename="../src/NvkPanel.cpp" line="88"/>
         <source>DLSS 5 runs on this driver. Compile it again only if something in it stopped working.</source>
         <translation>O DLSS 5 roda neste driver. Compile de novo só se algo nele parar de funcionar.</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="83"/>
+        <location filename="../src/NvkPanel.cpp" line="89"/>
         <source>The driver in use has only part of the patch. Super Resolution and DLSS FG can fail with it, or even crash the GPU. The app can compile the current one.</source>
         <translation>O driver em uso tem só parte do patch. O Super Resolution e o DLSS FG podem falhar com ele, ou até travar a placa. O app pode compilar a versão atual.</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="84"/>
+        <location filename="../src/NvkPanel.cpp" line="90"/>
         <source>Your card runs on Mesa&apos;s NVK, and DLSS 5 only works on it with a patch. The app can compile a patched copy in a folder of its own, used only by Live Flow. Your system&apos;s Mesa does not change.</source>
         <translation>Sua placa usa o NVK do Mesa, e nele o DLSS 5 só funciona com um patch. O app pode compilar uma cópia corrigida em uma pasta própria, usada só pelo Live Flow. O Mesa do sistema não muda.</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Checking what is needed</source>
         <translation>Conferindo o que é necessário</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Downloading Mesa</source>
         <translation>Baixando o Mesa</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Preparing the build</source>
         <translation>Preparando a compilação</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Compiling</source>
         <translation>Compilando</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Installing in the app&apos;s folder</source>
         <translation>Instalando na pasta do app</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="85"/>
+        <location filename="../src/NvkPanel.cpp" line="91"/>
         <source>Testing the DLSS 5 network</source>
         <translation>Testando a rede do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="87"/>
+        <location filename="../src/NvkPanel.cpp" line="93"/>
         <source>Step %1 of %2: %3</source>
         <translation>Etapa %1 de %2: %3</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="92"/>
+        <location filename="../src/NvkPanel.cpp" line="98"/>
+        <source>Before compiling, install what is missing on this computer: %1. Run this command in a terminal:</source>
+        <translation>Antes de compilar, instale o que falta neste computador: %1. Rode este comando em um terminal:</translation>
+    </message>
+    <message>
+        <location filename="../src/NvkPanel.cpp" line="99"/>
+        <source>Before compiling, install what is missing on this computer: %1. Use your system&apos;s package manager.</source>
+        <translation>Antes de compilar, instale o que falta neste computador: %1. Use o gerenciador de pacotes do sistema.</translation>
+    </message>
+    <message>
+        <location filename="../src/NvkPanel.cpp" line="102"/>
         <source>The test passed: %1 ms per frame at best.</source>
         <translation>O teste passou: %1 ms por quadro no melhor caso.</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="93"/>
+        <location filename="../src/NvkPanel.cpp" line="103"/>
         <source>The driver is ready. The next step tests it.</source>
         <translation>O driver está pronto. O próximo passo testa a rede nele.</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="94"/>
+        <location filename="../src/NvkPanel.cpp" line="104"/>
         <source>The driver is ready, but not tested. Install the DLSS 5 network, then click Test again.</source>
         <translation>O driver está pronto, mas não foi testado. Instale a rede do DLSS 5 e clique em Testar de novo.</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="96"/>
+        <location filename="../src/NvkPanel.cpp" line="106"/>
         <source>Compile again</source>
         <translation>Compilar de novo</translation>
     </message>
     <message>
-        <location filename="../src/NvkPanel.cpp" line="96"/>
+        <location filename="../src/NvkPanel.cpp" line="106"/>
         <source>Compile the patched NVK</source>
         <translation>Compilar o NVK corrigido</translation>
     </message>

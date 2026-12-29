@@ -89,7 +89,7 @@ private slots:
     void failures() {
         NvkBuilder b; b.root = dir.filePath("root3");
         NvkPanel panel(&b, {}, "title"); panel.show();
-        b.script = write("missing.sh", "echo '::step check'; echo 'Missing to build Mesa:'; echo '::missing sudo pacman -S --needed meson'; exit 3");
+        b.script = write("missing.sh", "echo '::step check'; echo 'Missing to build Mesa:'; echo '::needs meson'; echo '::missing sudo pacman -S --needed meson'; exit 3");
         b.build({});
         QTRY_COMPARE(b.stage(), Stage::Failed);
         QCOMPARE(b.installCommand(), QString("sudo pacman -S --needed meson"));
@@ -102,6 +102,22 @@ private slots:
         b.startNetwork = network({"--crash-after", "3"});
         b.test({});
         QTRY_COMPARE(b.stage(), Stage::Failed);
+    }
+    void needsShownBeforeBuilding() {
+        NvkBuilder b; b.root = dir.filePath("root5");
+        const QString ready = dir.filePath("ready");
+        b.script = write("check.sh", "[ \"$1\" = --check ] || exit 1; [ -e '" + ready.toUtf8() + "' ] && exit 0; echo '::needs meson, python3 mako'; echo '::missing sudo pacman -S --needed meson python-mako'; exit 3");
+        NvkPanel panel(&b, {}, "title"); panel.show();
+        QTRY_VERIFY(b.checked());
+        QCOMPARE(b.stage(), Stage::Idle); // nothing was started
+        auto *needs = panel.findChild<QLabel *>("nvkNeeds"); auto *build = panel.findChild<QPushButton *>("nvkBuild");
+        QVERIFY(needs->isVisible()); QVERIFY(needs->text().contains("meson, python3 mako"));
+        QCOMPARE(panel.findChild<QLabel *>("nvkCommand")->text(), QString("sudo pacman -S --needed meson python-mako"));
+        QVERIFY(!build->isEnabled());
+        write("ready", "");
+        panel.findChild<QPushButton *>("nvkRecheck")->click();
+        QTRY_VERIFY(build->isEnabled());
+        QVERIFY(!needs->isVisible());
     }
     void cancelStopsTheChildren() {
         NvkBuilder b; b.root = dir.filePath("root4");

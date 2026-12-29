@@ -2,6 +2,7 @@
 # Builds Mesa's NVK driver with mesa-nvk-dlss5.patch, into a folder of its own; the system's Mesa is not touched and
 # nothing here needs root. The app runs this (src/NvkDriver.cpp), and it also works by hand:
 #   packaging/nvk-build.sh packaging/mesa-nvk-dlss5.patch <work folder, deleted> <destination folder>
+#   packaging/nvk-build.sh --check     only says what is missing to build it
 # Lines starting with "::" are for the app: "::step <name>", and "::missing <command that installs what is missing>".
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -10,7 +11,7 @@ version=26.3.3
 sha512=cdf57f90f9bec7e9d6480cbce6f449652916c48ff5279cea79ebda1c0e373f5e83044c73fe54555ef36e4a5bfa37ba8864b91726e10d3005a30003c7b6b7760d
 url=https://archive.mesa3d.org/mesa-$version.tar.xz
 
-patch=$(realpath "$1") work=$(realpath -m "$2") dest=$(realpath -m "$3")
+[ "${1:-}" = --check ] || patch=$(realpath "$1") work=$(realpath -m "$2") dest=$(realpath -m "$3")
 
 echo "::step check"
 missing=() packages=()
@@ -33,6 +34,7 @@ if command -v pkg-config >/dev/null; then
 fi
 if [ ${#missing[@]} -gt 0 ]; then
     echo "Missing to build Mesa:"; printf '  %s\n' "${missing[@]}"
+    echo "::needs $(printf '%s, ' "${missing[@]}" | sed 's/, $//')"
     ids=$(. /etc/os-release 2>/dev/null; echo " ${ID:-} ${ID_LIKE:-} ")
     case "$ids" in
         *" arch "*) echo "::missing sudo pacman -S --needed $(printf '%s\n' "${packages[@]}" | sort -u | paste -sd' ')" ;;
@@ -42,6 +44,7 @@ if [ ${#missing[@]} -gt 0 ]; then
     esac
     exit 3
 fi
+[ "${1:-}" != --check ] || exit 0
 
 echo "::step download"
 rm -rf "$work"; mkdir -p "$work"; cd "$work"
