@@ -147,7 +147,12 @@ NvkDevice nvkDevice() {
     return found;
 }
 
+bool nvidiaModuleLoaded() { return QFileInfo::exists("/proc/driver/nvidia/version"); }
+
 unsigned detectGpuArch(QString *err) {
+    // without NVIDIA's module, nvidia-smi only makes the kernel try to load it and log that nouveau has the card
+    if (!nvidiaModuleLoaded())
+        if (const unsigned nvk = archFromNvkName(nvkDevice().name)) return nvk;
     QProcess p;
     p.start("nvidia-smi", {"--query-gpu=compute_cap", "--format=csv,noheader"});
     unsigned a = 0;

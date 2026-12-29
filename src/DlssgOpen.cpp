@@ -34,6 +34,7 @@ QString dlssgOpenDir() {
 
 // NVML's architecture of the first GPU: 6 Turing, 7 Ampere, 8 Ada, 10 Blackwell; 0 when unknown (no NVIDIA driver).
 static unsigned gpuArch() {
+    if (!nvidiaModuleLoaded() && !nvkDevice().name.isEmpty()) return 0; // NVK: NVML would only fail, noisily
     void *h = dlopen("libnvidia-ml.so.1", RTLD_NOW | RTLD_LOCAL);
     if (!h) return 0;
     using Init = int (*)(); using Shutdown = int (*)();
