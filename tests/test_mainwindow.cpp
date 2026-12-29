@@ -5,6 +5,8 @@
 #include "Style.h"
 #include "AboutDialog.h"
 #include "Language.h"
+#include "Desktop.h"
+#include <QDir>
 #include <QMenu>
 #include <QToolButton>
 #include <QCheckBox>
@@ -27,15 +29,15 @@ private slots:
         QVERIFY(b && b->menu());
         QStringList texts;
         for (QAction *a : b->menu()->actions()) texts << a->text();
-        QCOMPARE(texts, QStringList({"Language", "", "Save preset for this game", "Remove this game's preset", "About"}));
-        QMenu *lang = b->menu()->actions()[0]->menu();
-        QCOMPARE(lang->actions().size(), languages().size());
-        QVERIFY(lang->actions()[0]->isChecked()); // English by default
+        QCOMPARE(texts, QStringList({"Save preset for this game", "Remove this game's preset", "About"}));
+        auto *lang = w.findChild<QComboBox *>("language"); // on the settings page
+        QCOMPARE(lang->count(), int(languages().size()));
+        QCOMPARE(lang->currentData().toString(), QString("en")); // English by default
         QSignalSpy asked(&w, &MainWindow::languageRequested);
-        lang->actions()[1]->trigger();
+        lang->setCurrentIndex(1);
         QCOMPARE(asked.size(), 1); QCOMPARE(asked[0][0].toString(), QString("pt_BR"));
         QCOMPARE(Settings::load(file()).language, QString("pt_BR"));
-        b->menu()->actions()[4]->trigger(); // About: a modal dialog in front of the window
+        b->menu()->actions()[2]->trigger(); // About: a modal dialog in front of the window
         auto *about = w.findChild<AboutDialog *>();
         QVERIFY(about); QVERIFY(about->isModal()); QCOMPARE(about->parentWidget(), &w);
         QVERIFY(about->findChild<QLabel *>("aboutLinks")->text().contains(AboutDialog::kRepo));
@@ -74,6 +76,70 @@ private slots:
         QVERIFY(dl->text() == "Download" || dl->text() == "Update");
         QVERIFY(w.findChild<QLabel *>("srInfo")->text().startsWith("DLSS Super Resolution"));
         for (int i = 0; i < wine->count(); i++) QVERIFY(!wine->itemText(i).contains("DLSS SR"));
+    }
+    void nativeOrProton() { // two made-up Protons and, when this build has it, the way without one
+        const QByteArray home = qgetenv("HOME");
+        QTemporaryDir h; qputenv("HOME", h.path().toLocal8Bit());
+        const QString tools = h.filePath(".local/share/Steam/compatibilitytools.d/");
+        auto proton = [&](const QString &name) {
+            const QString bin = tools + name + "/files/bin/wine";
+            QDir().mkpath(QFileInfo(bin).absolutePath());
+            QFile f(bin); if (f.open(QIODevice::WriteOnly)) f.write("#!/bin/sh\n");
+            f.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+            return bin;
+        };
+        const QString a = proton("Proton-A"), b = proton("Proton-B"), f = h.filePath("s.json");
+        {
+            LiveFlow lf; MainWindow w(&lf, f, h.filePath("ngx")); w.showPage(MainWindow::Preferences); w.show();
+            auto *wine = w.findChild<QComboBox *>("wine"); auto *note = w.findChild<QLabel *>("wineNote");
+            auto *with = w.findChild<QAbstractButton *>("runWine"), *native = w.findChild<QAbstractButton *>("runNative");
+            QCOMPARE(wine->currentData().toString(), a); QVERIFY(with->isChecked()); QVERIFY(note->isHidden());
+            QVERIFY(wine->findData(kNativeRunner) < 0); // a choice of its own, not one more Wine
+            wine->setCurrentIndex(wine->findData(b));
+            QCOMPARE(Settings::load(f).winePath, b);
+            QCOMPARE(native->isEnabled(), !nativeWorkerPath().isEmpty());
+            if (native->isEnabled()) {
+                native->click();
+                QCOMPARE(Settings::load(f).winePath, QString(kNativeRunner)); QVERIFY(!wine->isEnabled());
+                QCOMPARE(wine->currentData().toString(), b);
+                with->click(); // back to the same Proton
+                QCOMPARE(Settings::load(f).winePath, b); QVERIFY(wine->isEnabled());
+            }
+            proton("Proton-C"); // installed while the app is open
+            w.showPage(MainWindow::Home); w.showPage(MainWindow::Preferences);
+            QVERIFY(wine->findText("Proton-C") >= 0); QCOMPARE(wine->currentData().toString(), b);
+        }
+        QDir(tools + "Proton-B").removeRecursively();
+        {
+            LiveFlow lf; MainWindow w(&lf, f, h.filePath("ngx"));
+            QVERIFY(w.findChild<QComboBox *>("wine")->currentText().contains("not found"));
+            QVERIFY(w.findChild<QLabel *>("wineNote")->text().contains("Proton-A")); // says which one stands in
+        }
+        qputenv("HOME", home);
+    }
+    void gamePresetsListed() {
+        const QString f = dir.filePath("games.json");
+        { Settings s; s.games["gta6"] = s.gameProfile(); s.games["witcher3"] = s.gameProfile(); s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-g"));
+        auto remove = [&] { QList<QPushButton *> l; for (auto *b : w.findChildren<QPushButton *>("removeGame")) if (!b->parentWidget()->isHidden()) l << b; return l; };
+        QCOMPARE(remove().size(), 2);
+        remove()[0]->click();
+        QCOMPARE(Settings::load(f).games.keys(), QStringList("witcher3")); QCOMPARE(remove().size(), 1);
+    }
+    void autostartAndPrefix() {
+        const QString f = dir.filePath("autostart/app.desktop");
+        QVERIFY(!autostartOn(f)); QVERIFY(setAutostart(true, f)); QVERIFY(autostartOn(f));
+        QFile file(f); QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll().contains(("Exec=\"" + QCoreApplication::applicationFilePath() + "\" --tray\n").toUtf8()));
+        QVERIFY(setAutostart(false, f)); QVERIFY(!autostartOn(f)); QVERIFY(setAutostart(false, f));
+        // the prefix goes, and what its links point at stays
+        const QString prefix = dir.filePath("prefix"), outside = dir.filePath("outside");
+        QVERIFY(QDir().mkpath(prefix + "/dosdevices")); QVERIFY(QDir().mkpath(outside + "/keep")); QVERIFY(QFile::link(outside, prefix + "/dosdevices/z:"));
+        QVERIFY(discardPrefix(prefix)); QVERIFY(!QFileInfo::exists(prefix));
+        QTRY_VERIFY(QDir(dir.path()).entryList({"prefix.old-*"}, QDir::Dirs).isEmpty());
+        QVERIFY(QFileInfo::exists(outside + "/keep"));
+        const QString r = systemReport("Proton-A", "310.9.16", {});
+        QVERIFY(r.contains("Proton-A") && r.contains("310.9.16") && !r.contains(QDir::homePath() + "/"));
     }
     void srChoicesAligned() { // Resolution and SR model start at the same x, in both languages
         for (const char *code : {"en", "pt_BR"}) {
@@ -288,6 +354,14 @@ private slots:
         QTest::mouseClick(w.findChild<StageBar *>("bar2"), Qt::LeftButton);
         QCOMPARE(w.page(), int(MainWindow::Network));
         QVERIFY(w.findChild<QSlider *>("intensity")->isVisible()); QVERIFY(!w.findChild<StageBar *>("bar0")->isChecked());
+    }
+    void lowWindowKeepsTheSidebarWhole() {
+        LiveFlow lf; MainWindow w(&lf, file()); w.resize(w.minimumSize()); w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto box = [&](const char *n) { auto *x = w.findChild<QWidget *>(n); return QRect(x->mapTo(&w, QPoint()), x->size()); };
+        QVERIFY(box("onOff").bottom() < box("status").top()); QVERIFY(box("status").bottom() < box("stagesScroll").top());
+        QTest::mouseClick(w.findChild<StageBar *>("bar6"), Qt::LeftButton);
+        QCOMPARE(w.page(), int(MainWindow::Preferences)); QVERIFY(!w.findChild<StageBar *>("bar0")->isChecked());
     }
     void narrowWindowUsesOneColumn() {
         LiveFlow lf; MainWindow w(&lf, file()); w.resize(900, 800); w.showPage(MainWindow::Display); w.show();

@@ -342,7 +342,7 @@ QString appStyleSheet() {
     return R"(
 QWidget { color: #eef2f4; font-family: "Saira"; font-size: 16px; }
 MainWindow, SetupWizard, AboutDialog { background: #20272d; }
-QScrollArea, #page { background: transparent; border: none; }
+QScrollArea, #page, #stages { background: transparent; border: none; }
 #sidebar { background: #283138; }
 #appName { font-size: 20px; font-weight: 600; }
 QLabel[role="display"] { font-size: 48px; font-weight: 600; letter-spacing: -1px; }

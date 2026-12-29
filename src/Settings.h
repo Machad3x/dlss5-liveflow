@@ -28,6 +28,8 @@ public:
     bool hudOn() const { return hudEnabled && (hudFps || hudFrameTime || hudNet || hudLatency); }
     bool autoGpu = true;  // model and resolution scale follow the detected GPU generation
     QString dllPath, winePath;
+    QString protonPath; // the last Wine or Proton picked: what "with Proton" returns to while winePath is the native one
+    bool closeToTray = true; // closing the window keeps the app in the tray
     QString dllOrigin; // "downloaded", "manual" or "" (none): only a downloaded DLL gets the updater
     QString monitor; // Whole screen: a QScreen name, or "" = Auto (the primary monitor)
     QString language = "en"; // a code from languages(): "en" or "pt_BR"

@@ -386,11 +386,11 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     auto fail = [this](const QString &m) { finish(State::Error, m); };
     // Before anything is captured, a network that does not start without Proton starts again in one.
     auto workerFailed = [this, s, native = wine.native()](const QString &why) {
-        QList<WineInfo> wines = findWines();
-        if (!native || wines.isEmpty() || (s.upscaler && !srReady(srDllDir(), false))) return finish(State::Error, why); // nothing to fall back to
-        log("without Proton: " + why + " - trying " + wines[0].label);
-        Settings again = s; again.winePath = wines[0].wineBin;
-        QMetaObject::invokeMethod(this, [this, again, label = wines[0].label, gen = m_startGen] { // not inside the worker's own signal
+        const WineInfo wine = chooseRunner(findWines(), s.protonPath, false); // the user's Proton, else the first
+        if (!native || wine.wineBin.isEmpty() || (s.upscaler && !srReady(srDllDir(), false))) return finish(State::Error, why); // nothing to fall back to
+        log("without Proton: " + why + " - trying " + wine.label);
+        Settings again = s; again.winePath = wine.wineBin;
+        QMetaObject::invokeMethod(this, [this, again, label = wine.label, gen = m_startGen] { // not inside the worker's own signal
             if (gen != m_startGen || m_state != State::Starting) return;
             start(again);
             emit notice(QCoreApplication::translate("LiveFlow", "The network did not start without Proton. Using %1.").arg(label));
