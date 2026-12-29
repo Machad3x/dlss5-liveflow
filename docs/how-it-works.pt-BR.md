@@ -66,15 +66,19 @@ instalação do Wine e o prefixo, não tempo de GPU.
 
 ## Driver NVK do Mesa (experimental)
 
-A rede também roda no NVK, o driver de código aberto, com um Mesa corrigido. Testado só em uma RTX 3080 Ti com o
-Mesa 26.3.3: imagens paradas e cerca de 4 minutos ao vivo em uma janela de 1920x1040. O DLSS Super Resolution e o DLSS FG
-não foram testados nele.
+A rede, o DLSS Super Resolution e o DLSS FG também rodam no NVK, o driver de código aberto, com um Mesa corrigido. Testado
+só em uma RTX 3080 Ti com o Mesa 26.3.3, em sessões curtas.
 
 O NVK tem suporte experimental a DLSS desde o Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, que o app liga sozinho).
-[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) acrescenta as duas coisas que ainda faltam para a rede do DLSS 5:
+[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) acrescenta o que ainda falta:
 
 1. **zstd:** o código da placa vem comprimido na DLL, e o NVK não descomprime.
 2. **Pilha e janelas de memória:** os programas da rede leem esses endereços de campos que o NVK deixa em zero.
+3. **Constantes:** alguns programas do Super Resolution e do FG leem as suas em um banco que o NVK não liga.
+
+O pacote `nvidia-utils` continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
+também precisa do `ptxas` da NVIDIA (do pacote `cuda`, ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para
+RTX 40, e o NVK não compila o restante. A primeira abertura gera esse código e o guarda no cache do app.
 
 O driver corrigido pode ficar em uma pasta própria, sem trocar o Mesa do sistema:
 

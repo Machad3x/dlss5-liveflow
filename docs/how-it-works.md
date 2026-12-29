@@ -66,15 +66,19 @@ prefix, not GPU time.
 
 ## Mesa's NVK driver (experimental)
 
-The network also runs on NVK, the open-source driver, with a patched Mesa. Tested only on an RTX 3080 Ti with
-Mesa 26.3.3: still pictures and about 4 minutes live over a 1920x1040 window. DLSS Super Resolution and DLSS FG were not
-tested there.
+The network, DLSS Super Resolution and DLSS FG also run on NVK, the open-source driver, with a patched Mesa. Tested only
+on an RTX 3080 Ti with Mesa 26.3.3, in short sessions.
 
 NVK has had experimental DLSS support since Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, which the app sets by itself).
-[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) adds the two things the DLSS 5 network still needs:
+[`packaging/mesa-nvk-dlss5.patch`](../packaging/mesa-nvk-dlss5.patch) adds what is still missing:
 
 1. **zstd:** the DLL's GPU code is compressed, and NVK does not decompress it.
 2. **Stack and memory windows:** the network's kernels read them from fields that NVK leaves at zero.
+3. **Constants:** some kernels of Super Resolution and FG read theirs from a constant bank that NVK does not bind.
+
+NVIDIA's user-space package (`nvidia-utils`) stays installed for its NGX files; its kernel module is not used. DLSS FG also
+needs NVIDIA's `ptxas` (in the `cuda` package, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
+cannot compile the rest. The first start builds that code and keeps it in the app's cache.
 
 The patched driver can stay in a folder of its own, without replacing the system's Mesa:
 
