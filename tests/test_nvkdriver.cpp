@@ -145,7 +145,7 @@ private slots:
     void shownOnlyOnNvk() {
         auto *nvk = NvkBuilder::instance();
         LiveFlow lf; MainWindow w(&lf, dir.filePath("s.json")); w.show();
-        auto *notice = w.findChild<QWidget *>("nvkNotice"), *bar = w.findChild<QWidget *>("bar6");
+        auto *notice = w.findChild<QWidget *>("nvkNotice"), *bar = w.findChild<QWidget *>(QString("bar%1").arg(int(MainWindow::Driver)));
         QTest::qWait(300); // the detection of this machine's driver
         nvk->setPatch(NvkPatch::NotNvk);
         QVERIFY(!notice->isVisible()); QVERIFY(!bar->isVisible());
@@ -159,7 +159,12 @@ private slots:
         w.showPage(MainWindow::Home);
         nvk->setPatch(NvkPatch::Current);
         QVERIFY(!notice->isVisible()); QVERIFY(bar->isVisible());
-        nvk->setPatch(NvkPatch::NotNvk);
+        w.showPage(MainWindow::Preferences); // its row leads to the driver's page too
+        auto *open = w.findChild<QPushButton *>("openDriver"); QVERIFY(open->isVisible());
+        open->click();
+        QCOMPARE(w.page(), int(MainWindow::Driver)); QVERIFY(!w.findChild<QWidget *>("bar0")->property("checked").toBool());
+        w.showPage(MainWindow::Preferences); nvk->setPatch(NvkPatch::NotNvk);
+        QVERIFY(!open->isVisible());
     }
     void setupStepOnlyOnNvk() {
         auto *nvk = NvkBuilder::instance();

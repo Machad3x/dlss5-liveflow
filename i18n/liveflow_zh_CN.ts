@@ -223,706 +223,889 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/MainWindow.cpp" line="40"/>
+        <location filename="../src/MainWindow.cpp" line="45"/>
         <source>Custom</source>
         <translation>自定义</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="43"/>
+        <location filename="../src/MainWindow.cpp" line="48"/>
         <source>Faithful</source>
         <translation>忠实</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="44"/>
-        <location filename="../src/MainWindow.cpp" line="283"/>
+        <location filename="../src/MainWindow.cpp" line="49"/>
+        <location filename="../src/MainWindow.cpp" line="298"/>
         <source>Natural</source>
         <translation>自然</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="45"/>
+        <location filename="../src/MainWindow.cpp" line="50"/>
         <source>Strong / Cinematic</source>
         <translation>强烈 / 电影感</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="46"/>
+        <location filename="../src/MainWindow.cpp" line="51"/>
         <source>Extreme / Overdrive</source>
         <translation>极限 / 超频</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="183"/>
-        <location filename="../src/MainWindow.cpp" line="491"/>
+        <location filename="../src/MainWindow.cpp" line="188"/>
+        <location filename="../src/MainWindow.cpp" line="622"/>
         <source>Off</source>
         <translation>关</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="182"/>
-        <location filename="../src/MainWindow.cpp" line="566"/>
+        <location filename="../src/MainWindow.cpp" line="187"/>
+        <location filename="../src/MainWindow.cpp" line="698"/>
         <source>Turn on</source>
         <translation>开启</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
-        <location filename="../src/MainWindow.cpp" line="238"/>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <location filename="../src/MainWindow.cpp" line="253"/>
         <source>Capture</source>
         <translation>捕获</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="240"/>
-        <location filename="../src/MainWindow.cpp" line="493"/>
+        <location filename="../src/MainWindow.cpp" line="255"/>
+        <location filename="../src/MainWindow.cpp" line="624"/>
         <source>Single window</source>
         <translation>单个窗口</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="217"/>
-        <location filename="../src/MainWindow.cpp" line="240"/>
-        <location filename="../src/MainWindow.cpp" line="493"/>
+        <location filename="../src/MainWindow.cpp" line="232"/>
+        <location filename="../src/MainWindow.cpp" line="255"/>
+        <location filename="../src/MainWindow.cpp" line="624"/>
         <source>Whole screen</source>
         <translation>整个屏幕</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="216"/>
-        <location filename="../src/MainWindow.cpp" line="241"/>
+        <location filename="../src/MainWindow.cpp" line="231"/>
+        <location filename="../src/MainWindow.cpp" line="256"/>
         <source>Change window</source>
         <translation>更换窗口</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="242"/>
+        <location filename="../src/MainWindow.cpp" line="257"/>
         <source>Forgets the chosen window: KDE asks again on the next start.</source>
         <translation>清除已选窗口：KDE 会在下次启动时重新询问。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="246"/>
+        <location filename="../src/MainWindow.cpp" line="261"/>
         <source>The monitor captured in whole-screen mode. Auto always takes the primary monitor.</source>
         <translation>整屏模式下捕获的显示器。自动模式始终使用主显示器。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="247"/>
+        <location filename="../src/MainWindow.cpp" line="262"/>
         <source>Monitor</source>
         <translation>显示器</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="251"/>
+        <location filename="../src/MainWindow.cpp" line="266"/>
         <source>In whole-screen mode the effect does not show in recordings or streams (Sunshine/OBS).</source>
         <translation>整屏模式下，效果不会出现在录屏或直播中（Sunshine/OBS）。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="358"/>
+        <location filename="../src/MainWindow.cpp" line="369"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="359"/>
+        <location filename="../src/MainWindow.cpp" line="370"/>
         <source>Frame time</source>
         <translation>帧时间</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="360"/>
+        <location filename="../src/MainWindow.cpp" line="371"/>
         <source>DLSS time</source>
         <translation>DLSS 耗时</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="361"/>
+        <location filename="../src/MainWindow.cpp" line="372"/>
         <source>Input latency</source>
         <translation>输入延迟</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="354"/>
+        <location filename="../src/MainWindow.cpp" line="365"/>
         <source>Shows the HUD over the video. Off hides it and keeps the stats you chose.</source>
         <translation>在视频上显示 HUD。关闭后隐藏，并保留所选的统计项。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="358"/>
+        <location filename="../src/MainWindow.cpp" line="369"/>
         <source>Real frames per second, with the generated ones in parentheses.</source>
         <translation>真实帧率，括号内为插帧生成的帧率。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="359"/>
+        <location filename="../src/MainWindow.cpp" line="370"/>
         <source>Average time between real frames.</source>
         <translation>真实帧之间的平均时间。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="360"/>
+        <location filename="../src/MainWindow.cpp" line="371"/>
         <source>Time the DLSS network takes per frame.</source>
         <translation>DLSS 网络每帧耗时。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="361"/>
+        <location filename="../src/MainWindow.cpp" line="372"/>
         <source>Capture to processed frame: the game&apos;s own latency before capture is not counted.</source>
         <translation>从捕获到处理完成的帧：游戏在捕获前的延迟不计入。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="280"/>
+        <location filename="../src/MainWindow.cpp" line="295"/>
         <source>How many times the network runs on each frame. Each extra pass costs another full network run.</source>
         <translation>神经网络在每帧上运行的遍数。每多一遍都会额外消耗一次完整的神经网络运行。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="283"/>
+        <location filename="../src/MainWindow.cpp" line="298"/>
         <source>Default</source>
         <translation>默认</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="283"/>
+        <location filename="../src/MainWindow.cpp" line="298"/>
         <source>Cinematic</source>
         <translation>电影感</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="226"/>
+        <location filename="../src/MainWindow.cpp" line="241"/>
         <source>Look</source>
         <translation>外观</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="288"/>
+        <location filename="../src/MainWindow.cpp" line="299"/>
         <source>Style</source>
         <translation>风格</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="282"/>
         <source>Intensity</source>
         <translation>强度</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="282"/>
         <source>Local tone</source>
         <translation>局部色调</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="282"/>
         <source>Local structure</source>
         <translation>局部结构</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="267"/>
+        <location filename="../src/MainWindow.cpp" line="282"/>
         <source>Skin structure</source>
         <translation>皮肤结构</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
-        <location filename="../src/MainWindow.cpp" line="337"/>
-        <location filename="../src/MainWindow.cpp" line="343"/>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <location filename="../src/MainWindow.cpp" line="348"/>
+        <location filename="../src/MainWindow.cpp" line="354"/>
         <source>Frame generation</source>
         <translation>帧生成</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="341"/>
+        <location filename="../src/MainWindow.cpp" line="352"/>
         <source>FLOW MFG is made for captured images; DLSS FG is NVIDIA&apos;s (downloaded on first use); FSR 3.1 FG is AMD&apos;s (x2 only).</source>
         <translation>FLOW MFG 专为捕获的图像打造；DLSS FG 是 NVIDIA 的（首次使用时下载）；FSR 3.1 FG 是 AMD 的（仅 x2）。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="343"/>
+        <location filename="../src/MainWindow.cpp" line="354"/>
         <source>Multiplier</source>
         <translation>倍率</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="343"/>
+        <location filename="../src/MainWindow.cpp" line="354"/>
         <source>Generator</source>
         <translation>生成器</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
-        <location filename="../src/MainWindow.cpp" line="259"/>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <location filename="../src/MainWindow.cpp" line="274"/>
         <source>DLSS 5 network</source>
         <translation>DLSS 5 神经网络</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="292"/>
+        <location filename="../src/MainWindow.cpp" line="303"/>
         <source>Downloads the latest nvngx_dlssnr.dll from the app&apos;s releases, verified by SHA256SUMS.</source>
         <translation>从应用的 releases 下载最新的 nvngx_dlssnr.dll，并通过 SHA256SUMS 校验。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="293"/>
+        <location filename="../src/MainWindow.cpp" line="304"/>
         <source>Checks the app&apos;s releases for a newer nvngx_dlssnr.dll.</source>
         <translation>检查应用的 releases 是否有更新的 nvngx_dlssnr.dll。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="295"/>
+        <location filename="../src/MainWindow.cpp" line="306"/>
+        <location filename="../src/MainWindow.cpp" line="515"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="295"/>
+        <location filename="../src/MainWindow.cpp" line="306"/>
         <source>Forgets the DLL. The download option comes back.</source>
         <translation>忘记该 DLL；下载选项会重新出现。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="319"/>
+        <location filename="../src/MainWindow.cpp" line="330"/>
         <source>Picks the model and the resolution share from the GPU generation. Choosing by hand turns it off.</source>
         <translation>根据 GPU 世代选择模型和分辨率比例。手动选择会关闭此项。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="323"/>
+        <location filename="../src/MainWindow.cpp" line="334"/>
         <source>Auto (GPU)</source>
         <translation>自动 (GPU)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="796"/>
+        <location filename="../src/MainWindow.cpp" line="918"/>
         <source>No valid DLL chosen</source>
         <translation>未选择有效的 DLL</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="294"/>
+        <location filename="../src/MainWindow.cpp" line="305"/>
         <source>Change DLL</source>
         <translation>更换 DLL</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="294"/>
+        <location filename="../src/MainWindow.cpp" line="305"/>
         <source>Picks another nvngx_dlssnr.dll (or the folder holding it).</source>
         <translation>选择另一个 nvngx_dlssnr.dll（或包含它的文件夹）。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="279"/>
+        <location filename="../src/MainWindow.cpp" line="294"/>
         <source>Fast</source>
         <translation>快速</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="54"/>
-        <location filename="../src/MainWindow.cpp" line="279"/>
+        <location filename="../src/MainWindow.cpp" line="59"/>
+        <location filename="../src/MainWindow.cpp" line="294"/>
         <source>Quality</source>
         <translation>质量</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="278"/>
+        <location filename="../src/MainWindow.cpp" line="293"/>
         <source>The 310.9.16 DLL has two models. Quality costs about twice the network time per frame.</source>
         <translation>310.9.16 版 DLL 有两个模型。质量模式的每帧神经网络耗时约为两倍。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="288"/>
-        <source>Wine / Proton</source>
-        <translation>Wine / Proton</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="288"/>
+        <location filename="../src/MainWindow.cpp" line="299"/>
         <source>Model</source>
         <translation>模型</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="288"/>
+        <location filename="../src/MainWindow.cpp" line="299"/>
         <source>Passes</source>
         <translation>遍数</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="316"/>
+        <location filename="../src/MainWindow.cpp" line="327"/>
         <source>Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window&apos;s size.</source>
         <translation>以较低分辨率运行神经网络，并使用 NVIDIA DLSS 超级分辨率（首次使用时下载）将其还原为窗口尺寸。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="323"/>
+        <location filename="../src/MainWindow.cpp" line="334"/>
         <source>Resolution</source>
         <translation>分辨率</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="323"/>
+        <location filename="../src/MainWindow.cpp" line="334"/>
         <source>Upscaling</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="320"/>
+        <location filename="../src/MainWindow.cpp" line="331"/>
         <source>DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance.</source>
         <translation>DLSS SR 模型。自动模式遵循 NVIDIA 的选择：质量与均衡用 K，性能用 M，超级性能用 L。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="321"/>
+        <location filename="../src/MainWindow.cpp" line="332"/>
         <source>Automatic</source>
         <translation>自动</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="322"/>
+        <location filename="../src/MainWindow.cpp" line="333"/>
         <source>Preset %1</source>
         <translation>预设 %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="323"/>
+        <location filename="../src/MainWindow.cpp" line="334"/>
         <source>SR model</source>
         <translation>SR 模型</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="292"/>
-        <location filename="../src/MainWindow.cpp" line="928"/>
+        <location filename="../src/MainWindow.cpp" line="303"/>
+        <location filename="../src/MainWindow.cpp" line="1050"/>
         <source>Download</source>
         <translation>下载</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="293"/>
-        <location filename="../src/MainWindow.cpp" line="928"/>
+        <location filename="../src/MainWindow.cpp" line="304"/>
+        <location filename="../src/MainWindow.cpp" line="1050"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="164"/>
+        <location filename="../src/MainWindow.cpp" line="169"/>
         <source>Turn on/off</source>
         <translation>开/关</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="165"/>
+        <location filename="../src/MainWindow.cpp" line="170"/>
+        <location filename="../src/MainWindow.cpp" line="421"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="166"/>
+        <location filename="../src/MainWindow.cpp" line="171"/>
         <source>Quit</source>
         <translation>退出</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="566"/>
+        <location filename="../src/MainWindow.cpp" line="698"/>
         <source>Turn off</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="515"/>
-        <location filename="../src/MainWindow.cpp" line="516"/>
+        <location filename="../src/MainWindow.cpp" line="647"/>
+        <location filename="../src/MainWindow.cpp" line="648"/>
         <source>Starting…</source>
         <translation>正在启动…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="45"/>
+        <location filename="../src/MainWindow.cpp" line="50"/>
         <source>Strong</source>
         <translation>强烈</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="46"/>
+        <location filename="../src/MainWindow.cpp" line="51"/>
         <source>Extreme</source>
         <translation>极致</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="51"/>
+        <location filename="../src/MainWindow.cpp" line="56"/>
         <source>Ultra Performance</source>
         <translation>超级性能</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="52"/>
+        <location filename="../src/MainWindow.cpp" line="57"/>
         <source>Performance</source>
         <translation>性能</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="53"/>
+        <location filename="../src/MainWindow.cpp" line="58"/>
         <source>Balanced</source>
         <translation>平衡</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="128"/>
-        <location filename="../src/MainWindow.cpp" line="388"/>
-        <source>Fix it</source>
-        <translation>解决</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
+        <location filename="../src/MainWindow.cpp" line="191"/>
         <source>Home</source>
         <translation>主页</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
-        <location filename="../src/MainWindow.cpp" line="315"/>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <location filename="../src/MainWindow.cpp" line="326"/>
         <source>Super Resolution</source>
         <translation>Super Resolution</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
+        <location filename="../src/MainWindow.cpp" line="191"/>
         <source>Display</source>
         <translation>显示</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="186"/>
-        <source>NVK driver</source>
-        <translation>NVK 驱动</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="198"/>
+        <location filename="../src/MainWindow.cpp" line="213"/>
         <source>Ctrl+Alt+L turns it on and off</source>
         <translation>Ctrl+Alt+L 开启和关闭</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="199"/>
-        <source>From anywhere, also in a game. Closing the window keeps the app in the tray.</source>
-        <translation>在任何地方都有效，包括游戏中。关闭窗口后应用仍在托盘中运行。</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="222"/>
+        <location filename="../src/MainWindow.cpp" line="237"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="226"/>
+        <location filename="../src/MainWindow.cpp" line="241"/>
         <source>Game window</source>
         <translation>游戏窗口</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="227"/>
+        <location filename="../src/MainWindow.cpp" line="242"/>
         <source>Generated frames</source>
         <translation>生成帧</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="227"/>
+        <location filename="../src/MainWindow.cpp" line="242"/>
         <source>HUD in the game</source>
         <translation>游戏内 HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="238"/>
+        <location filename="../src/MainWindow.cpp" line="253"/>
         <source>The image that enters the flow. KDE asks which window to use the first time.</source>
         <translation>进入流程的画面。首次使用时 KDE 会询问使用哪个窗口。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="244"/>
+        <location filename="../src/MainWindow.cpp" line="259"/>
         <source>Chosen window</source>
         <translation>已选窗口</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="250"/>
+        <location filename="../src/MainWindow.cpp" line="265"/>
         <source>What to capture</source>
         <translation>捕获内容</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="259"/>
+        <location filename="../src/MainWindow.cpp" line="274"/>
         <source>The game&apos;s look. Pick a starting point and adjust what you like.</source>
         <translation>游戏的画面风格。选择一个起点，再按喜好调整。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="315"/>
+        <location filename="../src/MainWindow.cpp" line="326"/>
         <source>The network runs smaller and DLSS brings the image back to the window&apos;s size.</source>
         <translation>网络以较低分辨率运行，再由 DLSS 将画面恢复到窗口大小。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="326"/>
-        <source>Downloads DLSS Super Resolution (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
-        <translation>从 NVIDIA 在 GitHub 上的公开 DLSS SDK 下载 DLSS 超级分辨率（约 60 MB）。</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="337"/>
+        <location filename="../src/MainWindow.cpp" line="348"/>
         <source>In-between frames created from each pair of the game&apos;s real frames.</source>
         <translation>在游戏的每两个真实帧之间生成的中间帧。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="352"/>
+        <location filename="../src/MainWindow.cpp" line="363"/>
         <source>Display and HUD</source>
         <translation>显示与 HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="352"/>
+        <location filename="../src/MainWindow.cpp" line="363"/>
         <source>What shows over the video.</source>
         <translation>显示在画面上方的内容。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="355"/>
+        <location filename="../src/MainWindow.cpp" line="366"/>
         <source>Show the HUD</source>
         <translation>显示 HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="385"/>
-        <source>Compiling the patched NVK driver. You can keep using the app.</source>
-        <translation>正在编译打过补丁的 NVK 驱动。您可以继续使用应用。</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="386"/>
-        <source>Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.</source>
-        <translation>您的 NVK 补丁驱动已过时。使用它时超分辨率和 DLSS FG 可能出错。</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="387"/>
-        <source>DLSS 5 needs a patched NVK driver, and yours does not have the patch.</source>
-        <translation>DLSS 5 需要打过补丁的 NVK 驱动，而您的驱动没有该补丁。</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="388"/>
-        <source>See progress</source>
-        <translation>查看进度</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="491"/>
+        <location filename="../src/MainWindow.cpp" line="622"/>
         <source>%1 ms</source>
         <translation>%1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="494"/>
+        <location filename="../src/MainWindow.cpp" line="625"/>
         <source>%1, %2</source>
         <comment>look, milliseconds</comment>
         <translation>%1，%2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="497"/>
+        <location filename="../src/MainWindow.cpp" line="628"/>
         <source>With the HUD</source>
         <translation>显示 HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="497"/>
+        <location filename="../src/MainWindow.cpp" line="628"/>
         <source>No HUD</source>
         <translation>无 HUD</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="510"/>
+        <location filename="../src/MainWindow.cpp" line="642"/>
         <source>Ready to turn on</source>
         <translation>准备就绪</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="511"/>
+        <location filename="../src/MainWindow.cpp" line="643"/>
         <source>Open the game and click Turn on.</source>
         <translation>打开游戏，然后点击“开启”。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="512"/>
+        <location filename="../src/MainWindow.cpp" line="644"/>
         <source>Open the game and click Turn on. KDE asks which window to use.</source>
         <translation>打开游戏，然后点击“开启”。KDE 会询问使用哪个窗口。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="513"/>
+        <location filename="../src/MainWindow.cpp" line="645"/>
         <source>Open the game and click Turn on. The window you chose last time is used again.</source>
         <translation>打开游戏，然后点击“开启”。将再次使用你上次选择的窗口。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="515"/>
-        <location filename="../src/MainWindow.cpp" line="516"/>
+        <location filename="../src/MainWindow.cpp" line="647"/>
+        <location filename="../src/MainWindow.cpp" line="648"/>
         <source>On</source>
         <translation>已开启</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="517"/>
+        <location filename="../src/MainWindow.cpp" line="649"/>
         <source>The network is getting ready.</source>
         <translation>网络正在准备。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="519"/>
+        <location filename="../src/MainWindow.cpp" line="651"/>
         <source>%1 fps in the game, %2 fps on screen</source>
         <translation>游戏 %1 fps，屏幕 %2 fps</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="519"/>
-        <location filename="../src/MainWindow.cpp" line="520"/>
+        <location filename="../src/MainWindow.cpp" line="651"/>
+        <location filename="../src/MainWindow.cpp" line="652"/>
         <source>%1 fps on screen</source>
         <translation>屏幕 %1 fps</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="521"/>
+        <location filename="../src/MainWindow.cpp" line="653"/>
         <source>The DLSS 5 network takes %1 per frame.</source>
         <translation>DLSS 5 神经网络每帧耗时 %1。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="522"/>
+        <location filename="../src/MainWindow.cpp" line="654"/>
         <source>%1 from the game and %2 generated by %3.</source>
         <translation>%1 帧来自游戏，%2 帧由 %3 生成。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="523"/>
+        <location filename="../src/MainWindow.cpp" line="655"/>
         <source>Only the game&apos;s own frames.</source>
         <translation>仅游戏自身的帧。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="574"/>
+        <location filename="../src/MainWindow.cpp" line="706"/>
         <source>Menu</source>
         <translation>菜单</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="579"/>
+        <location filename="../src/MainWindow.cpp" line="450"/>
         <source>Language</source>
         <translation>语言</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="593"/>
+        <location filename="../src/MainWindow.cpp" line="133"/>
+        <location filename="../src/MainWindow.cpp" line="399"/>
+        <source>Fix it</source>
+        <translation>解决</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <location filename="../src/MainWindow.cpp" line="406"/>
+        <source>Settings</source>
+        <translation>设置</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="191"/>
+        <source>NVK driver</source>
+        <translation>NVK 驱动</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="214"/>
+        <source>From anywhere, also in a game.</source>
+        <translation>在任何地方都有效,游戏中也可以。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="337"/>
+        <source>Downloads DLSS Super Resolution (~60 MB) from NVIDIA&apos;s public DLSS SDK on GitHub.</source>
+        <translation>从 NVIDIA 在 GitHub 上的公开 DLSS SDK 下载 DLSS 超级分辨率（约 60 MB）。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="396"/>
+        <source>Compiling the patched NVK driver. You can keep using the app.</source>
+        <translation>正在编译打过补丁的 NVK 驱动。您可以继续使用应用。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="397"/>
+        <source>Your patched NVK driver is outdated. Super Resolution and DLSS FG can fail with it.</source>
+        <translation>您的 NVK 补丁驱动已过时。使用它时超分辨率和 DLSS FG 可能出错。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="398"/>
+        <source>DLSS 5 needs a patched NVK driver, and yours does not have the patch.</source>
+        <translation>DLSS 5 需要打过补丁的 NVK 驱动，而您的驱动没有该补丁。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="399"/>
+        <source>See progress</source>
+        <translation>查看进度</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="406"/>
+        <source>How the network runs on this computer, and how the app behaves.</source>
+        <translation>神经网络在这台电脑上的运行方式,以及应用的行为。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="412"/>
+        <source>Running the network</source>
+        <translation>运行神经网络</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="413"/>
+        <source>With Proton or Wine</source>
+        <translation>使用 Proton 或 Wine</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="413"/>
+        <source>The most tested way.</source>
+        <translation>测试最充分的方式。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="414"/>
+        <source>Without Proton</source>
+        <translation>不使用 Proton</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="414"/>
+        <source>Not included in this build of the app.</source>
+        <translation>此版本的应用未包含。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="414"/>
+        <source>Native on Linux. Experimental.</source>
+        <translation>在 Linux 上原生运行。实验性。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="416"/>
+        <source>The Wine or Proton the network runs in.</source>
+        <translation>运行神经网络的 Wine 或 Proton。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="417"/>
+        <source>Recreate</source>
+        <translation>重新创建</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="417"/>
+        <source>Deletes the app&apos;s own Wine prefix; the next start makes a new one, in about a minute. Your games&apos; prefixes are not touched.</source>
+        <translation>删除应用自己的 Wine 前缀;下次开启时会新建一个,约需一分钟。不会影响游戏的前缀。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="418"/>
+        <source>Proton or Wine</source>
+        <translation>Proton 或 Wine</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="418"/>
+        <source>The app&apos;s Wine prefix</source>
+        <translation>应用的 Wine 前缀</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="421"/>
+        <source>Compile or test the patched copy of Mesa&apos;s NVK that DLSS 5 needs.</source>
+        <translation>编译或测试 DLSS 5 所需的 Mesa NVK 补丁版。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="423"/>
+        <source>Patched NVK</source>
+        <translation>NVK 补丁版</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="428"/>
+        <source>Prefix deleted. The next start with Proton or Wine makes a new one.</source>
+        <translation>前缀已删除。下次使用 Proton 或 Wine 开启时会新建。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="428"/>
+        <source>Could not delete the prefix.</source>
+        <translation>无法删除前缀。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="433"/>
+        <source>App</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="441"/>
+        <source>Starts in the tray when you log in. The effect stays off until you turn it on.</source>
+        <translation>登录时在托盘中启动。效果保持关闭,直到你开启。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="447"/>
+        <source>Closing the window keeps the app and the effect running. Off: closing quits the app.</source>
+        <translation>关闭窗口后应用和效果继续运行。关闭此项:关闭窗口即退出应用。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="450"/>
+        <source>Open with the system</source>
+        <translation>随系统启动</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="450"/>
+        <source>Keep in the tray when closed</source>
+        <translation>关闭时保留在托盘</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="452"/>
+        <source>Open KDE&apos;s shortcuts</source>
+        <translation>打开 KDE 快捷键</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="452"/>
+        <source>The shortcut that turns the effect on and off belongs to KDE: it is changed in System Settings.</source>
+        <translation>开关效果的快捷键由 KDE 管理:请在系统设置中更改。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="454"/>
+        <source>Keyboard shortcut</source>
+        <translation>键盘快捷键</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="458"/>
+        <source>Game presets</source>
+        <translation>游戏预设</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="463"/>
+        <source>Help with a problem</source>
+        <translation>问题排查</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="464"/>
+        <source>Open the logs folder</source>
+        <translation>打开日志文件夹</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="465"/>
+        <source>Copy system information</source>
+        <translation>复制系统信息</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="465"/>
+        <source>Versions of the app, the system, the driver and the DLLs, to paste in a bug report. Nothing is sent.</source>
+        <translation>应用、系统、驱动和 DLL 的版本,可粘贴到错误报告中。不会发送任何内容。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="466"/>
+        <source>What to attach to a bug report.</source>
+        <translation>错误报告需要附上的内容。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="472"/>
+        <source>Copied. Paste it in the report.</source>
+        <translation>已复制。请粘贴到报告中。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="482"/>
+        <source>%1 (not found)</source>
+        <translation>%1(未找到)</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="497"/>
+        <source>No Wine or Proton found. Install a Proton in Steam or the wine package.</source>
+        <translation>未找到 Wine 或 Proton。请在 Steam 中安装 Proton,或安装 wine 软件包。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="498"/>
+        <source>Super Resolution is on, so the network runs in %1 for now.</source>
+        <translation>Super Resolution 已开启,因此神经网络目前在 %1 中运行。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="499"/>
+        <source>The one you chose is not on this computer any more. %1 is used.</source>
+        <translation>你选择的版本已不在这台电脑上。当前使用 %1。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="500"/>
+        <source>Super Resolution needs another file for this choice. Its download is on the Super Resolution page.</source>
+        <translation>此选择需要另一个 Super Resolution 文件。可在 Super Resolution 页面下载。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="519"/>
+        <source>None yet. With a game on, use Menu, Save preset for this game.</source>
+        <translation>暂无。捕获游戏时,使用菜单中的“为当前游戏保存预设”。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="711"/>
         <source>Save preset for this game</source>
         <translation>为当前游戏保存预设</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="594"/>
+        <location filename="../src/MainWindow.cpp" line="712"/>
         <source>Remove this game&apos;s preset</source>
         <translation>删除当前游戏的预设</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="598"/>
+        <location filename="../src/MainWindow.cpp" line="716"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="612"/>
+        <location filename="../src/MainWindow.cpp" line="730"/>
         <source>Auto (primary: %1)</source>
         <translation>自动（主显示器：%1）</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="616"/>
+        <location filename="../src/MainWindow.cpp" line="734"/>
         <source>%1 (not connected)</source>
         <translation>%1（未连接）</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="795"/>
+        <location filename="../src/MainWindow.cpp" line="917"/>
         <source>nvngx_dlssnr.dll, version %1</source>
         <translation>nvngx_dlssnr.dll，版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="825"/>
+        <location filename="../src/MainWindow.cpp" line="947"/>
         <source>Downloading the DLSS 5 network…</source>
         <translation>正在下载 DLSS 5 神经网络…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="849"/>
+        <location filename="../src/MainWindow.cpp" line="971"/>
         <source>The DLSS 5 network is up to date (version %1).</source>
         <translation>DLSS 5 神经网络已是最新（版本 %1）。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="906"/>
+        <location filename="../src/MainWindow.cpp" line="1028"/>
         <source>Checking for a newer DLSS Super Resolution…</source>
         <translation>正在检查更新的 DLSS 超级分辨率…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="917"/>
+        <location filename="../src/MainWindow.cpp" line="1039"/>
         <source>Could not check for updates: </source>
         <translation>无法检查更新： </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="903"/>
-        <location filename="../src/MainWindow.cpp" line="919"/>
+        <location filename="../src/MainWindow.cpp" line="1025"/>
+        <location filename="../src/MainWindow.cpp" line="1041"/>
         <source>DLSS Super Resolution is up to date.</source>
         <translation>DLSS 超级分辨率已是最新。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="285"/>
-        <source>The Wine or Proton the network runs in, or none.</source>
-        <translation>神经网络运行所在的 Wine 或 Proton，也可以不使用。</translation>
-    </message>
-    <message>
-        <location filename="../src/MainWindow.cpp" line="927"/>
+        <location filename="../src/MainWindow.cpp" line="1049"/>
         <source>DLSS Super Resolution, version %1</source>
         <translation>DLSS Super Resolution，版本 %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="927"/>
+        <location filename="../src/MainWindow.cpp" line="1049"/>
         <source>DLSS Super Resolution, not downloaded</source>
         <translation>DLSS Super Resolution，未下载</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="933"/>
-        <location filename="../src/MainWindow.cpp" line="950"/>
+        <location filename="../src/MainWindow.cpp" line="1055"/>
+        <location filename="../src/MainWindow.cpp" line="1072"/>
         <source>Downloading %1…</source>
         <translation>正在下载 %1…</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="935"/>
-        <location filename="../src/MainWindow.cpp" line="952"/>
+        <location filename="../src/MainWindow.cpp" line="1057"/>
+        <location filename="../src/MainWindow.cpp" line="1074"/>
         <source>Downloading %1… %2%</source>
         <translation>正在下载 %1… %2%</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="950"/>
-        <location filename="../src/MainWindow.cpp" line="952"/>
+        <location filename="../src/MainWindow.cpp" line="1072"/>
+        <location filename="../src/MainWindow.cpp" line="1074"/>
         <source>NVIDIA DLSS Super Resolution (~60 MB)</source>
         <translation>NVIDIA DLSS 超级分辨率（约 60 MB）</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="957"/>
+        <location filename="../src/MainWindow.cpp" line="1079"/>
         <source>Could not download DLSS Super Resolution: </source>
         <translation>无法下载 DLSS 超级分辨率： </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="964"/>
+        <location filename="../src/MainWindow.cpp" line="1086"/>
         <source>AMD FSR 3.1 frame generation, on FLOW MFG&apos;s motion estimate. x2 only; the HUD comes out softer than with FLOW MFG.</source>
         <translation>AMD FSR 3.1 帧生成，使用 FLOW MFG 的运动估计。仅支持 x2；HUD 会比 FLOW MFG 偏软。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="975"/>
+        <location filename="../src/MainWindow.cpp" line="1097"/>
         <source>NVIDIA DLSS Frame Generation (~7 MB)</source>
         <translation>NVIDIA DLSS 帧生成（约 7 MB）</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="981"/>
+        <location filename="../src/MainWindow.cpp" line="1103"/>
         <source>Could not download DLSS Frame Generation: </source>
         <translation>无法下载 DLSS 帧生成： </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="988"/>
+        <location filename="../src/MainWindow.cpp" line="1110"/>
         <source>Restarting the app to turn DLSS Frame Generation on for this GPU…</source>
         <translation>正在重启应用，为此 GPU 开启 DLSS 帧生成…</translation>
     </message>
@@ -990,7 +1173,7 @@
         <translation>没有空间存放临时下载。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="981"/>
+        <location filename="../src/MainWindow.cpp" line="1103"/>
         <location filename="../src/NgxDll.cpp" line="299"/>
         <source>Checksum mismatch: the download was rejected.</source>
         <translation>校验和不符：下载已被拒绝。</translation>
@@ -1831,6 +2014,11 @@
         <location filename="../src/main.cpp" line="52"/>
         <source>Game whose stored preset to apply (its window class or name).</source>
         <translation>要应用其已存预设的游戏（其窗口类名或名称）。</translation>
+    </message>
+    <message>
+        <location filename="../src/main.cpp" line="53"/>
+        <source>Starts in the tray, without opening the window.</source>
+        <translation>在托盘中启动,不打开窗口。</translation>
     </message>
 </context>
 </TS>

@@ -47,12 +47,13 @@ public:
     void applyGamePreset(const QString &cls); // that game's stored preset into the UI and a running Live Flow, for this session
     void toggle();
 public slots:
+    void showInTray(); // starts out of sight: in the tray, or minimized without one
     void bringUp(); // shown, restored and in front (tray, or the app started again)
 signals:
     // the user picked another language: the app makes the window again in it (settings already saved)
     void languageRequested(const QString &code);
 public:
-    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Driver, PageCount }; // Driver: only on Mesa's NVK
+    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Preferences, Driver, PageCount }; // Driver: only on Mesa's NVK
     void showPage(int page);
     int page() const;
 protected:
@@ -85,6 +86,11 @@ private:
     QWidget *buildDisplay();
     QWidget *buildDriver();
     void showDriver(); // its bar and the notice follow the driver in use
+    QWidget *buildPreferences();
+    void fillRunners(); // the Wines found now and the choice between them and the native way
+    void showRunner();
+    void pickRunner(const QString &winePath);
+    void fillGames();   // the games with a preset of their own, to remove one without opening it
     void wire(); // the settings into the controls, then the controls to their handlers
     void refresh();      // the bars' values, the home page and the headline follow m_s and Live Flow
     void showFrameGen(); // the frame generation controls, here and on the home page
@@ -98,10 +104,14 @@ private:
     QWidget *fields(const QList<QWidget *> &cells);
     int m_columns = 0;
     QPushButton *m_onOff = nullptr;
-    QWidget *m_nvkNotice = nullptr;
+    QWidget *m_nvkNotice = nullptr, *m_nvkRow = nullptr;
     QLabel *m_nvkNoticeText = nullptr;
     QWidget *m_windowField = nullptr, *m_monitorField = nullptr, *m_hudStats = nullptr;
     QComboBox *m_mode = nullptr, *m_monitor = nullptr;
+    class Option *m_withWine = nullptr, *m_native = nullptr;
+    QLabel *m_wineNote = nullptr, *m_prefixNote = nullptr, *m_supportNote = nullptr;
+    QPushButton *m_prefixReset = nullptr;
+    class QVBoxLayout *m_games = nullptr;
     void fillMonitors();
     QLabel *m_warning = nullptr, *m_status = nullptr, *m_error = nullptr, *m_headline = nullptr, *m_sub = nullptr;
     class Choices *m_look = nullptr, *m_homeLook = nullptr, *m_homeFg = nullptr;
