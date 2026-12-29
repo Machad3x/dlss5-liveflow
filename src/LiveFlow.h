@@ -60,6 +60,7 @@ public:
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
     void setHud(const Settings &s) { m_hudOn = s.hudOn(); m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!m_hudOn) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }
+    bool nextReady() const { return m_ready != nullptr; } // a frame is prepared and waits for the network
     void driverChanged() { if (m_vk) m_gpuLost = true; } // Vulkan has another driver: the next start makes a new device
 signals:
     void stateChanged(LiveFlow::State state, QString message);
@@ -71,7 +72,8 @@ private:
     void setState(State s, const QString &msg = {});
     void onFrame(QSharedPointer<QImage> img);
     void onResult(const QImage &img, float gpuMs);
-    void submitPending();
+    void prepareNext();
+    void sendReady();
     void runGpu(std::function<void()> work, std::function<void()> done);
     void renderHud(); // the stats image over every frame, redrawn once per second
     void finish(State s, const QString &msg);
@@ -97,17 +99,25 @@ private:
     qint64 m_refreshNs = 16666667; // of the monitor the overlay is on; handed to m_pacer with each frame
     void setRefresh(const QScreen *screen);
     int m_fgMult = 1, m_shownFrames = 0, m_passes = 1;
-    bool m_inFlightReset = false; // motion + gain; absent without a GPU (tests)
+    // One frame on its way to the network. With a GPU the next one is prepared while the network works on this one.
+    struct Prepared { QImage toNet; QByteArray mvec; QSize net, out; QPointF jitter; bool reset = false; double ms = 0; qint64 takenAt = 0; quint64 seq = 0; };
+    std::shared_ptr<Prepared> m_ready, m_inFlight; // prepared and waiting for the network; in the network
+    quint64 m_prepSeq = 0; // frames handed to FrameAssist::prepare()
+    bool m_ahead = true; // LF_SERIAL=1: one step at a time, to compare
+    QTimer m_aheadTimer; // starts the next prepare() just in time, so the frame it takes is a fresh one
+    qint64 m_sentAt = 0;
+    double m_turnMs = 0, m_prepMs = 0; // running means: network round trip and prepare()
+    int m_captured = 0; double m_sumPrep = 0, m_sumPost = 0, m_sumWait = 0; // since the last log line
+    qint64 m_idleSince = -1; // ns: the network is free and no captured frame waits
     int m_resScale = 100;
     bool m_upscaler = false;
     int m_jitterIndex = 0;
     QSize m_maxNet{2560, 1440};
     QThreadPool m_gpuPool; // one thread
     QFuture<void> m_gpuJob;
-    bool m_gpuBusy = false; // GUI thread: a job runs or its result is on the way
+    int m_gpuJobs = 0; // GUI thread: jobs running, queued or with the result on the way
     QTimer m_hideTimer, m_statsTimer, m_stallTimer;
     QElapsedTimer m_clock;
-    qint64 m_capturedAt = 0; // when this frame was captured into the worker: the latency clock starts here
     int m_frames = 0; double m_netMs = 0, m_latencyMs = 0, m_assistMs = 0; QSize m_size;
     bool m_hudOn = false, m_hudFps = false, m_hudFrame = false, m_hudNet = false, m_hudLat = false;
     QList<double> m_hudFpsHist; // fps per second for the sparkline, GUI thread only

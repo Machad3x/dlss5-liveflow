@@ -1,5 +1,6 @@
 #include <QtTest>
 #include "LiveFlow.h"
+#include "VkCompute.h"
 
 namespace {
 struct FakeSource : IFrameSource {
@@ -24,7 +25,8 @@ struct FakeWorker : INetWorker {
 };
 struct FakeOverlay : IOverlay {
     int presents = 0, hides = 0;
-    void presentImage(const QImage &) override { presents++; }
+    QImage last;
+    void presentImage(const QImage &i) override { presents++; last = i; }
     void hideOverlay() override { hides++; }
     void setTarget(QRect) override {}
 };
@@ -202,6 +204,42 @@ private slots:
         w.respond(); QCoreApplication::processEvents();
         QCOMPARE(w.resets.size(), 2);          // the pending newest frame goes next
         QCOMPARE(w.last.size(), QSize(120, 100));
+    }
+    // With a GPU: the next frame is made ready while the network still works on this one, so it goes in at once.
+    void preparesAheadOnGpu() {
+        VkCompute vk; QString e;
+        if (!vk.init(&e)) QSKIP(qPrintable(e));
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        LookParams p = defaultParams(); p.intensity = 2.0f; lf.setParams(p); // the gain reads the frame the result came from
+        lf.attachGpu(vk);
+        lf.run(&src, &w, &ov);
+        // two rounds first: the second builds the motion shaders, seconds on a software Vulkan
+        for (int i = 1; i <= 2; i++) {
+            src.push({160, 90}, QColor(40, 40, 40));
+            QTRY_COMPARE_WITH_TIMEOUT(w.resets.size(), i, 60000);
+            w.respond();
+            QTRY_COMPARE(ov.presents, i);
+        }
+        src.push({160, 90}, QColor(40, 40, 40));
+        QTRY_COMPARE(w.resets.size(), 3);
+        src.push({160, 90}, QColor(80, 80, 80));
+        QTRY_VERIFY(lf.nextReady());
+        QCOMPARE(w.resets.size(), 3); // one at a time in the network
+        w.respond();
+        QCOMPARE(w.resets.size(), 4); // no wait: it was ready
+        QCOMPARE(qRed(w.last.pixel(80, 45)), 80);
+        QTRY_COMPARE(ov.presents, 3);
+        QVERIFY(qAbs(qRed(ov.last.pixel(80, 45)) - 40) <= 1); // amplified against its own frame, not the newer one
+        w.respond();
+        QTRY_COMPARE(ov.presents, 4);
+        QVERIFY(qAbs(qRed(ov.last.pixel(80, 45)) - 80) <= 1);
+        QCOMPARE(w.resets, (QList<bool>{true, false, false, false}));
+        // stopping with one frame in the network and the next one ready drops both
+        src.push({160, 90}); QTRY_COMPARE(w.resets.size(), 5);
+        src.push({160, 90}); QTRY_VERIFY(lf.nextReady());
+        lf.stop();
+        QVERIFY(!lf.nextReady());
+        QCOMPARE(w.resets.size(), 5);
     }
 };
 QTEST_MAIN(TestLiveFlow)

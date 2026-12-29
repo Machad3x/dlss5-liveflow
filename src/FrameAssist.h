@@ -24,12 +24,13 @@ public:
     // toNet is that, or with a jitter the capture sampled at the moved pixel centres (DLSS SR), or the capture
     // itself at full size. mvec: RG16F current->previous motion (empty with no previous frame of this size).
     bool prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec);
-    // in + (net - in) * gain against the last frame given to motion(); net as is when it cannot.
-    QImage gain(const QImage &net, float gain);
+    // in + (net - in) * gain against the last frame given to prepare(), or the one before it when the next was
+    // prepared ahead; net as is when it cannot.
+    QImage gain(const QImage &net, float gain, bool oneBefore = false);
 private:
     VkCompute *m_vk = nullptr;
     FlowEstimator m_est;
-    VkTexture m_full, m_prev, m_cur, m_jit, m_mv, m_net, m_out;
+    VkTexture m_full, m_fullPrev, m_prev, m_cur, m_jit, m_mv, m_net, m_out;
     VkHostBuffer m_imageBack; // toNet; the shared readback buffer takes the motion
-    bool m_hasPrev = false;
+    bool m_hasCur = false, m_hasPrev = false; // m_cur/m_full, m_prev/m_fullPrev hold a frame
 };
