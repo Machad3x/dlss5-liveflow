@@ -37,6 +37,7 @@ public:
     virtual void presentImage(const QImage &rgba) = 0;
     // Frames shown in order, each not before its steady_clock instant (ns); replaces frames still waiting.
     virtual void presentFrames(const QList<QImage> &frames, const QList<qint64> &atNs) { if (!frames.isEmpty()) presentImage(frames.last()); Q_UNUSED(atNs) }
+    virtual int takeShown() { return -1; } // frames that reached the screen since the last call; -1: not counted
     virtual void hideOverlay() = 0;
     virtual void setTarget(QRect logicalRect) = 0;
 };

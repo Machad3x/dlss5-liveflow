@@ -94,6 +94,7 @@ private:
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
     std::unique_ptr<FrameAssist> m_assist;
     std::unique_ptr<IFrameGen> m_gen; // FLOW MFG or DLSS FG; absent without a GPU
+    QString m_genNotice; // why m_gen is not the engine that was chosen
     QString m_fgEngine = "flow";
     FramePacer m_pacer;
     qint64 m_refreshNs = 16666667; // of the monitor the overlay is on; handed to m_pacer with each frame

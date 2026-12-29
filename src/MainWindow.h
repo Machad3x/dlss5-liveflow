@@ -38,6 +38,7 @@ private:
     void applyGpuAuto();     // model + scale from the GPU generation when autoGpu
     void updateGameActions(); // the per-game preset actions follow the captured window
     void leaveGame();         // no captured game any more
+    void removeGamePreset(const QString &game);
     bool dropGamePreset();    // undoes the captured game's preset; true when there was one
     void showPipeline();      // the pipeline settings into the controls and a running Live Flow
     void showUpscaling();     // Resolution and SR model follow the Upscaling switch
@@ -105,7 +106,7 @@ private:
     int m_columns = 0;
     QPushButton *m_onOff = nullptr;
     QWidget *m_nvkNotice = nullptr, *m_nvkRow = nullptr;
-    QLabel *m_nvkNoticeText = nullptr;
+    QLabel *m_nvkNoticeText = nullptr, *m_notice = nullptr; // m_notice: Live Flow runs, but not as asked
     QWidget *m_windowField = nullptr, *m_monitorField = nullptr, *m_hudStats = nullptr;
     QComboBox *m_mode = nullptr, *m_monitor = nullptr;
     class Option *m_withWine = nullptr, *m_native = nullptr;

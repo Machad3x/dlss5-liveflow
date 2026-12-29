@@ -196,6 +196,8 @@ void Overlay::threadMain() {
                     m_cv.wait_until(l, tp, [&] { return m_quit || m_release || m_batch != batch; });
                     continue;
                 }
+                // the one after it is due as well: this one would be replaced before anyone sees it
+                while (m_queue.size() > 1 && m_queue[1].at > 0 && std::chrono::steady_clock::now().time_since_epoch().count() >= m_queue[1].at) m_queue.pop_front();
                 img = std::move(m_queue.front().img); m_queue.pop_front(); haveImg = true;
                 m_hasImage = !m_queue.empty();
                 qCDebug(lcOverlay) << "present id" << ++m_presentId << "late_us" << (at > 0 ? (std::chrono::steady_clock::now().time_since_epoch().count() - at) / 1000 : 0);
@@ -207,7 +209,7 @@ void Overlay::threadMain() {
         if (surface != m_tSurface) { destroySwapchain(); m_tSurface = surface; }
         if (!ensureSwapchain(px)) continue;
         if (!haveImg && !m_tex.image) continue;
-        draw(haveImg ? &img : nullptr);
+        if (draw(haveImg ? &img : nullptr) && haveImg) m_shown++;
     }
 }
 

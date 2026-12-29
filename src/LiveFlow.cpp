@@ -34,6 +34,8 @@ static QSize maxNetSize() {
     return m.boundedTo({8192, 8192}); // the worker's protocol limit
 }
 
+static constexpr qint64 kLogBytes = 5 << 20; // hours of use, at a line per second
+
 QString srDllDir() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx"; }
 
 static double halton(int i, int base) {
@@ -122,6 +124,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     connect(&m_aheadTimer, &QTimer::timeout, this, &LiveFlow::prepareNext);
     m_statsTimer.setInterval(1000);
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
+        if (const int onScreen = m_overlay ? m_overlay->takeShown() : -1; onScreen >= 0) m_shownFrames = onScreen; // what got there, not what was made
         emit stats(m_frames, m_netMs, m_size, m_shownFrames);
         if (hudOn()) { m_hudFpsHist.append(m_frames); if (m_hudFpsHist.size() > 48) m_hudFpsHist.removeFirst(); renderHud(); }
         // the last frame's times, then means over the second: prepare, gain + frame generation, the wait for a captured frame
@@ -143,10 +146,15 @@ void LiveFlow::setState(State s, const QString &msg) {
 }
 
 void LiveFlow::log(const QString &line) {
+    if (m_log.isOpen() && m_log.size() > kLogBytes) m_log.close();
     if (!m_log.isOpen()) {
         const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
         QDir().mkpath(dir);
         m_log.setFileName(dir + "/liveflow.log");
+        if (m_log.size() > kLogBytes) { // one older file is kept
+            QFile::remove(dir + "/liveflow.log.1");
+            QFile::rename(m_log.fileName(), dir + "/liveflow.log.1");
+        }
         if (!m_log.open(QIODevice::Append | QIODevice::Text)) return;
     }
     m_log.write((QDateTime::currentDateTime().toString(Qt::ISODateWithMs) + " " + line + "\n").toUtf8());
@@ -156,6 +164,7 @@ void LiveFlow::log(const QString &line) {
 void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, Settings::Mode mode) {
     m_source = source; m_worker = worker; m_overlay = overlay;
     m_pending.reset(); m_lastSize = {}; m_sceneCut.reset();
+    if (overlay) overlay->takeShown(); // from here on
     m_turnMs = m_prepMs = m_sumPrep = m_sumPost = m_sumWait = 0; m_captured = 0; m_idleSince = -1;
     m_ahead = !qEnvironmentVariableIntValue("LF_SERIAL");
     connect(source, &IFrameSource::frame, this, &LiveFlow::onFrame);
@@ -323,16 +332,17 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
             // FLOW MFG: the frames between the last real frame and this one, paced over one real interval
             m_pacer.setRefreshNs(refresh);
             m_pacer.onRealFrame(arrived);
-            at = m_pacer.schedule(mult);
-            frames = m_gen->generate(shown, int(at.size()) - 1, m_pacer.intervalNs() / 1e9, reset);
-            if (frames.size() != at.size() - 1) frames.clear();
+            const int n = m_pacer.frames(mult);
+            frames = m_gen->generate(shown, n - 1, m_pacer.intervalNs() / 1e9, reset);
+            if (frames.size() != n - 1) frames.clear();
         }
         r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
-        if (frames.isEmpty()) at.clear();
         frames << shown;
-        if (at.size() != frames.size()) at = QList<qint64>(frames.size(), 0);
         if (!hud.isNull()) // over the frames, after the generator: the text never goes into the network
             for (QImage &f : frames) { QPainter p(&f); p.drawImage(24, 20, hud); }
+        // timed once they are ready: from the arrival, the first ones would already be late
+        if (frames.size() > 1) at = m_pacer.schedule(int(frames.size()), std::chrono::steady_clock::now().time_since_epoch().count());
+        else at = {0};
     }, [this, r, gpuMs, sent, size = img.size()] {
         if (m_state != State::Running) return;
         m_assistMs = sent->ms + r->ms;
@@ -547,6 +557,7 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         m_assist = std::make_unique<FrameAssist>();
         if (!m_assist->init(vk)) { m_assist.reset(); log("motion estimate unavailable - running without it"); }
     }
+    if (!m_gen) m_genNotice.clear();
     if (!m_gen && m_fgMult > 1 && m_fgEngine == "dlss") {
         auto g = std::make_unique<DlssFg>();
         QString why;
@@ -556,7 +567,7 @@ void LiveFlow::attachGpu(VkCompute &vk) {
             m_gen = std::move(g);
         } else {
             log("DLSS FG unavailable (" + why + ") - using FLOW MFG");
-            emit notice(QCoreApplication::translate("LiveFlow", "DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.").arg(why));
+            m_genNotice = QCoreApplication::translate("LiveFlow", "DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.").arg(why);
         }
     }
     if (!m_gen && m_fgMult > 1 && m_fgEngine == "fsr") {
@@ -568,7 +579,7 @@ void LiveFlow::attachGpu(VkCompute &vk) {
             log("frame generation: FSR 3.1 FG");
         } else {
             log("FSR 3.1 FG unavailable (" + why + ") - using FLOW MFG");
-            emit notice(QCoreApplication::translate("LiveFlow", "FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.").arg(why));
+            m_genNotice = QCoreApplication::translate("LiveFlow", "FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.").arg(why);
         }
     }
     if (!m_gen && m_fgMult > 1) {
@@ -578,6 +589,7 @@ void LiveFlow::attachGpu(VkCompute &vk) {
     }
     // on every start, not only when the generator is made: it is kept from one to the next
     if (m_gen) m_fgMult = qMin(m_fgMult, m_gen->maxMultiplier());
+    if (m_gen && m_fgMult > 1 && !m_genNotice.isEmpty()) emit notice(m_genNotice);
     setRefresh(QGuiApplication::primaryScreen());
 }
 

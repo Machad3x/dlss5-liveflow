@@ -115,6 +115,7 @@ bool ngx_net_run(NgxNet *n, uint32_t w, uint32_t h, uint32_t ow, uint32_t oh, Lf
             if (!create_feature(n, &n->extra[k - 1])) { snprintf(err, errlen, "create"); return false; }
             n->extra_fresh[k - 1] = true; // its history starts with this frame
         }
+    for (int k = passes; k < LF_MAX_PASSES; k++) n->extra_fresh[k - 1] = true; // left out of this frame: its history is old when it returns
     n->w = w; n->h = h;
     VkCtx *c = n->vk; const size_t plane = (size_t)w * h * 4;
     uint8_t *st = n->up.ptr;

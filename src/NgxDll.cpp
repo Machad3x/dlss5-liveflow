@@ -202,6 +202,27 @@ void downloadSrFile(QNetworkAccessManager *net, const QString &dir, bool native,
                [dir, native, done](bool ok, const QString &err) { done(ok && srReady(dir, native), err); });
 }
 
+NrRelease pickNrRelease(const QByteArray &releasesJson) {
+    NrRelease best;
+    for (const QJsonValue &item : QJsonDocument::fromJson(releasesJson).array()) {
+        const QJsonObject o = item.toObject();
+        const QString tag = o["tag_name"].toString();
+        if (!tag.startsWith("dll-") || o["draft"].toBool() || o["prerelease"].toBool()) continue;
+        NrRelease rel;
+        rel.version = tag.mid(4);
+        for (const QJsonValue &v : o["assets"].toArray()) {
+            const QJsonObject a = v.toObject();
+            const QString n = a["name"].toString();
+            if (n.endsWith(".zip")) rel.zipUrl = a["browser_download_url"].toString();
+            if (n == "SHA256SUMS") rel.sumsUrl = a["browser_download_url"].toString();
+        }
+        rel.ok = !rel.version.isEmpty() && !rel.zipUrl.isEmpty() && !rel.sumsUrl.isEmpty();
+        if (rel.ok && (!best.ok || versionNewer(best.version, rel.version))) best = rel;
+    }
+    if (!best.ok) best.error = QCoreApplication::translate("NgxDll", "The latest release has no DLL or checksums.");
+    return best;
+}
+
 void fetchNrRelease(const std::function<void(NrRelease)> &done) {
     auto *net = new QNetworkAccessManager; // deleted with the reply
     QNetworkRequest q{QUrl(kNrReleaseApi)};
@@ -212,19 +233,8 @@ void fetchNrRelease(const std::function<void(NrRelease)> &done) {
     QObject::connect(r, &QNetworkReply::finished, net, [net, r, done] {
         NrRelease rel;
         r->deleteLater(); net->deleteLater();
-        const QJsonObject o = QJsonDocument::fromJson(r->readAll()).object();
-        if (r->error() != QNetworkReply::NoError || o.isEmpty()) { rel.error = r->errorString(); done(rel); return; }
-        rel.version = o["tag_name"].toString();
-        if (rel.version.startsWith("dll-")) rel.version.remove(0, 4);
-        for (const QJsonValue &v : o["assets"].toArray()) {
-            const QJsonObject a = v.toObject();
-            const QString n = a["name"].toString();
-            if (n.endsWith(".zip")) rel.zipUrl = a["browser_download_url"].toString();
-            if (n == "SHA256SUMS") rel.sumsUrl = a["browser_download_url"].toString();
-        }
-        if (rel.version.isEmpty() || rel.zipUrl.isEmpty() || rel.sumsUrl.isEmpty())
-            rel.error = QCoreApplication::translate("NgxDll", "The latest release has no DLL or checksums.");
-        rel.ok = rel.error.isEmpty();
+        if (r->error() != QNetworkReply::NoError) rel.error = r->errorString();
+        else rel = pickNrRelease(r->readAll());
         done(rel);
     });
 }

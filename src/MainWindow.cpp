@@ -127,6 +127,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     outer->addWidget(buildSidebar());
     auto *right = new QVBoxLayout; right->setContentsMargins(0, 0, 0, 0); right->setSpacing(0);
     m_error = textLabel({}, "error", true); m_error->setObjectName("error"); m_error->setContentsMargins(48, 32, 48, 0); m_error->hide();
+    m_notice = textLabel({}, "", true); m_notice->setObjectName("notice"); m_notice->setContentsMargins(44, 14, 48, 14); m_notice->hide();
     m_nvkNotice = new QFrame; m_nvkNotice->setObjectName("nvkNotice"); m_nvkNotice->hide();
     auto *notice = new QHBoxLayout(m_nvkNotice); notice->setContentsMargins(44, 14, 48, 14); notice->setSpacing(20);
     m_nvkNoticeText = textLabel({}, "", true);
@@ -134,7 +135,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     connect(fix, &QPushButton::clicked, this, [this] { showPage(Driver); });
     notice->addWidget(m_nvkNoticeText, 1); notice->addWidget(fix);
     m_pages = new QStackedWidget;
-    right->addWidget(m_nvkNotice); right->addWidget(m_error); right->addWidget(m_pages, 1);
+    right->addWidget(m_nvkNotice); right->addWidget(m_notice); right->addWidget(m_error); right->addWidget(m_pages, 1);
     outer->addLayout(right, 1);
     for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildPreferences(), buildDriver()}) { // by Page
         auto *scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
@@ -513,7 +514,7 @@ void MainWindow::fillGames() {
     while (QLayoutItem *i = m_games->takeAt(0)) { if (QWidget *w = i->widget()) { w->hide(); w->deleteLater(); } delete i; }
     for (const QString &game : m_s.games.keys()) {
         auto *remove = pushButton(tr("Remove"), "", "removeGame");
-        connect(remove, &QPushButton::clicked, this, [this, game] { m_s.games.remove(game); save(); updateGameActions(); });
+        connect(remove, &QPushButton::clicked, this, [this, game] { removeGamePreset(game); });
         m_games->addWidget(field(game, remove));
     }
     if (m_s.games.isEmpty()) m_games->addWidget(textLabel(tr("None yet. With a game on, use Menu, Save preset for this game."), "note", true));
@@ -608,7 +609,11 @@ void MainWindow::wire() {
     connect(m_fg, &QCheckBox::toggled, this, [this](bool on) { setFrameGen(on, m_s.fgMultiplier); });
     connect(m_mult, &QComboBox::currentIndexChanged, this, [this](int i) { setFrameGen(m_s.fgEnabled, i + 2); });
     connect(m_fgEngine, &QComboBox::currentIndexChanged, this, [this] { chooseFgEngine(m_fgEngine->currentData().toString()); });
-    connect(m_lf, &LiveFlow::notice, this, [this](const QString &m) { m_fgNote->setText(m); m_fgNote->show(); });
+    connect(m_lf, &LiveFlow::notice, this, [this](const QString &m) {
+        const QString before = m_notice->isHidden() ? QString() : m_notice->text(); // two can hold at once
+        m_notice->setText(before.isEmpty() || before.contains(m) ? (before.isEmpty() ? m : before) : before + '\n' + m);
+        m_notice->show();
+    });
     connect(m_hud, &QCheckBox::toggled, this, &MainWindow::setHudOn);
     applyGpuAuto();
 }
@@ -695,6 +700,7 @@ MainWindow::~MainWindow() { if (m_saveSoon.isActive()) save(); }
 void MainWindow::showState(LiveFlow::State st, const QString &msg) {
     const bool on = st == LiveFlow::State::Running || st == LiveFlow::State::Starting;
     m_fps = -1;
+    if (!on) m_notice->hide(); // it was about that run
     m_onOff->setText(on ? tr("Turn off") : tr("Turn on"));
     m_onOff->setProperty("kind", on ? "big" : "primary"); m_onOff->style()->unpolish(m_onOff); m_onOff->style()->polish(m_onOff);
     m_error->setText(msg); m_error->setVisible(st == LiveFlow::State::Error || (!on && !msg.isEmpty()));
@@ -712,7 +718,7 @@ QWidget *MainWindow::appMenuButton() {
     m_delGame = menu->addAction(tr("Remove this game's preset"));
     m_saveGame->setEnabled(false); m_delGame->setEnabled(false);
     connect(m_saveGame, &QAction::triggered, this, [this] { m_s.games[m_gameClass] = m_s.gameProfile(); save(); updateGameActions(); });
-    connect(m_delGame, &QAction::triggered, this, [this] { m_s.games.remove(m_gameClass); save(); updateGameActions(); });
+    connect(m_delGame, &QAction::triggered, this, [this] { removeGamePreset(m_gameClass); });
     QAction *about = menu->addAction(tr("About"));
     about->setObjectName("aboutAction");
     connect(about, &QAction::triggered, this, [this] { (new AboutDialog(this))->open(); });
@@ -739,7 +745,7 @@ void MainWindow::fillMonitors() {
 
 void MainWindow::showInTray() { if (!m_tray) showMinimized(); }
 
-void MainWindow::bringUp() { showNormal(); raise(); activateWindow(); }
+void MainWindow::bringUp() { setWindowState(windowState() & ~Qt::WindowMinimized); show(); raise(); activateWindow(); }
 
 void MainWindow::toggle() {
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) m_lf->stop();
@@ -780,6 +786,19 @@ bool MainWindow::dropGamePreset() {
     m_overrideClass.clear();
     showPipeline();
     return true;
+}
+
+// In use right now: the user's own settings come back at once.
+void MainWindow::removeGamePreset(const QString &game) {
+    m_s.games.remove(game);
+    const bool inUse = !game.isEmpty() && game == m_overrideClass;
+    if (inUse) {
+        m_s = globalSettings();
+        m_overrideClass.clear();
+        showPipeline();
+    }
+    save(); updateGameActions();
+    if (inUse) restartIfOn();
 }
 
 void MainWindow::updateGameActions() {
