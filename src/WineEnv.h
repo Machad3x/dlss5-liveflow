@@ -5,11 +5,17 @@
 #include <QStringList>
 #include <functional>
 
-struct WineInfo { QString wineBin; QString label; };
+// What runs the network: a Wine, or the Linux worker that needs none (wineBin is then kNativeRunner).
+inline constexpr const char *kNativeRunner = "native"; // also what the settings keep as winePath
+struct WineInfo { QString wineBin; QString label; bool native() const { return wineBin == QLatin1String(kNativeRunner); } };
 
 QStringList defaultWineRoots(); // Steam compatibility tools and Proton installs
 // <root>/<name>/files/bin/wine, Proton-CachyOS first, then other Protons, then the system wine.
 QList<WineInfo> findWines(const QStringList &roots = defaultWineRoots());
+// The Wines found and, when the app came with the Linux worker, the way without one, last: it is experimental.
+QList<WineInfo> findRunners(const QList<WineInfo> &wines, bool haveNative);
+// The runner the settings name (else the first). DLSS Super Resolution needs a Wine: with it on, never the native one.
+WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool withSr);
 // The Wine brings DXVK-NVAPI (a Proton does), which DLSS Super Resolution needs.
 bool hasDxvkNvapi(const WineInfo &wine);
 // Creates the prefix if needed, copies NVIDIA's Wine NGX runtime (when installed) into system32 and sets the

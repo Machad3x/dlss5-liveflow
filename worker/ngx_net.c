@@ -1,6 +1,6 @@
-#include <windows.h>
 #include "ngx_net.h"
 #include "arch_override.h"
+#include "platform.h"
 #include "ngx_param.h"
 #include "ngx_sr.h"
 #include <stdio.h>
@@ -10,7 +10,7 @@
 #include "ngx_vk.h"
 
 struct NgxNet {
-    VkCtx *vk; HMODULE dll; unsigned arch;
+    VkCtx *vk; void *dll; unsigned arch;
     PFN_Create create; PFN_Eval eval; PFN_Release release;
     NgxParam prm; void *feature; uint32_t w, h;
     // Passes 2 and 3 (the original's multi-pass): each its own feature, so each keeps its own history;
@@ -26,16 +26,16 @@ struct NgxNet {
 NgxNet *ngx_net_open(VkCtx *vk, const char *dll_path, unsigned arch, char *err, int errlen) {
     NgxNet *n = calloc(1, sizeof *n);
     n->vk = vk; n->arch = arch;
-    n->dll = LoadLibraryA(dll_path);
+    n->dll = dll_open(dll_path);
     if (!n->dll) { snprintf(err, errlen, "load-dll"); free(n); return NULL; }
-    PFN_Init_Ext init = (PFN_Init_Ext)(void *)GetProcAddress(n->dll, "NVSDK_NGX_VULKAN_Init_Ext");
-    n->create = (PFN_Create)(void *)GetProcAddress(n->dll, "NVSDK_NGX_VULKAN_CreateFeature");
-    n->eval = (PFN_Eval)(void *)GetProcAddress(n->dll, "NVSDK_NGX_VULKAN_EvaluateFeature");
-    n->release = (PFN_Release)(void *)GetProcAddress(n->dll, "NVSDK_NGX_VULKAN_ReleaseFeature");
+    PFN_Init_Ext init = (PFN_Init_Ext)dll_sym(n->dll, "NVSDK_NGX_VULKAN_Init_Ext");
+    n->create = (PFN_Create)dll_sym(n->dll, "NVSDK_NGX_VULKAN_CreateFeature");
+    n->eval = (PFN_Eval)dll_sym(n->dll, "NVSDK_NGX_VULKAN_EvaluateFeature");
+    n->release = (PFN_Release)dll_sym(n->dll, "NVSDK_NGX_VULKAN_ReleaseFeature");
     if (!init || !n->create || !n->eval) { snprintf(err, errlen, "exports"); free(n); return NULL; }
     if (!arch_override_arm(n->dll, arch)) { snprintf(err, errlen, "arch-pattern"); free(n); return NULL; }
     ngx_param_init(&n->prm);
-    wchar_t data_dir[MAX_PATH]; GetTempPathW(MAX_PATH, data_dir);
+    NgxWchar data_dir[260]; ngx_data_dir(data_dir, 260);
     NgxResult r = init(0x1000000ULL, data_dir, vk->inst, vk->pd, vk->dev, 0x15, &n->prm);
     if (NGX_FAILED(r)) { snprintf(err, errlen, "init"); free(n); return NULL; }
     return n;
@@ -50,7 +50,10 @@ static void drop_size(NgxNet *n) {
     n->w = n->h = n->cw = n->ch = 0;
 }
 
+static bool make_size(NgxNet *n, uint32_t rw, uint32_t rh);
+
 void ngx_net_set_max(NgxNet *n, uint32_t max_w, uint32_t max_h) { n->max_w = max_w; n->max_h = max_h; }
+bool ngx_net_prepare(NgxNet *n) { return n->feature || make_size(n, n->max_w, n->max_h); }
 void ngx_net_set_sr(NgxNet *n, NgxSr *sr) { n->sr = sr; }
 
 static bool create_feature(NgxNet *n, void **feature);
@@ -118,7 +121,7 @@ bool ngx_net_run(NgxNet *n, uint32_t w, uint32_t h, uint32_t ow, uint32_t oh, Lf
     memcpy(st, color, plane);
     if (mvec) memcpy(st + plane, mvec, plane); else memset(st + plane, 0, plane);
 
-    LARGE_INTEGER fq, t0, t1; QueryPerformanceFrequency(&fq); QueryPerformanceCounter(&t0);
+    const double t0 = now_ms();
     VkCommandBuffer cb = vk_cmd_begin(c);
     copy_in(c, cb, &n->up, 0, &n->color, w, h);
     copy_in(c, cb, &n->up, plane, &n->mvec, w, h);
@@ -164,8 +167,7 @@ bool ngx_net_run(NgxNet *n, uint32_t w, uint32_t h, uint32_t ow, uint32_t oh, Lf
         vk_barrier(c, cb, final->img, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL);
     }
     const bool ok = vk_cmd_submit_wait(c, cb) && !NGX_FAILED(r);
-    QueryPerformanceCounter(&t1);
-    if (gpu_ms) *gpu_ms = (float)(1000.0 * (double)(t1.QuadPart - t0.QuadPart) / (double)fq.QuadPart);
+    if (gpu_ms) *gpu_ms = (float)(now_ms() - t0);
     if (!ok) { snprintf(err, errlen, "evaluate"); return false; }
     memcpy(out, n->down.ptr, (size_t)ow * oh * 4);
     return true;

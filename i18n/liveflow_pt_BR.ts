@@ -70,17 +70,17 @@
         <translation>No NVK do Mesa, ele precisa do ptxas da NVIDIA, do pacote cuda.</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="200"/>
+        <location filename="../src/DlssFg.cpp" line="203"/>
         <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
         <translation>O DLSS Frame Generation precisa de uma GPU NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="255"/>
+        <location filename="../src/DlssFg.cpp" line="258"/>
         <source>This GPU or driver does not offer DLSS Frame Generation (on RTX 20/30 it needs dlssg-open, built with the app).</source>
         <translation>Esta GPU ou driver não oferece o DLSS Frame Generation (nas RTX 20/30 ele precisa do dlssg-open, que vem com o app).</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="316"/>
+        <location filename="../src/DlssFg.cpp" line="319"/>
         <source>This build has no DLSS Frame Generation.</source>
         <translation>Esta versão não tem DLSS Frame Generation.</translation>
     </message>
@@ -111,84 +111,94 @@
 <context>
     <name>LiveFlow</name>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="100"/>
+        <location filename="../src/LiveFlow.cpp" line="109"/>
         <source>The network stopped responding.</source>
         <translation>A rede parou de responder.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="135"/>
-        <location filename="../src/LiveFlow.cpp" line="421"/>
+        <location filename="../src/LiveFlow.cpp" line="144"/>
+        <location filename="../src/LiveFlow.cpp" line="444"/>
         <source>Screen sharing was interrupted.</source>
         <translation>O compartilhamento da tela foi interrompido.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="135"/>
+        <location filename="../src/LiveFlow.cpp" line="144"/>
         <source>The captured window was closed.</source>
         <translation>A janela capturada foi fechada.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="214"/>
+        <location filename="../src/LiveFlow.cpp" line="151"/>
+        <source>The network was running without Proton: choose a Proton under DLSS 5 network if it happens again.</source>
+        <translation>A rede estava rodando sem Proton: se acontecer de novo, escolha um Proton em Rede do DLSS 5.</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="225"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="216"/>
+        <location filename="../src/LiveFlow.cpp" line="227"/>
         <source>%1 ms/frame</source>
         <translation>%1 ms/quadro</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="217"/>
+        <location filename="../src/LiveFlow.cpp" line="228"/>
         <source>DLSS %1 ms</source>
         <translation>DLSS %1 ms</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="218"/>
+        <location filename="../src/LiveFlow.cpp" line="229"/>
         <source>Input %1 ms</source>
         <translation>Entrada %1 ms</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="333"/>
+        <location filename="../src/LiveFlow.cpp" line="344"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLL do DLSS 5: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="337"/>
+        <location filename="../src/LiveFlow.cpp" line="346"/>
         <source>No Wine/Proton found.</source>
         <translation>Nenhum Wine/Proton encontrado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="339"/>
+        <location filename="../src/LiveFlow.cpp" line="349"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="426"/>
-        <location filename="../src/LiveFlow.cpp" line="437"/>
+        <location filename="../src/LiveFlow.cpp" line="386"/>
+        <source>The network did not start without Proton. Using %1.</source>
+        <translation>A rede não iniciou sem Proton. Usando %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="449"/>
+        <location filename="../src/LiveFlow.cpp" line="460"/>
         <source>Could not open PipeWire.</source>
         <translation>Não foi possível abrir o PipeWire.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="459"/>
+        <location filename="../src/LiveFlow.cpp" line="482"/>
         <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under Super Resolution.</source>
         <translation>O nvngx_dlss.dll do DLSS Super Resolution não foi baixado. Ligue de novo em Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="464"/>
+        <location filename="../src/LiveFlow.cpp" line="487"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>Não foi possível preparar o processo da rede para o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="469"/>
+        <location filename="../src/LiveFlow.cpp" line="492"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="486"/>
+        <location filename="../src/LiveFlow.cpp" line="509"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS Frame Generation indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="498"/>
+        <location filename="../src/LiveFlow.cpp" line="521"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>Geração de quadros FSR 3.1 indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
@@ -198,12 +208,12 @@
         <translation>O monitor %1 não está conectado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="393"/>
+        <location filename="../src/LiveFlow.cpp" line="416"/>
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>A janela capturada não foi encontrada na tela. Ligue de novo com a janela na frente.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="377"/>
+        <location filename="../src/LiveFlow.cpp" line="400"/>
         <source>The GPU stopped responding. Turn it on again to start over.</source>
         <translation>A GPU parou de responder. Ligue de novo para recomeçar.</translation>
     </message>
@@ -416,11 +426,6 @@
         <translation>Baixa a nvngx_dlss.dll (~60 MB) do SDK público do DLSS da NVIDIA no GitHub.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="271"/>
-        <source>The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton.</source>
-        <translation>O Wine ou Proton em que a rede roda. O DLSS Super Resolution precisa de um Proton.</translation>
-    </message>
-    <message>
         <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Wine / Proton</source>
         <translation>Wine / Proton</translation>
@@ -581,6 +586,11 @@
         <location filename="../src/MainWindow.cpp" line="245"/>
         <source>The game&apos;s look. Pick a starting point and adjust what you like.</source>
         <translation>O visual do jogo. Escolha um ponto de partida e ajuste o que quiser.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="271"/>
+        <source>The Wine or Proton the network runs in, or none. DLSS Super Resolution needs a Proton: with it on, one is used anyway.</source>
+        <translation>O Wine ou Proton em que a rede roda, ou nenhum. O DLSS Super Resolution precisa de um Proton: com ele ligado, um Proton é usado mesmo assim.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="301"/>
@@ -1022,6 +1032,11 @@
         <translation>Primeira vez aqui? São quatro passos, feitos uma vez só.</translation>
     </message>
     <message>
+        <location filename="../src/SetupWizard.cpp" line="57"/>
+        <source>The network did not answer within 60 s.</source>
+        <translation>A rede não respondeu em 60 s.</translation>
+    </message>
+    <message>
         <location filename="../src/SetupWizard.cpp" line="66"/>
         <source>DLSS 5 network</source>
         <translation>Rede do DLSS 5</translation>
@@ -1102,6 +1117,11 @@
         <location filename="../src/SetupWizard.cpp" line="159"/>
         <source>Works, but without DLSS Super Resolution.</source>
         <translation>Funciona, mas sem o DLSS Super Resolution.</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="159"/>
+        <source>Nothing to install or prepare. Still being tested, and without DLSS Super Resolution.</source>
+        <translation>Nada para instalar nem preparar. Ainda em teste, e sem o DLSS Super Resolution.</translation>
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="178"/>
@@ -1309,11 +1329,6 @@
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
-    <message>
-        <location filename="../src/SetupWizard.cpp" line="57"/>
-        <source>Wine did not answer within 60 s.</source>
-        <translation>O Wine não respondeu em 60 s.</translation>
-    </message>
 </context>
 <context>
     <name>Shortcuts</name>
@@ -1349,47 +1364,52 @@
 <context>
     <name>WineEnv</name>
     <message>
-        <location filename="../src/WineEnv.cpp" line="20"/>
+        <location filename="../src/WineEnv.cpp" line="23"/>
         <source>(system)</source>
         <translation>(sistema)</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="32"/>
+        <location filename="../src/WineEnv.cpp" line="35"/>
         <source>Wine</source>
         <translation>Wine</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="44"/>
+        <location filename="../src/WineEnv.cpp" line="41"/>
+        <source>Without Proton (experimental)</source>
+        <translation>Sem Proton (experimental)</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="63"/>
         <source>Running Wine failed (%1): %2</source>
         <translation>Falha ao executar o Wine (%1): %2</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="66"/>
+        <location filename="../src/WineEnv.cpp" line="85"/>
         <source>%1 not found (install the NVIDIA driver with Wine support).</source>
         <translation>Não encontrei %1 (instale o driver NVIDIA com suporte a Wine).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="67"/>
+        <location filename="../src/WineEnv.cpp" line="86"/>
         <source>Could not copy the NGX runtime into the prefix.</source>
         <translation>Não foi possível copiar o runtime NGX para o prefixo.</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="108"/>
+        <location filename="../src/WineEnv.cpp" line="179"/>
         <source>Could not query the NVIDIA GPU (nvidia-smi).</source>
         <translation>Não foi possível consultar a GPU NVIDIA (nvidia-smi).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="110"/>
+        <location filename="../src/WineEnv.cpp" line="182"/>
         <source>This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).</source>
         <translation>Esta GPU não é suportada pela rede do DLSS 5 (precisa de uma RTX 20 ou mais nova).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="176"/>
+        <location filename="../src/WineEnv.cpp" line="253"/>
         <source>DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.</source>
         <translation>O DLSS Super Resolution precisa de um Proton (com DXVK-NVAPI); o Wine escolhido não tem.</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="179"/>
+        <location filename="../src/WineEnv.cpp" line="256"/>
         <source>Could not copy DXVK-NVAPI into the prefix.</source>
         <translation>Não foi possível copiar o DXVK-NVAPI para o prefixo.</translation>
     </message>
@@ -1407,77 +1427,77 @@
         <translation>O processo da rede terminou inesperadamente (código %1).</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="19"/>
-        <source>Could not start Wine.</source>
-        <translation>Não foi possível iniciar o Wine.</translation>
-    </message>
-    <message>
-        <location filename="../src/WorkerClient.cpp" line="102"/>
+        <location filename="../src/WorkerClient.cpp" line="103"/>
         <source>The driver&apos;s NGX runtime (_nvngx.dll) is not in the Wine prefix.</source>
         <translation>O runtime NGX do driver (_nvngx.dll) não está no prefixo do Wine.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="103"/>
+        <location filename="../src/WorkerClient.cpp" line="104"/>
         <source>The driver&apos;s NGX runtime is incompatible with DLSS Super Resolution.</source>
         <translation>O runtime NGX do driver é incompatível com o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="104"/>
+        <location filename="../src/WorkerClient.cpp" line="105"/>
         <source>DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).</source>
         <translation>O DLSS Super Resolution não iniciou (o prefixo precisa do DXVK-NVAPI de um Proton).</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="105"/>
+        <location filename="../src/WorkerClient.cpp" line="106"/>
         <source>DLSS Super Resolution could not create the upscaler. Turn it off under Super Resolution.</source>
         <translation>O DLSS Super Resolution não conseguiu criar o upscaler. Desligue em Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="106"/>
-        <source>Vulkan is not available in Wine.</source>
-        <translation>O Vulkan não está disponível no Wine.</translation>
+        <location filename="../src/WorkerClient.cpp" line="19"/>
+        <source>Could not start the network process.</source>
+        <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
         <location filename="../src/WorkerClient.cpp" line="107"/>
+        <source>Vulkan is not available to the network process, or the driver lacks what the network needs.</source>
+        <translation>O Vulkan não está disponível para o processo da rede, ou o driver não tem o que a rede precisa.</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="108"/>
         <source>Could not load the DLSS 5 DLL.</source>
         <translation>Não foi possível carregar a DLL do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="108"/>
+        <location filename="../src/WorkerClient.cpp" line="109"/>
         <source>The chosen DLL is not the DLSS 5 network.</source>
         <translation>A DLL escolhida não é a rede do DLSS 5.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="109"/>
+        <location filename="../src/WorkerClient.cpp" line="110"/>
         <source>This DLSS 5 DLL version is not supported (the architecture patch was not found).</source>
         <translation>Esta versão da DLL do DLSS 5 não é suportada (o ajuste de arquitetura não foi encontrado).</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="110"/>
+        <location filename="../src/WorkerClient.cpp" line="111"/>
         <source>NVIDIA refused to start the network (NGX). Check the driver.</source>
         <translation>A NVIDIA recusou iniciar a rede (NGX). Verifique o driver.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="111"/>
+        <location filename="../src/WorkerClient.cpp" line="112"/>
         <source>The DLSS 5 network refused this image size.</source>
         <translation>A rede do DLSS 5 recusou este tamanho de imagem.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="112"/>
+        <location filename="../src/WorkerClient.cpp" line="113"/>
         <source>The DLSS 5 network failed on a frame.</source>
         <translation>A rede do DLSS 5 falhou ao processar um quadro.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="113"/>
+        <location filename="../src/WorkerClient.cpp" line="114"/>
         <source>The network process could not open the shared memory.</source>
         <translation>O processo da rede não conseguiu abrir a memória compartilhada.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="114"/>
+        <location filename="../src/WorkerClient.cpp" line="115"/>
         <source>Error talking to the network process.</source>
         <translation>Erro de comunicação com o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="116"/>
+        <location filename="../src/WorkerClient.cpp" line="117"/>
         <source>Network process error: </source>
         <translation>Erro no processo da rede: </translation>
     </message>

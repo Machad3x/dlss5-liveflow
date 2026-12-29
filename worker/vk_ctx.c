@@ -1,5 +1,7 @@
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#endif
 #include "vk_ctx.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,9 +17,13 @@ static uint32_t mem_type(VkCtx *c, uint32_t bits, VkMemoryPropertyFlags want) {
 
 bool vk_ctx_create(VkCtx *c, char *err, int errlen) {
     memset(c, 0, sizeof *c);
+#ifdef _WIN32
     HMODULE vk = LoadLibraryA("vulkan-1.dll");
     if (!vk) { snprintf(err, errlen, "no-vulkan"); return false; }
     c->gipa = (PFN_vkGetInstanceProcAddr)(void *)GetProcAddress(vk, "vkGetInstanceProcAddr");
+#else
+    c->gipa = vkGetInstanceProcAddr;
+#endif
     PFN_vkCreateInstance vkCreateInstance = (PFN_vkCreateInstance)c->gipa(NULL, "vkCreateInstance");
     VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO, 0, "dlss5-liveflow-worker", 1, 0, 0, VK_API_VERSION_1_3};
     VkInstanceCreateInfo ici = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, 0, 0, &app};

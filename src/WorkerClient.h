@@ -7,13 +7,14 @@
 #include <QProcess>
 #include <QTimer>
 
-// Runs nvngx.dll.exe --serve under Wine and feeds it frames through /dev/shm (common/lf_protocol.h).
+// Runs nvngx.dll.exe --serve under Wine (or dlss5-net, the same without Wine) and feeds it frames through /dev/shm (common/lf_protocol.h).
 // At most one frame in flight: submit() while busy() returns false and the caller drops the frame.
 class WorkerClient : public INetWorker {
     Q_OBJECT
 public:
     explicit WorkerClient(QObject *parent = nullptr);
     ~WorkerClient() override;
+    // workerExe goes with the runner: the Windows program for a Wine, dlss5-net for the native one.
     // withSr: the worker also loads DLSS Super Resolution (nvngx_dlss.dll next to workerExe).
     bool start(const WineInfo &wine, const QProcessEnvironment &env, const QString &workerExe, const QString &dllPath, QSize maxSize, bool withSr = false);
     // Starts `program extraArgs... <shm-path>` (the real start() passes the worker and --serve <dll>).

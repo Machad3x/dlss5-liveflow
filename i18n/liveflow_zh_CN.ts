@@ -70,17 +70,17 @@
         <translation>在 Mesa 的 NVK 上，它需要 cuda 包中的 NVIDIA ptxas。</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="200"/>
+        <location filename="../src/DlssFg.cpp" line="203"/>
         <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
         <translation>DLSS 帧生成需要 NVIDIA GPU。</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="255"/>
+        <location filename="../src/DlssFg.cpp" line="258"/>
         <source>This GPU or driver does not offer DLSS Frame Generation (on RTX 20/30 it needs dlssg-open, built with the app).</source>
         <translation>此 GPU 或驱动不提供 DLSS 帧生成（在 RTX 20/30 上需要 dlssg-open，随应用一起构建）。</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="316"/>
+        <location filename="../src/DlssFg.cpp" line="319"/>
         <source>This build has no DLSS Frame Generation.</source>
         <translation>此构建版本不包含 DLSS 帧生成。</translation>
     </message>
@@ -116,94 +116,104 @@
         <translation>显示器 %1 未连接。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="100"/>
+        <location filename="../src/LiveFlow.cpp" line="109"/>
         <source>The network stopped responding.</source>
         <translation>神经网络失去响应。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="135"/>
-        <location filename="../src/LiveFlow.cpp" line="421"/>
+        <location filename="../src/LiveFlow.cpp" line="144"/>
+        <location filename="../src/LiveFlow.cpp" line="444"/>
         <source>Screen sharing was interrupted.</source>
         <translation>屏幕共享被中断。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="135"/>
+        <location filename="../src/LiveFlow.cpp" line="144"/>
         <source>The captured window was closed.</source>
         <translation>被捕获的窗口已关闭。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="214"/>
+        <location filename="../src/LiveFlow.cpp" line="151"/>
+        <source>The network was running without Proton: choose a Proton under DLSS 5 network if it happens again.</source>
+        <translation>神经网络当时未使用 Proton：如果再次发生，请在“DLSS 5 网络”中选择一个 Proton。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="225"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="216"/>
+        <location filename="../src/LiveFlow.cpp" line="227"/>
         <source>%1 ms/frame</source>
         <translation>每帧 %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="217"/>
+        <location filename="../src/LiveFlow.cpp" line="228"/>
         <source>DLSS %1 ms</source>
         <translation>DLSS %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="218"/>
+        <location filename="../src/LiveFlow.cpp" line="229"/>
         <source>Input %1 ms</source>
         <translation>输入 %1 毫秒</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="333"/>
+        <location filename="../src/LiveFlow.cpp" line="344"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLSS 5 DLL: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="337"/>
+        <location filename="../src/LiveFlow.cpp" line="346"/>
         <source>No Wine/Proton found.</source>
         <translation>未找到 Wine/Proton。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="339"/>
+        <location filename="../src/LiveFlow.cpp" line="349"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>未在应用旁边找到神经网络进程（nvngx.dll.exe）。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="426"/>
-        <location filename="../src/LiveFlow.cpp" line="437"/>
+        <location filename="../src/LiveFlow.cpp" line="386"/>
+        <source>The network did not start without Proton. Using %1.</source>
+        <translation>神经网络未能在不使用 Proton 的情况下启动。正在使用 %1。</translation>
+    </message>
+    <message>
+        <location filename="../src/LiveFlow.cpp" line="449"/>
+        <location filename="../src/LiveFlow.cpp" line="460"/>
         <source>Could not open PipeWire.</source>
         <translation>无法打开 PipeWire。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="459"/>
+        <location filename="../src/LiveFlow.cpp" line="482"/>
         <source>DLSS Super Resolution&apos;s nvngx_dlss.dll was not downloaded. Turn it on again under Super Resolution.</source>
         <translation>尚未下载 DLSS Super Resolution 的 nvngx_dlss.dll。请在 Super Resolution 中重新开启。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="464"/>
+        <location filename="../src/LiveFlow.cpp" line="487"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>无法为 DLSS 超级分辨率准备神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="469"/>
+        <location filename="../src/LiveFlow.cpp" line="492"/>
         <source>Could not start the network process.</source>
         <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="486"/>
+        <location filename="../src/LiveFlow.cpp" line="509"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="498"/>
+        <location filename="../src/LiveFlow.cpp" line="521"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>FSR 3.1 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="393"/>
+        <location filename="../src/LiveFlow.cpp" line="416"/>
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>在屏幕上找不到所捕获的窗口。请将该窗口置于最前，然后重新开启。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="377"/>
+        <location filename="../src/LiveFlow.cpp" line="400"/>
         <source>The GPU stopped responding. Turn it on again to start over.</source>
         <translation>GPU 已停止响应。请重新开启以重新开始。</translation>
     </message>
@@ -478,11 +488,6 @@
         <translation>从 GitHub 上 NVIDIA 公开的 DLSS SDK 下载 nvngx_dlss.dll（约 60 MB）。</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="271"/>
-        <source>The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton.</source>
-        <translation>神经网络运行所在的 Wine 或 Proton。DLSS 超级分辨率需要 Proton。</translation>
-    </message>
-    <message>
         <location filename="../src/MainWindow.cpp" line="274"/>
         <source>Wine / Proton</source>
         <translation>Wine / Proton</translation>
@@ -660,6 +665,11 @@
         <location filename="../src/MainWindow.cpp" line="245"/>
         <source>The game&apos;s look. Pick a starting point and adjust what you like.</source>
         <translation>游戏的画面风格。选择一个起点，再按喜好调整。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="271"/>
+        <source>The Wine or Proton the network runs in, or none. DLSS Super Resolution needs a Proton: with it on, one is used anyway.</source>
+        <translation>神经网络运行所在的 Wine 或 Proton，也可以不使用。DLSS 超级分辨率需要 Proton：开启后仍会使用 Proton。</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="301"/>
@@ -1014,12 +1024,17 @@
     <message>
         <location filename="../src/SetupWizard.cpp" line="399"/>
         <source>Could not start the network process.</source>
-        <translation>无法启动网络进程。</translation>
+        <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="63"/>
         <source>First time here? Four steps, done only once.</source>
         <translation>第一次使用？只需四步，且仅需一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="57"/>
+        <source>The network did not answer within 60 s.</source>
+        <translation>神经网络在 60 秒内未应答。</translation>
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="66"/>
@@ -1102,6 +1117,11 @@
         <location filename="../src/SetupWizard.cpp" line="159"/>
         <source>Works, but without DLSS Super Resolution.</source>
         <translation>可用，但不支持 DLSS Super Resolution。</translation>
+    </message>
+    <message>
+        <location filename="../src/SetupWizard.cpp" line="159"/>
+        <source>Nothing to install or prepare. Still being tested, and without DLSS Super Resolution.</source>
+        <translation>无需安装或准备。仍在测试中，且不支持 DLSS 超级分辨率。</translation>
     </message>
     <message>
         <location filename="../src/SetupWizard.cpp" line="178"/>
@@ -1309,11 +1329,6 @@
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>未在应用旁边找到神经网络进程（nvngx.dll.exe）。</translation>
     </message>
-    <message>
-        <location filename="../src/SetupWizard.cpp" line="57"/>
-        <source>Wine did not answer within 60 s.</source>
-        <translation>Wine 在 60 秒内未应答。</translation>
-    </message>
 </context>
 <context>
     <name>Shortcuts</name>
@@ -1349,47 +1364,52 @@
 <context>
     <name>WineEnv</name>
     <message>
-        <location filename="../src/WineEnv.cpp" line="20"/>
+        <location filename="../src/WineEnv.cpp" line="23"/>
         <source>(system)</source>
         <translation>（系统）</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="32"/>
+        <location filename="../src/WineEnv.cpp" line="35"/>
         <source>Wine</source>
         <translation>Wine</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="44"/>
+        <location filename="../src/WineEnv.cpp" line="41"/>
+        <source>Without Proton (experimental)</source>
+        <translation>不使用 Proton（实验性）</translation>
+    </message>
+    <message>
+        <location filename="../src/WineEnv.cpp" line="63"/>
         <source>Running Wine failed (%1): %2</source>
         <translation>运行 Wine 失败（%1）：%2</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="66"/>
+        <location filename="../src/WineEnv.cpp" line="85"/>
         <source>%1 not found (install the NVIDIA driver with Wine support).</source>
         <translation>未找到 %1（请安装带 Wine 支持的 NVIDIA 驱动）。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="67"/>
+        <location filename="../src/WineEnv.cpp" line="86"/>
         <source>Could not copy the NGX runtime into the prefix.</source>
         <translation>无法将 NGX 运行时复制到前缀中。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="108"/>
+        <location filename="../src/WineEnv.cpp" line="179"/>
         <source>Could not query the NVIDIA GPU (nvidia-smi).</source>
         <translation>无法查询 NVIDIA GPU（nvidia-smi）。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="110"/>
+        <location filename="../src/WineEnv.cpp" line="182"/>
         <source>This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).</source>
         <translation>DLSS 5 神经网络不支持此 GPU（需要 RTX 20 或更新）。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="176"/>
+        <location filename="../src/WineEnv.cpp" line="253"/>
         <source>DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.</source>
         <translation>DLSS 超级分辨率需要 Proton（带 DXVK-NVAPI）；所选的 Wine 没有。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="179"/>
+        <location filename="../src/WineEnv.cpp" line="256"/>
         <source>Could not copy DXVK-NVAPI into the prefix.</source>
         <translation>无法将 DXVK-NVAPI 复制到前缀中。</translation>
     </message>
@@ -1407,77 +1427,77 @@
         <translation>神经网络进程意外结束（代码 %1）。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="19"/>
-        <source>Could not start Wine.</source>
-        <translation>无法启动 Wine。</translation>
-    </message>
-    <message>
-        <location filename="../src/WorkerClient.cpp" line="102"/>
+        <location filename="../src/WorkerClient.cpp" line="103"/>
         <source>The driver&apos;s NGX runtime (_nvngx.dll) is not in the Wine prefix.</source>
         <translation>驱动的 NGX 运行时（_nvngx.dll）不在 Wine 前缀中。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="103"/>
+        <location filename="../src/WorkerClient.cpp" line="104"/>
         <source>The driver&apos;s NGX runtime is incompatible with DLSS Super Resolution.</source>
         <translation>驱动的 NGX 运行时与 DLSS 超级分辨率不兼容。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="104"/>
+        <location filename="../src/WorkerClient.cpp" line="105"/>
         <source>DLSS Super Resolution did not start (the prefix needs DXVK-NVAPI from a Proton).</source>
         <translation>DLSS 超级分辨率未能启动（前缀需要来自 Proton 的 DXVK-NVAPI）。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="105"/>
+        <location filename="../src/WorkerClient.cpp" line="106"/>
         <source>DLSS Super Resolution could not create the upscaler. Turn it off under Super Resolution.</source>
         <translation>DLSS Super Resolution 无法创建放大器。请在 Super Resolution 中将其关闭。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="106"/>
-        <source>Vulkan is not available in Wine.</source>
-        <translation>Wine 中 Vulkan 不可用。</translation>
+        <location filename="../src/WorkerClient.cpp" line="19"/>
+        <source>Could not start the network process.</source>
+        <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
         <location filename="../src/WorkerClient.cpp" line="107"/>
+        <source>Vulkan is not available to the network process, or the driver lacks what the network needs.</source>
+        <translation>神经网络进程无法使用 Vulkan，或驱动缺少神经网络所需的功能。</translation>
+    </message>
+    <message>
+        <location filename="../src/WorkerClient.cpp" line="108"/>
         <source>Could not load the DLSS 5 DLL.</source>
         <translation>无法加载 DLSS 5 DLL。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="108"/>
+        <location filename="../src/WorkerClient.cpp" line="109"/>
         <source>The chosen DLL is not the DLSS 5 network.</source>
         <translation>所选的 DLL 不是 DLSS 5 神经网络。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="109"/>
+        <location filename="../src/WorkerClient.cpp" line="110"/>
         <source>This DLSS 5 DLL version is not supported (the architecture patch was not found).</source>
         <translation>不支持此 DLSS 5 DLL 版本（未找到架构补丁）。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="110"/>
+        <location filename="../src/WorkerClient.cpp" line="111"/>
         <source>NVIDIA refused to start the network (NGX). Check the driver.</source>
         <translation>NVIDIA 拒绝启动神经网络（NGX）。请检查驱动。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="111"/>
+        <location filename="../src/WorkerClient.cpp" line="112"/>
         <source>The DLSS 5 network refused this image size.</source>
         <translation>DLSS 5 神经网络拒绝了此图像尺寸。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="112"/>
+        <location filename="../src/WorkerClient.cpp" line="113"/>
         <source>The DLSS 5 network failed on a frame.</source>
         <translation>DLSS 5 神经网络在某帧上失败。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="113"/>
+        <location filename="../src/WorkerClient.cpp" line="114"/>
         <source>The network process could not open the shared memory.</source>
         <translation>神经网络进程无法打开共享内存。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="114"/>
+        <location filename="../src/WorkerClient.cpp" line="115"/>
         <source>Error talking to the network process.</source>
         <translation>与神经网络进程通信时出错。</translation>
     </message>
     <message>
-        <location filename="../src/WorkerClient.cpp" line="116"/>
+        <location filename="../src/WorkerClient.cpp" line="117"/>
         <source>Network process error: </source>
         <translation>神经网络进程错误： </translation>
     </message>

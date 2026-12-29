@@ -2,12 +2,11 @@
 //   --selftest <dll> <in.ppm> <out.ppm> [passes [sr-factor]]  one image through the network (and DLSS SR); prints SELFTEST OK/FAIL
 //   --serve <dll> [--sr] <shm-path>       serve frames over stdin/stdout (common/lf_protocol.h); --sr: DLSS Super Resolution
 // The name must contain "nvngx.dll": the network refuses any other caller.
-#include <windows.h>
+// The same code also builds as dlss5-net, a Linux program that needs no Wine (platform.h) and has no DLSS SR.
 #include "ngx_net.h"
 #include "ngx_param.h"
+#include "platform.h"
 #include "shm.h"
-#include <fcntl.h>
-#include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -73,7 +72,7 @@ static int fail(uint32_t seq, const char *code) {
 }
 
 static int serve(const char *dll, const char *shm_path, bool with_sr) {
-    _setmode(_fileno(stdin), _O_BINARY); _setmode(_fileno(stdout), _O_BINARY);
+    binary_stdio();
     LfHello h;
     if (!read_msg(&h) || h.type != LF_HELLO || h.version != LF_PROTO_VERSION || !h.max_w || !h.max_h || h.max_w > 8192 || h.max_h > 8192)
         return fail(0, "proto");
@@ -87,6 +86,9 @@ static int serve(const char *dll, const char *shm_path, bool with_sr) {
         if (!sr) return fail(h.seq, err);
         ngx_net_set_sr(n, sr);
     }
+#ifndef _WIN32
+    if (!ngx_net_prepare(n)) return fail(h.seq, "create"); // before the hello: the app can still fall back to Wine
+#endif
     write_msg(&h);
     for (;;) {
         LfMsgHeader m;
