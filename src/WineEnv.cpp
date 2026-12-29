@@ -117,8 +117,7 @@ unsigned archFromNvkName(const QString &deviceName) {
     return 0;
 }
 
-// The Vulkan name of the NVIDIA card under Mesa's NVK; empty with any other driver.
-static QString nvkDeviceName() {
+NvkDevice nvkDevice() {
     VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
     app.apiVersion = VK_API_VERSION_1_2; // driverID is core from here on
     VkInstanceCreateInfo ici{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
@@ -130,18 +129,22 @@ static QString nvkDeviceName() {
     std::vector<VkPhysicalDevice> pds(n);
     vkEnumeratePhysicalDevices(inst, &n, pds.data());
     pds.resize(n);
-    QString name;
+    NvkDevice found;
     for (VkPhysicalDevice pd : pds) {
         VkPhysicalDeviceProperties p;
         vkGetPhysicalDeviceProperties(pd, &p);
         if (p.vendorID != 0x10DE || p.apiVersion < VK_API_VERSION_1_2) continue;
-        VkPhysicalDeviceDriverProperties drv{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+        VkPhysicalDeviceIDProperties id{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES};
+        VkPhysicalDeviceDriverProperties drv{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES, &id};
         VkPhysicalDeviceProperties2 p2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, &drv};
         vkGetPhysicalDeviceProperties2(pd, &p2);
-        if (drv.driverID == VK_DRIVER_ID_MESA_NVK) { name = QString::fromUtf8(p.deviceName); break; }
+        if (drv.driverID == VK_DRIVER_ID_MESA_NVK) {
+            found = {QString::fromUtf8(p.deviceName), QByteArray(reinterpret_cast<const char *>(id.deviceUUID), VK_UUID_SIZE)};
+            break;
+        }
     }
     vkDestroyInstance(inst, nullptr);
-    return name;
+    return found;
 }
 
 unsigned detectGpuArch(QString *err) {
@@ -151,7 +154,7 @@ unsigned detectGpuArch(QString *err) {
     if (p.waitForFinished(10000) && p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0) {
         a = archFromComputeCap(QString::fromLatin1(p.readAllStandardOutput()).section('\n', 0, 0));
     } else { // no proprietary driver running: Mesa's NVK names the chip
-        const QString nvk = nvkDeviceName();
+        const QString nvk = nvkDevice().name;
         if (nvk.isEmpty()) { if (err) *err = QCoreApplication::translate("WineEnv", "Could not query the NVIDIA GPU (nvidia-smi)."); return 0; }
         a = archFromNvkName(nvk);
     }

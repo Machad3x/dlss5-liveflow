@@ -19,6 +19,8 @@ bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QSt
 bool refreshNgxRuntime(const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
 unsigned archFromComputeCap(const QString &cc); // NVIDIA architecture id the DLL expects, 0 = unsupported
 unsigned archFromNvkName(const QString &deviceName); // the same from the chip in NVK's device name: "... (NVK GA102)"
+struct NvkDevice { QString name; QByteArray uuid; };
+NvkDevice nvkDevice(); // the NVIDIA card under Mesa's NVK, as Vulkan reports it; an empty name with any other driver
 unsigned detectGpuArch(QString *err); // nvidia-smi, or Vulkan when the card runs on Mesa's NVK
 // Same, but runs nvidia-smi off the GUI thread and caches the answer; done is called on the main thread.
 void detectGpuArchOnce(const std::function<void(unsigned arch)> &done);
