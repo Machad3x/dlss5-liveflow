@@ -54,7 +54,7 @@ private slots:
         QSignalSpy res(&w, &WorkerClient::result), failed(&w, &WorkerClient::failed);
         QVERIFY(w.submit(red(), {}, params(), true));
         QVERIFY(res.wait(2000));
-        QVERIFY(failed.wait(2000));
+        QVERIFY(!failed.isEmpty() || failed.wait(2000)); // it may have come along with the result
     }
     void shmCleaned() {
         QString path;

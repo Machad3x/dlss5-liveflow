@@ -70,17 +70,17 @@
         <translation>No NVK do Mesa, ele precisa do ptxas da NVIDIA, do pacote cuda.</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="200"/>
+        <location filename="../src/DlssFg.cpp" line="203"/>
         <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
         <translation>O DLSS Frame Generation precisa de uma GPU NVIDIA.</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="255"/>
+        <location filename="../src/DlssFg.cpp" line="258"/>
         <source>This GPU or driver does not offer DLSS Frame Generation (on RTX 20/30 it needs dlssg-open, built with the app).</source>
         <translation>Esta GPU ou driver não oferece o DLSS Frame Generation (nas RTX 20/30 ele precisa do dlssg-open, que vem com o app).</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="316"/>
+        <location filename="../src/DlssFg.cpp" line="319"/>
         <source>This build has no DLSS Frame Generation.</source>
         <translation>Esta versão não tem DLSS Frame Generation.</translation>
     </message>
@@ -1394,22 +1394,22 @@
         <translation>Não foi possível copiar o runtime NGX para o prefixo.</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="174"/>
+        <location filename="../src/WineEnv.cpp" line="179"/>
         <source>Could not query the NVIDIA GPU (nvidia-smi).</source>
         <translation>Não foi possível consultar a GPU NVIDIA (nvidia-smi).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="177"/>
+        <location filename="../src/WineEnv.cpp" line="182"/>
         <source>This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).</source>
         <translation>Esta GPU não é suportada pela rede do DLSS 5 (precisa de uma RTX 20 ou mais nova).</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="248"/>
+        <location filename="../src/WineEnv.cpp" line="253"/>
         <source>DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.</source>
         <translation>O DLSS Super Resolution precisa de um Proton (com DXVK-NVAPI); o Wine escolhido não tem.</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="251"/>
+        <location filename="../src/WineEnv.cpp" line="256"/>
         <source>Could not copy DXVK-NVAPI into the prefix.</source>
         <translation>Não foi possível copiar o DXVK-NVAPI para o prefixo.</translation>
     </message>

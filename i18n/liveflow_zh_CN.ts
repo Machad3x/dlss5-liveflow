@@ -70,17 +70,17 @@
         <translation>在 Mesa 的 NVK 上，它需要 cuda 包中的 NVIDIA ptxas。</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="200"/>
+        <location filename="../src/DlssFg.cpp" line="203"/>
         <source>DLSS Frame Generation needs an NVIDIA GPU.</source>
         <translation>DLSS 帧生成需要 NVIDIA GPU。</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="255"/>
+        <location filename="../src/DlssFg.cpp" line="258"/>
         <source>This GPU or driver does not offer DLSS Frame Generation (on RTX 20/30 it needs dlssg-open, built with the app).</source>
         <translation>此 GPU 或驱动不提供 DLSS 帧生成（在 RTX 20/30 上需要 dlssg-open，随应用一起构建）。</translation>
     </message>
     <message>
-        <location filename="../src/DlssFg.cpp" line="316"/>
+        <location filename="../src/DlssFg.cpp" line="319"/>
         <source>This build has no DLSS Frame Generation.</source>
         <translation>此构建版本不包含 DLSS 帧生成。</translation>
     </message>
@@ -1394,22 +1394,22 @@
         <translation>无法将 NGX 运行时复制到前缀中。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="174"/>
+        <location filename="../src/WineEnv.cpp" line="179"/>
         <source>Could not query the NVIDIA GPU (nvidia-smi).</source>
         <translation>无法查询 NVIDIA GPU（nvidia-smi）。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="177"/>
+        <location filename="../src/WineEnv.cpp" line="182"/>
         <source>This GPU is not supported by the DLSS 5 network (it needs an RTX 20 or newer).</source>
         <translation>DLSS 5 神经网络不支持此 GPU（需要 RTX 20 或更新）。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="248"/>
+        <location filename="../src/WineEnv.cpp" line="253"/>
         <source>DLSS Super Resolution needs a Proton (with DXVK-NVAPI); the chosen Wine has none.</source>
         <translation>DLSS 超级分辨率需要 Proton（带 DXVK-NVAPI）；所选的 Wine 没有。</translation>
     </message>
     <message>
-        <location filename="../src/WineEnv.cpp" line="251"/>
+        <location filename="../src/WineEnv.cpp" line="256"/>
         <source>Could not copy DXVK-NVAPI into the prefix.</source>
         <translation>无法将 DXVK-NVAPI 复制到前缀中。</translation>
     </message>
