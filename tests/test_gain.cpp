@@ -1,5 +1,8 @@
 #include <QtTest>
+#include "FrameAssist.h"
+#include "SharedMemory.h"
 #include "VkCompute.h"
+#include <QPainter>
 
 class TestGain : public QObject {
     Q_OBJECT
@@ -20,6 +23,54 @@ private slots:
     void gain1() { QCOMPARE(run(100, 120, 1.0f).pixelColor(3, 3).red(), 120); }
     void clampHigh() { QCOMPARE(run(200, 250, 3.0f).pixelColor(3, 3).red(), 255); }
     void clampLow() { QCOMPARE(run(50, 10, 3.0f).pixelColor(3, 3).red(), 0); }
+    static QImage noise(QSize s, uint seed) {
+        QImage i(s, QImage::Format_RGBA8888);
+        for (int y = 0; y < s.height(); y++) for (int x = 0; x < s.width(); x++) i.setPixelColor(x, y, QColor::fromRgb(((x * 7919 + y * 104729 + seed) * 2654435761u) >> 8 | 0xff000000u));
+        return i;
+    }
+    void framesAreReused() {
+        VkImage first; { const GpuFrame f = vk.frame({64, 32}); QVERIFY(f); first = f->image; }
+        const GpuFrame a = vk.frame({64, 32}), b = vk.frame({64, 32});
+        QCOMPARE(a->image, first); QVERIFY(b->image != a->image); // held ones are never handed out
+        GpuFrame late;
+        { VkCompute other; QString e; QVERIFY(other.init(&e)); late = other.frame({8, 8}); QVERIFY(late); }
+        late.reset(); // after its device: nothing to give back
+    }
+    void sameOnTheCardAndOff() { // the way through textures and the one through images give the same pictures
+        FrameAssist fa; QVERIFY(fa.init(vk));
+        const QImage cap = noise({64, 48}, 1), net = noise({64, 48}, 2);
+        QImage to; QByteArray mv; QVERIFY(fa.prepare(cap, cap.size(), {}, true, to, mv));
+        for (float g : {1.0f, 1.8f}) QCOMPARE(vk.download(*fa.gainOnGpu(net, g)), fa.gain(net, g));
+        QImage hud(20, 12, QImage::Format_ARGB32_Premultiplied); hud.fill(QColor(14, 17, 14, 215));
+        const GpuFrame real = fa.gainOnGpu(net, 1), gen = fa.gainOnGpu(cap, 1);
+        QList<GpuFrame> f{gen, real}; fa.drawHud(f, hud, {24, 20});
+        QCOMPARE(vk.download(*real), net); // the generator's copy stays clean
+        for (int i = 0; i < 2; i++) {
+            QImage want = i ? net : cap; { QPainter p(&want); p.drawImage(24, 20, hud); }
+            const QImage got = vk.download(*f[i]);
+            for (int y = 0; y < got.height(); y++) for (int x = 0; x < got.width(); x++) {
+                const QColor a = got.pixelColor(x, y), b = want.pixelColor(x, y);
+                QVERIFY(qAbs(a.red() - b.red()) <= 2 && qAbs(a.green() - b.green()) <= 2 && qAbs(a.blue() - b.blue()) <= 2);
+            }
+        }
+    }
+    void sharedBetweenDevices() { // DLSS FG runs on a device of its own
+        VkCompute other; QString e; QVERIFY(other.init(&e));
+        VkHostBuffer mine, theirs; SharedMemory m;
+        const QImage a = noise({64, 48}, 3), b = noise({64, 48}, 4);
+        if (!vk.createSharedBuffer(mine, 64 * 48 * 4, m)) QSKIP("this driver shares no memory");
+        QVERIFY(importSharedBuffer(other.physicalDevice(), other.device(), m, &theirs.buffer, &theirs.mem));
+        auto send = [](VkCompute &from, const VkHostBuffer &fb, VkCompute &to, const VkHostBuffer &tb, const QImage &img) {
+            const GpuFrame s = from.frame(img.size()), d = to.frame(img.size());
+            from.upload(img, *s);
+            from.runOnce([&](VkCommandBuffer cb) { from.recordToShared(cb, *s, fb); });
+            to.runOnce([&](VkCommandBuffer cb) { to.recordFromShared(cb, tb, *d); });
+            return to.download(*d);
+        };
+        QCOMPARE(send(vk, mine, other, theirs, a), a);
+        QCOMPARE(send(other, theirs, vk, mine, b), b);
+        other.destroyHostBuffer(theirs); vk.destroyHostBuffer(mine);
+    }
     void alphaOpaque() { QCOMPARE(run(100, 120, 1.8f).pixelColor(3, 3).alpha(), 255); }
 };
 QTEST_MAIN(TestGain)

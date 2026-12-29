@@ -1,10 +1,14 @@
 #pragma once
 #include <QPointF>
 #include "lf_protocol.h"
+#include <memory>
 #include <QImage>
 #include <QObject>
 #include <QRect>
 #include <QSharedPointer>
+
+class VkCompute;
+struct VkTexture;
 
 // Seams of the Live Flow loop, so it can be tested without a portal, Wine or a GPU.
 class IFrameSource : public QObject {
@@ -37,6 +41,9 @@ public:
     virtual void presentImage(const QImage &rgba) = 0;
     // Frames shown in order, each not before its steady_clock instant (ns); replaces frames still waiting.
     virtual void presentFrames(const QList<QImage> &frames, const QList<qint64> &atNs) { if (!frames.isEmpty()) presentImage(frames.last()); Q_UNUSED(atNs) }
+    // The device whose textures it can show, null when it only takes images; then presentGpuFrames() is presentFrames() for those.
+    virtual VkCompute *gpu() const { return nullptr; }
+    virtual void presentGpuFrames(const QList<std::shared_ptr<VkTexture>> &, const QList<qint64> &) {}
     virtual int takeShown() { return -1; } // frames that reached the screen since the last call; -1: not counted
     virtual void hideOverlay() = 0;
     virtual void setTarget(QRect logicalRect) = 0;

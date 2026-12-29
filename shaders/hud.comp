@@ -1,0 +1,12 @@
+#version 450
+// The stats card over a frame, in place.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0, rgba8) uniform image2D uFrame;
+layout(binding = 1, rgba8) uniform readonly image2D uHud; // straight alpha
+layout(push_constant) uniform P { ivec2 at; } p;
+void main() {
+    ivec2 h = ivec2(gl_GlobalInvocationID.xy), q = h + p.at;
+    if (any(greaterThanEqual(h, imageSize(uHud))) || any(greaterThanEqual(q, imageSize(uFrame)))) return;
+    vec4 c = imageLoad(uHud, h);
+    imageStore(uFrame, q, vec4(mix(imageLoad(uFrame, q).rgb, c.rgb, c.a), 1.0));
+}

@@ -9,6 +9,9 @@ extern "C" {
 #include <QFile>
 #include <QCryptographicHash>
 #include <QFileInfo>
+#include <QDateTime>
+#include <QHash>
+#include <QMutex>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -40,7 +43,7 @@ struct Pe {
 };
 } // namespace
 
-NgxDllInfo validateNgxDll(const QString &path) {
+static NgxDllInfo readNgxDll(const QString &path) {
     NgxDllInfo info;
     QFile f(path);
     if (!f.exists()) { info.error = QCoreApplication::translate("NgxDll", "The file does not exist."); return info; }
@@ -200,6 +203,18 @@ void downloadSrFile(QNetworkAccessManager *net, const QString &dir, bool native,
                     const std::function<void(bool ok, const QString &err)> &done) {
     downloadTo(net, QUrl(native ? kSrLibUrl : kSrDllUrl), dir + '/' + (native ? kSrLibName : "nvngx_dlss.dll"), progress,
                [dir, native, done](bool ok, const QString &err) { done(ok && srReady(dir, native), err); });
+}
+
+// Reading hundreds of MB takes a good part of a second, on every start: a file that did not change is read once.
+NgxDllInfo validateNgxDll(const QString &path) {
+    static QMutex mx;
+    static QHash<QString, NgxDllInfo> known;
+    const QFileInfo f(path);
+    const QString key = QString("%1|%2|%3").arg(f.canonicalFilePath()).arg(f.size()).arg(f.lastModified().toMSecsSinceEpoch());
+    { QMutexLocker l(&mx); if (known.contains(key)) return known.value(key); }
+    const NgxDllInfo info = readNgxDll(path);
+    if (info.ok) { QMutexLocker l(&mx); known.insert(key, info); }
+    return info;
 }
 
 NrRelease pickNrRelease(const QByteArray &releasesJson) {

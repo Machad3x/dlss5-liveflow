@@ -67,6 +67,7 @@ private:
     void save();
     QTimer m_saveSoon; // a slider being dragged: saved once it rests
     void restartIfOn();
+    void applyFrameGen(); // to a running Live Flow, without stopping the network
     void showState(LiveFlow::State st, const QString &msg);
     QWidget *appMenuButton();
     LiveFlow *m_lf;
@@ -128,5 +129,7 @@ private:
     Settings m_preGameOverride; // the user's settings as they were before the first game profile took over
     Settings m_appliedProfile;  // m_s as the profile left it: fields still equal to it were not touched by the user
     class QAction *m_saveGame = nullptr, *m_delGame = nullptr;
+    void makeTray();
     QSystemTrayIcon *m_tray = nullptr;
+    bool m_wantsTray = false; // minimized only until there is a tray
 };

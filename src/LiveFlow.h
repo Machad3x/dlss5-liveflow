@@ -56,6 +56,7 @@ public:
     // Motion, gain and FLOW MFG on this device (start() does it; tools running run() directly may too).
     void attachGpu(VkCompute &vk);
     void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
+    void changeFrameGen(bool on, int multiplier, const QString &engine); // while running: the network goes on
     int frameGenMultiplier() const { return m_fgMult; } // within what the generator can do once attachGpu() ran
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
     void setHud(const Settings &s) { m_hudOn = s.hudOn(); m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!m_hudOn) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
@@ -66,7 +67,7 @@ signals:
     void stateChanged(LiveFlow::State state, QString message);
     void stats(double fps, double netMs, QSize size, double shownFps); // the last second; shownFps counts the generated frames too
     void restoreTokenChanged(QByteArray token);
-    void notice(QString message); // something the user should know; Live Flow keeps running
+    void notice(QString message); // what the user should know while Live Flow keeps running; empty: nothing (any more)
     void targetClass(QString resourceClass); // window mode: the captured window's class, for per-game presets
 private:
     void setState(State s, const QString &msg = {});
@@ -94,7 +95,11 @@ private:
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
     std::unique_ptr<FrameAssist> m_assist;
     std::unique_ptr<IFrameGen> m_gen; // FLOW MFG or DLSS FG; absent without a GPU
-    QString m_genNotice; // why m_gen is not the engine that was chosen
+    VkCompute *m_gpu = nullptr; // what attachGpu() got
+    void makeGenerator();
+    void showNotices();
+    bool m_fgFresh = false; // the generator starts its history over with the next frame
+    QString m_genNotice, m_runNotice; // why m_gen is not the engine that was chosen; why Proton runs the network
     QString m_fgEngine = "flow";
     FramePacer m_pacer;
     qint64 m_refreshNs = 16666667; // of the monitor the overlay is on; handed to m_pacer with each frame

@@ -2,6 +2,8 @@
 #include <vulkan/vulkan.h> // before Qt: its Vulkan headers turn the prototypes off
 #include "DlssFg.h"
 #include "NgxDll.h"
+#include "SharedMemory.h"
+#include "VkCompute.h"
 #include "nvsdk_ngx_vk.h"
 #include "nvsdk_ngx_helpers_vk.h"
 #include "nvsdk_ngx_helpers_dlssg_vk.h"
@@ -43,6 +45,11 @@ struct DlssFg::Impl {
     VkBuffer buf = VK_NULL_HANDLE;
     VkDeviceMemory bufMem = VK_NULL_HANDLE;
     void *map = nullptr;
+    VkCompute *app = nullptr;
+    bool share = false; // frames come and go in the two buffers below, the app device's and this one's view of each
+    VkHostBuffer appIn, appOut;
+    VkBuffer in = VK_NULL_HANDLE, outBuf = VK_NULL_HANDLE;
+    VkDeviceMemory inMem = VK_NULL_HANDLE, outMem = VK_NULL_HANDLE;
     quint64 frameId = 0;
     bool primed = false; // NGX has seen a frame since the last reset
 
@@ -84,6 +91,9 @@ struct DlssFg::Impl {
         for (Image *i : {&back, &depth, &mv, &out}) freeImage(*i);
         if (buf) vkDestroyBuffer(dev, buf, nullptr), buf = VK_NULL_HANDLE;
         if (bufMem) vkFreeMemory(dev, bufMem, nullptr), bufMem = VK_NULL_HANDLE, map = nullptr;
+        for (VkBuffer *b : {&in, &outBuf}) if (*b) vkDestroyBuffer(dev, *b, nullptr), *b = VK_NULL_HANDLE;
+        for (VkDeviceMemory *m : {&inMem, &outMem}) if (*m) vkFreeMemory(dev, *m, nullptr), *m = VK_NULL_HANDLE;
+        if (app) for (VkHostBuffer *b : {&appIn, &appOut}) app->destroyHostBuffer(*b);
         size = {};
         primed = false;
     }
@@ -106,6 +116,36 @@ struct DlssFg::Impl {
         b.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT, b.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
     }
+    void handOver(VkBuffer b, uint32_t from, uint32_t to) { // a shared buffer, from or to the app's device
+        VkBufferMemoryBarrier m{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER};
+        m.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT, m.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+        m.srcQueueFamilyIndex = from, m.dstQueueFamilyIndex = to, m.buffer = b, m.size = VK_WHOLE_SIZE;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 0, nullptr, 1, &m, 0, nullptr);
+    }
+    // The two shared buffers, and a picture there and back: a driver that shares memory wrongly must not reach the screen.
+    bool shareBuffers(VkDeviceSize bytes) {
+        SharedMemory a, b;
+        const bool made = app->createSharedBuffer(appIn, bytes, a) && app->createSharedBuffer(appOut, bytes, b);
+        const bool gotIn = importSharedBuffer(pd, dev, a, &in, &inMem), gotOut = importSharedBuffer(pd, dev, b, &outBuf, &outMem);
+        if (!made || !gotIn || !gotOut) return false;
+        QImage probe(size, QImage::Format_RGBA8888);
+        for (int y = 0; y < probe.height(); y++) {
+            auto *p = reinterpret_cast<quint32 *>(probe.scanLine(y));
+            for (int x = 0; x < probe.width(); x++) p[x] = quint32(y * probe.width() + x) * 2654435761u;
+        }
+        const GpuFrame f = app->frame(size);
+        if (!f || !app->upload(probe, *f) || !app->runOnce([&](VkCommandBuffer cb) { app->recordToShared(cb, *f, appIn); })) return false;
+        const VkBufferCopy all{0, 0, bytes};
+        begin();
+        handOver(in, VK_QUEUE_FAMILY_EXTERNAL, qf);
+        vkCmdCopyBuffer(cmd, in, outBuf, 1, &all);
+        handOver(outBuf, qf, VK_QUEUE_FAMILY_EXTERNAL);
+        if (!submit()) return false;
+        const GpuFrame back = app->frame(size);
+        if (!back || !app->runOnce([&](VkCommandBuffer cb) { app->recordFromShared(cb, appOut, *back); })) return false;
+        return app->download(*back) == probe;
+    }
+    bool evaluate(int i, int count, bool first, VkBuffer from, VkBuffer to);
     // The feature and its images at this size (NGX's feature is created for one output size).
     bool resize(QSize s) {
         freeSized();
@@ -144,7 +184,9 @@ struct DlssFg::Impl {
         NVSDK_NGX_Parameter_SetUI(params, NVSDK_NGX_DLSSG_Parameter_DynamicResolution, 0u);
         begin();
         const NVSDK_NGX_Result r = NGX_VK_CREATE_DLSSG(cmd, 1, 1, &feature, params, &cp);
-        return submit() && NVSDK_NGX_SUCCEED(r) && feature;
+        if (!submit() || NVSDK_NGX_FAILED(r) || !feature) return false;
+        share = share && shareBuffers(bytes);
+        return true;
     }
 };
 
@@ -162,7 +204,7 @@ DlssFg::~DlssFg() {
 
 int DlssFg::maxMultiplier() const { return int(d->multiMax) + 1; }
 
-bool DlssFg::init(const QString &runtimeDir, QString *why) {
+bool DlssFg::init(const QString &runtimeDir, QString *why, VkCompute *shared) {
     auto fail = [why](const QString &m) { if (why) *why = m; return false; };
     if (!fgLibValid(runtimeDir)) // missing, cut short or not NVIDIA's file: it never gets loaded
         return fail(QCoreApplication::translate("DlssFg", "DLSS Frame Generation is not downloaded."));
@@ -207,7 +249,7 @@ bool DlssFg::init(const QString &runtimeDir, QString *why) {
     std::vector<VkExtensionProperties> all(nall);
     vkEnumerateDeviceExtensionProperties(d->pd, nullptr, &nall, all.data());
     auto has = [&](const char *n) { for (auto &e : all) if (!strcmp(e.extensionName, n)) return true; return false; };
-    std::vector<std::string> want = {"VK_NVX_binary_import", "VK_NVX_image_view_handle", "VK_KHR_push_descriptor"};
+    std::vector<std::string> want = {"VK_NVX_binary_import", "VK_NVX_image_view_handle", "VK_KHR_push_descriptor", "VK_KHR_external_memory_fd"};
     { uint32_t n = 0; VkExtensionProperties *p = nullptr;
       if (NVSDK_NGX_SUCCEED(NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements(d->inst, d->pd, &disc, &n, &p)))
           for (uint32_t i = 0; i < n && p; i++) want.push_back(p[i].extensionName); }
@@ -258,7 +300,43 @@ bool DlssFg::init(const QString &runtimeDir, QString *why) {
         return fail(QCoreApplication::translate("DlssFg", "This GPU or driver does not offer DLSS Frame Generation (on RTX 20/30 it needs dlssg-open, built with the app)."));
     d->multiMax = qMax(1u, d->multiMax);
     if (NVSDK_NGX_FAILED(NVSDK_NGX_VULKAN_AllocateParameters(&d->params)) || !d->params) return fail("NGX parameters");
+    d->app = shared;
+    d->share = shared != nullptr; // resize() finds out whether it works
     return true;
+}
+
+// Generated frame i of count into `to`; `from` is the new back buffer, given with the first one. Both are cur-sized RGBA8.
+bool DlssFg::Impl::evaluate(int i, int count, bool first, VkBuffer from, VkBuffer to) {
+    const uint32_t w = uint32_t(size.width()), h = uint32_t(size.height());
+    VkBufferImageCopy reg{};
+    reg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    reg.imageExtent = {w, h, 1};
+    static const float ident[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
+    begin();
+    if (from) {
+        if (from == in) handOver(from, VK_QUEUE_FAMILY_EXTERNAL, qf);
+        vkCmdCopyBufferToImage(cmd, from, back.image, VK_IMAGE_LAYOUT_GENERAL, 1, &reg);
+    }
+    toGeneral(back, VK_IMAGE_LAYOUT_GENERAL);
+    NVSDK_NGX_VK_DLSSG_Eval_Params ep{};
+    ep.pBackbuffer = &back.res, ep.pDepth = &depth.res, ep.pMVecs = &mv.res, ep.pOutputInterpFrame = &out.res;
+    NVSDK_NGX_DLSSG_Opt_Eval_Params o{};
+    o.multiFrameCount = unsigned(count), o.multiFrameIndex = unsigned(i);
+    memcpy(o.cameraViewToClip, ident, sizeof ident), memcpy(o.clipToCameraView, ident, sizeof ident);
+    memcpy(o.clipToLensClip, ident, sizeof ident), memcpy(o.clipToPrevClip, ident, sizeof ident), memcpy(o.prevClipToClip, ident, sizeof ident);
+    o.mvecScale[0] = 1.0f / w, o.mvecScale[1] = 1.0f / h;
+    o.cameraUp[1] = 1, o.cameraRight[0] = 1, o.cameraFwd[2] = 1;
+    o.cameraNear = 0.1f, o.cameraFar = 1000.0f, o.cameraFOV = 1.0f, o.cameraAspectRatio = float(w) / h;
+    o.cameraMotionIncluded = true;
+    o.reset = first;
+    o.mvecsSubrectSize = {w, h};
+    o.depthSubrectSize = o.backbufferSubrectSize = o.outputInterpSubrectSize = o.mvecsSubrectSize;
+    NVSDK_NGX_Parameter_SetULL(params, NVSDK_NGX_DLSSG_Parameter_BackbufferFrameID, frameId);
+    const NVSDK_NGX_Result r = NGX_VK_EVALUATE_DLSSG(cmd, feature, params, &ep, &o);
+    toGeneral(out, VK_IMAGE_LAYOUT_GENERAL);
+    vkCmdCopyImageToBuffer(cmd, out.image, VK_IMAGE_LAYOUT_GENERAL, to, 1, &reg);
+    if (to == outBuf) handOver(to, qf, VK_QUEUE_FAMILY_EXTERNAL);
+    return submit() && NVSDK_NGX_SUCCEED(r);
 }
 
 QList<QImage> DlssFg::generate(const QImage &real, int count, double, bool reset) {
@@ -267,42 +345,41 @@ QList<QImage> DlssFg::generate(const QImage &real, int count, double, bool reset
     const QImage cur = real.format() == QImage::Format_RGBA8888 ? real : real.convertToFormat(QImage::Format_RGBA8888);
     if (cur.size() != d->size && !d->resize(cur.size())) { d->freeSized(); return {}; }
     count = qMin(count, int(d->multiMax));
-    VkBufferImageCopy reg{};
-    reg.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    reg.imageExtent = {uint32_t(cur.width()), uint32_t(cur.height()), 1};
-    static const float ident[4][4] = {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
     const bool first = reset || !d->primed;
     ++d->frameId;
+    // the buffer carries the back buffer in and each generated frame out
+    for (int y = 0; y < cur.height(); y++)
+        memcpy(static_cast<uchar *>(d->map) + qsizetype(y) * cur.width() * 4, cur.constScanLine(y), size_t(cur.width()) * 4);
     QList<QImage> frames;
     for (int i = 1; i <= (first ? 1 : count); i++) { // first: NGX only takes the frame in
-        // the buffer carries the back buffer in and each generated frame out
-        for (int y = 0; y < cur.height(); y++)
-            memcpy(static_cast<uchar *>(d->map) + qsizetype(y) * cur.width() * 4, cur.constScanLine(y), size_t(cur.width()) * 4);
-        d->begin();
-        vkCmdCopyBufferToImage(d->cmd, d->buf, d->back.image, VK_IMAGE_LAYOUT_GENERAL, 1, &reg);
-        d->toGeneral(d->back, VK_IMAGE_LAYOUT_GENERAL);
-        NVSDK_NGX_VK_DLSSG_Eval_Params ep{};
-        ep.pBackbuffer = &d->back.res, ep.pDepth = &d->depth.res, ep.pMVecs = &d->mv.res, ep.pOutputInterpFrame = &d->out.res;
-        NVSDK_NGX_DLSSG_Opt_Eval_Params o{};
-        o.multiFrameCount = unsigned(count), o.multiFrameIndex = unsigned(i);
-        memcpy(o.cameraViewToClip, ident, sizeof ident), memcpy(o.clipToCameraView, ident, sizeof ident);
-        memcpy(o.clipToLensClip, ident, sizeof ident), memcpy(o.clipToPrevClip, ident, sizeof ident), memcpy(o.prevClipToClip, ident, sizeof ident);
-        o.mvecScale[0] = 1.0f / cur.width(), o.mvecScale[1] = 1.0f / cur.height();
-        o.cameraUp[1] = 1, o.cameraRight[0] = 1, o.cameraFwd[2] = 1;
-        o.cameraNear = 0.1f, o.cameraFar = 1000.0f, o.cameraFOV = 1.0f, o.cameraAspectRatio = float(cur.width()) / cur.height();
-        o.cameraMotionIncluded = true;
-        o.reset = first;
-        o.mvecsSubrectSize = {uint32_t(cur.width()), uint32_t(cur.height())};
-        o.depthSubrectSize = o.backbufferSubrectSize = o.outputInterpSubrectSize = o.mvecsSubrectSize;
-        NVSDK_NGX_Parameter_SetULL(d->params, NVSDK_NGX_DLSSG_Parameter_BackbufferFrameID, d->frameId);
-        const NVSDK_NGX_Result r = NGX_VK_EVALUATE_DLSSG(d->cmd, d->feature, d->params, &ep, &o);
-        d->toGeneral(d->out, VK_IMAGE_LAYOUT_GENERAL);
-        vkCmdCopyImageToBuffer(d->cmd, d->out.image, VK_IMAGE_LAYOUT_GENERAL, d->buf, 1, &reg);
-        if (!d->submit() || NVSDK_NGX_FAILED(r)) { d->freeSized(); return {}; }
+        if (!d->evaluate(i, count, first, i == 1 ? d->buf : VK_NULL_HANDLE, d->buf)) { d->freeSized(); return {}; }
         if (first) continue;
         QImage f(cur.size(), QImage::Format_RGBA8888);
         for (int y = 0; y < cur.height(); y++)
             memcpy(f.scanLine(y), static_cast<const uchar *>(d->map) + qsizetype(y) * cur.width() * 4, size_t(cur.width()) * 4);
+        frames << f;
+    }
+    d->primed = true;
+    return frames;
+}
+
+bool DlssFg::onGpu() const { return d->share; }
+
+QList<GpuFrame> DlssFg::generateOnGpu(const GpuFrame &real, int count, double, bool reset) {
+    if (!d->params || !real) return {};
+    if (count < 1) { d->primed = false; return {}; }
+    if (real->size != d->size && !d->resize(real->size)) { d->freeSized(); return {}; }
+    if (!d->share) return {}; // found out just now: from the next frame on, through the host
+    count = qMin(count, int(d->multiMax));
+    const bool first = reset || !d->primed;
+    ++d->frameId;
+    if (!d->app->runOnce([&](VkCommandBuffer cb) { d->app->recordToShared(cb, *real, d->appIn); })) return {};
+    QList<GpuFrame> frames;
+    for (int i = 1; i <= (first ? 1 : count); i++) {
+        if (!d->evaluate(i, count, first, i == 1 ? d->in : VK_NULL_HANDLE, d->outBuf)) { d->freeSized(); return {}; }
+        if (first) continue;
+        const GpuFrame f = d->app->frame(real->size);
+        if (!f || !d->app->runOnce([&](VkCommandBuffer cb) { d->app->recordFromShared(cb, d->appOut, *f); })) return {};
         frames << f;
     }
     d->primed = true;
@@ -315,10 +392,12 @@ QList<QImage> DlssFg::generate(const QImage &real, int count, double, bool reset
 struct DlssFg::Impl {};
 DlssFg::DlssFg() : d(std::make_unique<Impl>()) {}
 DlssFg::~DlssFg() = default;
-bool DlssFg::init(const QString &, QString *why) {
+bool DlssFg::init(const QString &, QString *why, VkCompute *) {
     if (why) *why = QCoreApplication::translate("DlssFg", "This build has no DLSS Frame Generation.");
     return false;
 }
 QList<QImage> DlssFg::generate(const QImage &, int, double, bool) { return {}; }
+bool DlssFg::onGpu() const { return false; }
+QList<GpuFrame> DlssFg::generateOnGpu(const GpuFrame &, int, double, bool) { return {}; }
 int DlssFg::maxMultiplier() const { return 1; }
 #endif

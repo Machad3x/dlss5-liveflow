@@ -3,14 +3,12 @@ find_program(GLSLC glslc REQUIRED)
 set(SPV_DIR ${CMAKE_BINARY_DIR}/spv)
 file(MAKE_DIRECTORY ${SPV_DIR})
 set(SPV_FILES "")
-add_custom_command(OUTPUT ${SPV_DIR}/gain.spv
-    COMMAND ${GLSLC} --target-env=vulkan1.2 ${CMAKE_SOURCE_DIR}/shaders/gain.comp -o ${SPV_DIR}/gain.spv
-    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/gain.comp VERBATIM)
-list(APPEND SPV_FILES ${SPV_DIR}/gain.spv)
-add_custom_command(OUTPUT ${SPV_DIR}/downscale.spv
-    COMMAND ${GLSLC} --target-env=vulkan1.2 ${CMAKE_SOURCE_DIR}/shaders/downscale.comp -o ${SPV_DIR}/downscale.spv
-    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/downscale.comp VERBATIM)
-list(APPEND SPV_FILES ${SPV_DIR}/downscale.spv)
+foreach(shader gain downscale hud)
+    add_custom_command(OUTPUT ${SPV_DIR}/${shader}.spv
+        COMMAND ${GLSLC} --target-env=vulkan1.2 ${CMAKE_SOURCE_DIR}/shaders/${shader}.comp -o ${SPV_DIR}/${shader}.spv
+        DEPENDS ${CMAKE_SOURCE_DIR}/shaders/${shader}.comp VERBATIM)
+    list(APPEND SPV_FILES ${SPV_DIR}/${shader}.spv)
+endforeach()
 foreach(pass down0 down search up refine fill out)
     string(TOUPPER ${pass} PASS)
     add_custom_command(OUTPUT ${SPV_DIR}/est_${pass}.spv

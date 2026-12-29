@@ -164,19 +164,31 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     nvk->detect();
     showState(m_lf->state(), {}); // a window made again (another language) while Live Flow runs
 
-    if (QSystemTrayIcon::isSystemTrayAvailable()) {
-        m_tray = new QSystemTrayIcon(appIcon(), this);
-        auto *menu = new QMenu(this);
-        menu->addAction(tr("Turn on/off"), this, &MainWindow::toggle);
-        menu->addAction(tr("Open"), this, &MainWindow::bringUp);
-        menu->addAction(tr("Quit"), qApp, &QApplication::quit);
-        m_tray->setContextMenu(menu);
-        m_tray->setToolTip("DLSS 5 Live Flow");
-        connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
-            if (r == QSystemTrayIcon::Trigger) { if (isVisible()) hide(); else bringUp(); }
+    makeTray();
+    if (!m_tray) { // started with the session: the desktop may bring its tray up after the app
+        auto *t = new QTimer(this);
+        connect(t, &QTimer::timeout, this, [this, t, tries = 0]() mutable {
+            makeTray();
+            if (m_tray && m_wantsTray && isMinimized()) hide();
+            if (m_tray || ++tries == 60) t->deleteLater();
         });
-        m_tray->show();
+        t->start(2000);
     }
+}
+
+void MainWindow::makeTray() {
+    if (!QSystemTrayIcon::isSystemTrayAvailable()) return;
+    m_tray = new QSystemTrayIcon(appIcon(), this);
+    auto *menu = new QMenu(this);
+    menu->addAction(tr("Turn on/off"), this, &MainWindow::toggle);
+    menu->addAction(tr("Open"), this, &MainWindow::bringUp);
+    menu->addAction(tr("Quit"), qApp, &QApplication::quit);
+    m_tray->setContextMenu(menu);
+    m_tray->setToolTip("DLSS 5 Live Flow");
+    connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason r) {
+        if (r == QSystemTrayIcon::Trigger) { if (isVisible()) hide(); else bringUp(); }
+    });
+    m_tray->show();
 }
 
 // Name, on/off and state, then home and the stages in the frame's order, then the menu.
@@ -609,11 +621,7 @@ void MainWindow::wire() {
     connect(m_fg, &QCheckBox::toggled, this, [this](bool on) { setFrameGen(on, m_s.fgMultiplier); });
     connect(m_mult, &QComboBox::currentIndexChanged, this, [this](int i) { setFrameGen(m_s.fgEnabled, i + 2); });
     connect(m_fgEngine, &QComboBox::currentIndexChanged, this, [this] { chooseFgEngine(m_fgEngine->currentData().toString()); });
-    connect(m_lf, &LiveFlow::notice, this, [this](const QString &m) {
-        const QString before = m_notice->isHidden() ? QString() : m_notice->text(); // two can hold at once
-        m_notice->setText(before.isEmpty() || before.contains(m) ? (before.isEmpty() ? m : before) : before + '\n' + m);
-        m_notice->show();
-    });
+    connect(m_lf, &LiveFlow::notice, this, [this](const QString &m) { m_notice->setText(m); m_notice->setVisible(!m.isEmpty()); });
     connect(m_hud, &QCheckBox::toggled, this, &MainWindow::setHudOn);
     applyGpuAuto();
 }
@@ -679,7 +687,12 @@ void MainWindow::setFrameGen(bool on, int multiplier) {
     m_s.fgEnabled = on; m_s.fgMultiplier = multiplier;
     save(); showFrameGen();
     if (on && !was && m_s.fgEngine == "dlss") chooseFgEngine("dlss"); // may need the restart for dlssg-open
-    else if (on || was) restartIfOn();
+    else if (on || was) applyFrameGen();
+}
+
+void MainWindow::applyFrameGen() {
+    if (!m_updating && m_lf->state() == LiveFlow::State::Running) m_lf->changeFrameGen(m_s.fgEnabled, m_s.fgMultiplier, m_s.fgEngine);
+    else restartIfOn();
 }
 
 void MainWindow::setHudOn(bool on) {
@@ -743,9 +756,9 @@ void MainWindow::fillMonitors() {
     m_monitor->setCurrentIndex(qMax(0, i));
 }
 
-void MainWindow::showInTray() { if (!m_tray) showMinimized(); }
+void MainWindow::showInTray() { m_wantsTray = true; if (!m_tray) showMinimized(); }
 
-void MainWindow::bringUp() { setWindowState(windowState() & ~Qt::WindowMinimized); show(); raise(); activateWindow(); }
+void MainWindow::bringUp() { m_wantsTray = false; setWindowState(windowState() & ~Qt::WindowMinimized); show(); raise(); activateWindow(); }
 
 void MainWindow::toggle() {
     if (m_lf->state() == LiveFlow::State::Running || m_lf->state() == LiveFlow::State::Starting) m_lf->stop();
@@ -1109,7 +1122,7 @@ void MainWindow::showFgNote(const QString &engine) {
 
 void MainWindow::chooseFgEngine(const QString &engine) {
     auto showNote = [this, engine] { showFgNote(engine); showFrameGen(); };
-    if (engine != "dlss") { m_s.fgEngine = engine; save(); showNote(); restartIfOn(); return; }
+    if (engine != "dlss") { m_s.fgEngine = engine; save(); showNote(); applyFrameGen(); return; }
     const QString lib = dlssFgDir() + "/" + kFgLibName;
     if (!fgLibValid(dlssFgDir())) {
         m_fgDownloading = true; m_fgEngine->setEnabled(false);
@@ -1131,5 +1144,5 @@ void MainWindow::chooseFgEngine(const QString &engine) {
         QTimer::singleShot(300, this, [] { QStringList args = QCoreApplication::arguments(); args.removeAll("--tray"); dlssgOpenRelaunch(args); });
         return;
     }
-    restartIfOn();
+    applyFrameGen();
 }

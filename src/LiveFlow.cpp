@@ -320,35 +320,51 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
     const double trip = (m_clock.nsecsElapsed() - m_sentAt) / 1e6;
     m_turnMs = m_turnMs > 0 ? m_turnMs * 0.8 + trip * 0.2 : trip;
     const bool newer = m_prepSeq != sent->seq; // the assist has moved on to the next frame
-    struct Shown { QList<QImage> frames; QList<qint64> at; double ms = 0; };
+    const bool reset = sent->reset || (m_fgMult > 1 && std::exchange(m_fgFresh, false));
+    struct Shown { QList<QImage> frames; QList<GpuFrame> onGpu; QList<qint64> at; double ms = 0; }; // frames in one of the two
     auto r = std::make_shared<Shown>();
     const qint64 arrived = std::chrono::steady_clock::now().time_since_epoch().count();
-    runGpu([this, r, img, arrived, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, reset = sent->reset, newer, hud = hudOn() ? m_hudImg : QImage()] {
+    const bool sameGpu = m_assist && m_overlay && m_overlay->gpu() == m_assist->gpu();
+    runGpu([this, r, img, arrived, sameGpu, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, reset, newer, hud = hudOn() ? m_hudImg : QImage()] {
         const qint64 t0 = m_clock.nsecsElapsed();
-        const QImage shown = m_assist ? m_assist->gain(img, intensity, newer) : img;
-        QList<QImage> &frames = r->frames;
-        QList<qint64> &at = r->at;
+        const QPoint hudAt(24, 20);
+        int n = 1;
         if (m_gen && mult > 1) {
             // FLOW MFG: the frames between the last real frame and this one, paced over one real interval
             m_pacer.setRefreshNs(refresh);
             m_pacer.onRealFrame(arrived);
-            const int n = m_pacer.frames(mult);
-            frames = m_gen->generate(shown, n - 1, m_pacer.intervalNs() / 1e9, reset);
-            if (frames.size() != n - 1) frames.clear();
+            n = m_pacer.frames(mult);
+        }
+        const bool generate = m_gen && mult > 1;
+        const double interval = m_pacer.intervalNs() / 1e9;
+        // on the card from here to the screen, when the generator and the overlay can
+        GpuFrame real;
+        if (sameGpu && (!generate || m_gen->onGpu())) real = m_assist->gainOnGpu(img, intensity, newer);
+        if (real) {
+            if (generate) r->onGpu = m_gen->generateOnGpu(real, n - 1, interval, reset);
+            if (r->onGpu.size() != n - 1) r->onGpu.clear();
+            r->onGpu << real;
+            if (!hud.isNull()) m_assist->drawHud(r->onGpu, hud, hudAt); // after the generator: the text never goes into the network
+        } else {
+            const QImage shown = m_assist ? m_assist->gain(img, intensity, newer) : img;
+            if (generate) r->frames = m_gen->generate(shown, n - 1, interval, reset);
+            if (r->frames.size() != n - 1) r->frames.clear();
+            r->frames << shown;
+            if (!hud.isNull())
+                for (QImage &f : r->frames) { QPainter p(&f); p.drawImage(hudAt, hud); }
         }
         r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
-        frames << shown;
-        if (!hud.isNull()) // over the frames, after the generator: the text never goes into the network
-            for (QImage &f : frames) { QPainter p(&f); p.drawImage(24, 20, hud); }
         // timed once they are ready: from the arrival, the first ones would already be late
-        if (frames.size() > 1) at = m_pacer.schedule(int(frames.size()), std::chrono::steady_clock::now().time_since_epoch().count());
-        else at = {0};
+        const int count = int(real ? r->onGpu.size() : r->frames.size());
+        if (count > 1) r->at = m_pacer.schedule(count, std::chrono::steady_clock::now().time_since_epoch().count());
+        else r->at = {0};
     }, [this, r, gpuMs, sent, size = img.size()] {
         if (m_state != State::Running) return;
         m_assistMs = sent->ms + r->ms;
         m_sumPrep += sent->ms; m_sumPost += r->ms;
-        m_shownFrames += int(r->frames.size());
-        if (m_overlay) m_overlay->presentFrames(r->frames, r->at);
+        m_shownFrames += int(r->at.size());
+        if (m_overlay && !r->onGpu.isEmpty()) m_overlay->presentGpuFrames(r->onGpu, r->at);
+        else if (m_overlay) m_overlay->presentFrames(r->frames, r->at);
         m_frames++; m_netMs = gpuMs; m_size = size;
         m_latencyMs = (m_clock.nsecsElapsed() - sent->takenAt) / 1e6; // capture to processed: the closest thing to input latency an external app can see
         prepareNext();
@@ -392,6 +408,7 @@ void LiveFlow::start(const Settings &s) {
     m_params = s.params;
     setFrameGen(s.fgEnabled, s.fgMultiplier);
     setFrameGenEngine(s.fgEngine);
+    m_runNotice.clear();
     setPasses(s.passes);
     setResScale(s.netScale());
     setUpscaler(s.upscaler);
@@ -439,7 +456,8 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         QMetaObject::invokeMethod(this, [this, again, label = wine.label, gen = m_startGen] { // not inside the worker's own signal
             if (gen != m_startGen || m_state != State::Starting) return;
             start(again);
-            emit notice(QCoreApplication::translate("LiveFlow", "The network did not start without Proton. Using %1.").arg(label));
+            m_runNotice = QCoreApplication::translate("LiveFlow", "The network did not start without Proton. Using %1.").arg(label);
+            showNotices();
         }, Qt::QueuedConnection);
     };
     QString err;
@@ -557,11 +575,37 @@ void LiveFlow::attachGpu(VkCompute &vk) {
         m_assist = std::make_unique<FrameAssist>();
         if (!m_assist->init(vk)) { m_assist.reset(); log("motion estimate unavailable - running without it"); }
     }
+    m_gpu = &vk;
+    makeGenerator();
+    showNotices();
+    setRefresh(QGuiApplication::primaryScreen());
+}
+
+void LiveFlow::changeFrameGen(bool on, int multiplier, const QString &engine) {
+    m_gpuJob.waitForFinished(); // nothing uses the generator now, and only this thread starts jobs
+    setFrameGen(on, multiplier);
+    setFrameGenEngine(engine);
+    m_fgFresh = true; // the last frame it saw may be old
+    if (m_gpu) makeGenerator();
+    showNotices();
+    if (m_hideTimer.isActive()) m_hideTimer.start(); // starting a generator takes a while: not the network's fault
+    log(QString("frame generation changed: x%1 %2").arg(m_fgMult).arg(m_fgEngine));
+}
+
+void LiveFlow::showNotices() {
+    QStringList l{m_runNotice, m_fgMult > 1 ? m_genNotice : QString()};
+    l.removeAll({});
+    emit notice(l.join('\n'));
+}
+
+// The generator for the engine chosen, or the one kept from before; within its limits.
+void LiveFlow::makeGenerator() {
+    VkCompute &vk = *m_gpu;
     if (!m_gen) m_genNotice.clear();
     if (!m_gen && m_fgMult > 1 && m_fgEngine == "dlss") {
         auto g = std::make_unique<DlssFg>();
         QString why;
-        if (g->init(dlssFgDir(), &why)) {
+        if (g->init(dlssFgDir(), &why, &vk)) {
             if (g->maxMultiplier() < m_fgMult) log(QString("DLSS FG: at most x%1 on this GPU").arg(g->maxMultiplier()));
             log(QString("frame generation: DLSS FG (max x%1%2)").arg(g->maxMultiplier()).arg(dlssgOpenActive() ? ", dlssg-open" : ""));
             m_gen = std::move(g);
@@ -589,8 +633,6 @@ void LiveFlow::attachGpu(VkCompute &vk) {
     }
     // on every start, not only when the generator is made: it is kept from one to the next
     if (m_gen) m_fgMult = qMin(m_fgMult, m_gen->maxMultiplier());
-    if (m_gen && m_fgMult > 1 && !m_genNotice.isEmpty()) emit notice(m_genNotice);
-    setRefresh(QGuiApplication::primaryScreen());
 }
 
 void LiveFlow::setRefresh(const QScreen *screen) {
@@ -604,6 +646,6 @@ LiveFlow::~LiveFlow() {
 
 void LiveFlow::releaseGpu() {
     // in this order: everything holding Vulkan objects goes before the device itself
-    m_gen.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset();
+    m_gen.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset(); m_gpu = nullptr;
     m_gpuLost = false;
 }

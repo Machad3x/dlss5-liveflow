@@ -24,6 +24,8 @@ public:
     void setFullScreen(QScreen *screen); // the whole of that monitor (the primary when null)
     void presentImage(const QImage &rgba) override; // newest image wins; returns immediately
     void presentFrames(const QList<QImage> &frames, const QList<qint64> &atNs) override;
+    VkCompute *gpu() const override { return m_vk; }
+    void presentGpuFrames(const QList<GpuFrame> &frames, const QList<qint64> &atNs) override;
     int takeShown() override { return m_shown.exchange(0); }
     void hideOverlay() override;
     // Window mode: draw nothing until setTarget() gets a window rect (also after it is minimized).
@@ -43,7 +45,8 @@ private:
     // --- shared with the present thread (guarded by m_mx)
     std::mutex m_mx;
     std::condition_variable m_cv, m_doneCv;
-    struct Timed { QImage img; qint64 at; };
+    struct Timed { QImage img; GpuFrame tex; qint64 at; }; // one of the two
+    void enqueue(std::deque<Timed> frames);
     std::deque<Timed> m_queue; // guarded by m_mx
     std::atomic<int> m_shown{0};
     bool m_hideWhenReleased = false; // guarded by m_mx
@@ -57,7 +60,7 @@ private:
     bool ensureSwapchain(QSize px);
     void destroySwapchain();
     void idle();
-    bool draw(const QImage *img);
+    bool draw(const Timed *f);
     bool failGpu(); // false
     std::thread m_thread;
     PFN_vkCreateSwapchainKHR m_createSwapchain = nullptr;
@@ -78,5 +81,7 @@ private:
     int m_frame = 0;
     bool m_gpuFailed = false; // a submit failed to enqueue: this frame's fence will never be signalled, stop waiting on it
     VkTexture m_tex;       // last uploaded frame (re-presented on moves/resizes)
+    GpuFrame m_shownTex;   // the same when it came as a texture; else null and m_tex has it
+    GpuFrame m_held[kFrames]; // what each submit reads, until its fence
     VkHostBuffer m_staging;
 };
