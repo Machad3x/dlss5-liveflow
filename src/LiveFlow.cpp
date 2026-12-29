@@ -89,6 +89,15 @@ QString workerExePath() {
     return {};
 }
 
+QString nativeWorkerPath() {
+    const QString dir = QCoreApplication::applicationDirPath();
+    for (const QString &p : {dir + "/dlss5-net", dir + "/../lib/dlss5-liveflow/dlss5-net"})
+        if (QFileInfo(p).isExecutable()) return QFileInfo(p).canonicalFilePath();
+    return {};
+}
+
+QList<WineInfo> findRunners() { return findRunners(findWines(), !nativeWorkerPath().isEmpty()); }
+
 LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     qRegisterMetaType<QSharedPointer<QImage>>();
     m_hideTimer.setSingleShot(true);
@@ -138,7 +147,9 @@ void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, 
     // run() owns the worker's failures from here on: drop the handler startPrepared installed for the
     // Starting window, so one failed() emits stateChanged(Error) exactly once instead of twice.
     QObject::disconnect(worker, &INetWorker::failed, this, nullptr);
-    connect(worker, &INetWorker::failed, this, [this](const QString &why) { finish(State::Error, why); });
+    connect(worker, &INetWorker::failed, this, [this](const QString &why) {
+        finish(State::Error, m_native ? why + ' ' + QCoreApplication::translate("LiveFlow", "The network was running without Proton: choose a Proton under DLSS 5 network if it happens again.") : why);
+    });
     m_statsTimer.start();
     setState(State::Running);
 }
@@ -331,11 +342,10 @@ void LiveFlow::start(const Settings &s) {
 
     const NgxDllInfo dll = validateNgxDll(s.dllPath);
     if (!dll.ok) return fail(QCoreApplication::translate("LiveFlow", "DLSS 5 DLL: ") + dll.error);
-    const QList<WineInfo> wines = findWines();
-    WineInfo wine = wines.value(0);
-    for (const WineInfo &w : wines) if (w.wineBin == s.winePath) wine = w;
+    const WineInfo wine = chooseRunner(findRunners(), s.winePath, s.upscaler);
     if (wine.wineBin.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "No Wine/Proton found."));
-    const QString exe = workerExePath();
+    m_native = wine.native();
+    const QString exe = m_native ? nativeWorkerPath() : workerExePath();
     if (exe.isEmpty()) return fail(QCoreApplication::translate("LiveFlow", "The network process (nvngx.dll.exe) was not found next to the app."));
     const QString prefix = defaultPrefixPath();
     // Prefix creation (about a minute the first time) and nvidia-smi run off the GUI thread; the rest
@@ -351,6 +361,7 @@ void LiveFlow::start(const Settings &s) {
     });
     watch->setFuture(QtConcurrent::run([wine, prefix] {
         Prep r;
+        if (wine.native()) { r.arch = detectGpuArch(&r.err); return r; }
         if (!QFileInfo::exists(prefix + "/drive_c/windows/system32/nvngx.dll") &&
             !prepareWinePrefix(wine, prefix, "/usr/lib/nvidia/wine", &r.err)) return r;
         QString ignored;
@@ -363,6 +374,18 @@ void LiveFlow::start(const Settings &s) {
 
 void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const WineInfo &wine, const QString &exe, const QString &prefix, unsigned arch) {
     auto fail = [this](const QString &m) { finish(State::Error, m); };
+    // Before anything is captured, a network that does not start without Proton starts again in one.
+    auto workerFailed = [this, s, native = wine.native()](const QString &why) {
+        QList<WineInfo> wines = findWines();
+        if (!native || wines.isEmpty()) return finish(State::Error, why);
+        log("without Proton: " + why + " - trying " + wines[0].label);
+        Settings again = s; again.winePath = wines[0].wineBin;
+        QMetaObject::invokeMethod(this, [this, again, label = wines[0].label, gen = m_startGen] { // not inside the worker's own signal
+            if (gen != m_startGen || m_state != State::Starting) return;
+            start(again);
+            emit notice(QCoreApplication::translate("LiveFlow", "The network did not start without Proton. Using %1.").arg(label));
+        }, Qt::QueuedConnection);
+    };
     QString err;
 
     if (m_gpuLost) releaseGpu();
@@ -396,7 +419,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     const Settings::Mode mode = s.mode;
     log(QString("start mode=%1 dll=%2 (%3) wine=%4 arch=0x%5").arg(mode == Settings::Mode::Window ? "window" : "screen", s.dllPath, dll.version, wine.label).arg(arch, 0, 16));
 
-    connect(m_realWorker.get(), &INetWorker::failed, this, [this](const QString &why) { if (m_state == State::Starting) finish(State::Error, why); });
+    connect(m_realWorker.get(), &INetWorker::failed, this, [this, workerFailed](const QString &why) { if (m_state == State::Starting) workerFailed(why); });
     QPointer<QScreen> screen = captureScreen(s.monitor);
     if (mode == Settings::Mode::Screen) setRefresh(screen); // a window: the monitor it is on, once KWin says where
     connect(m_realWorker.get(), &WorkerClient::started, this, [this, mode, tok = s.restoreToken, screen] {
@@ -466,7 +489,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         addSrEnvironment(env);
     }
     if (!m_realWorker->start(wine, env, workerExe, s.dllPath, m_maxNet = maxNetSize(), s.upscaler))
-        return fail(QCoreApplication::translate("LiveFlow", "Could not start the network process."));
+        return workerFailed(QCoreApplication::translate("LiveFlow", "Could not start the network process."));
 }
 
 void LiveFlow::attachGpu(VkCompute &vk) {

@@ -268,8 +268,8 @@ QWidget *MainWindow::buildNetwork() {
     m_style = named(new Combo, "style"); // DLSSNR.Style, as the original's Modelo
     for (const QString &n : {tr("Default"), tr("Natural"), tr("Cinematic")}) m_style->addItem(n);
     // Wine / Proton: where the network runs; DLSS SR needs a Proton (its DXVK-NVAPI)
-    m_wine = named(new Combo, "wine", tr("The Wine or Proton the network runs in. DLSS Super Resolution needs a Proton."));
-    for (const WineInfo &w : findWines()) m_wine->addItem(w.label, w.wineBin);
+    m_wine = named(new Combo, "wine", tr("The Wine or Proton the network runs in, or none. DLSS Super Resolution needs a Proton: with it on, one is used anyway."));
+    for (const WineInfo &w : findRunners()) m_wine->addItem(w.label, w.wineBin);
     if (!m_s.winePath.isEmpty() && m_wine->findData(m_s.winePath) < 0) m_wine->insertItem(0, m_s.winePath, m_s.winePath);
     v->addWidget(fields(cells + QList<QWidget *>{field(tr("Model"), m_model), field(tr("Passes"), m_passes), field(tr("Style"), m_style), field(tr("Wine / Proton"), m_wine, 290)}));
 

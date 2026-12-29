@@ -30,6 +30,8 @@ int jitterPhases(int scalePercent);
 QImage jitteredDownscale(const QImage &full, QSize out, QPointF jitter); // where nvngx_dlss.dll is downloaded (the app data ngx folder)
 LfNetParams toNetParams(const LookParams &p); // the network takes intensity <= 1; above that is app-side gain
 QString workerExePath(); // the Wine worker next to the app binary, or empty
+QString nativeWorkerPath(); // the same for the Linux worker (dlss5-net), which needs no Wine
+QList<WineInfo> findRunners(); // every way to run the network on this machine
 
 class LiveFlow : public QObject {
     Q_OBJECT
@@ -76,6 +78,7 @@ private:
 
     State m_state = State::Off;
     quint64 m_startGen = 0;
+    bool m_native = false; // the network runs without Wine
     LookParams m_params = defaultParams();
     QPointer<IFrameSource> m_source;
     QPointer<INetWorker> m_worker;

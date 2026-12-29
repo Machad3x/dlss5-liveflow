@@ -1,5 +1,6 @@
 #include "arch_override.h"
 #include "arch_scan.h"
+#include <windows.h>
 
 static uintptr_t g_at; static unsigned g_arch;
 
@@ -11,7 +12,7 @@ static LONG CALLBACK on_single_step(EXCEPTION_POINTERS *ep) {
     return EXCEPTION_CONTINUE_EXECUTION;
 }
 
-bool arch_override_arm(HMODULE dll, unsigned arch) {
+bool arch_override_arm(void *dll, unsigned arch) {
     const uint8_t *img = (const uint8_t *)dll;
     const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(img + ((const IMAGE_DOS_HEADER *)img)->e_lfanew);
     size_t call, after;

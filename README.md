@@ -39,7 +39,7 @@ and after. Captured on an RTX 3080 Ti with the Natural look and 2 passes.
 
 - **System:** KDE Plasma 6 on Wayland. The steps below are for Arch Linux and its derivatives, such as CachyOS.
 - **Graphics card:** NVIDIA RTX 20, 30, 40 or 50 with the proprietary driver.
-- **Wine or a Steam Proton:** the network runs inside it. DLSS Super Resolution needs a Proton, for example Proton-CachyOS.
+- **Wine or a Steam Proton:** the network runs inside it. DLSS Super Resolution needs a Proton, for example Proton-CachyOS. An experimental mode [needs neither](docs/how-it-works.md#without-wine-or-proton-experimental).
 
 ## Install
 

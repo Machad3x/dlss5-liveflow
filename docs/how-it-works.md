@@ -53,6 +53,17 @@ Also in the Generator list, x2 only: AMD's FSR 3.1 frame interpolation from the 
 FSR just blends the two frames (video 40.7 dB, fast object 21.3 dB), so it gets FLOW MFG's motion estimate and does
 the synthesis: video 43.4 dB, fast object 35.3 dB, HUD 38 dB.
 
+## Without Wine or Proton (experimental)
+
+NVIDIA ships the DLSS 5 network only as a Windows DLL. Under **DLSS 5 network**, **Without Proton (experimental)** runs it in a
+Linux process, `dlss5-net` ([`worker/pe_loader.c`](../worker/pe_loader.c)): it maps `nvngx_dlssnr.dll`, answers the few Windows
+functions it calls and hands its Vulkan calls to the driver. The work on the GPU is the same, so this saves the Wine install and its
+prefix, not GPU time.
+
+- If the network does not start this way, the app starts it in the first Wine or Proton it finds.
+- DLSS Super Resolution still needs a Proton: with it on, the app uses one.
+- A new version of the DLL may call Windows functions the loader lacks; `~/.cache/dlss5-liveflow/worker.log` names them.
+
 ## Mesa's NVK driver (experimental)
 
 The network also runs on NVK, the open-source driver, with a patched Mesa. Tested only on an RTX 3080 Ti with

@@ -49,12 +49,12 @@ SetupWizard::SetupWizard(const QString &ngxDir, QWidget *parent)
     setMinimumSize(900, 640);
     QSize size(1280, 860);
     if (const QScreen *s = QGuiApplication::primaryScreen()) size = size.boundedTo(s->availableSize());
-    m_wineList = findWines();
+    m_wineList = findRunners();
     if (isSrDll(srDllDir() + "/nvngx_dlss.dll")) m_sr = State::Done, m_srVersion = dllFileVersion(srDllDir() + "/nvngx_dlss.dll");
     m_feed.setSingleShot(true); m_feed.setInterval(33); // about 30 frames a second are enough to see it live
     connect(&m_feed, &QTimer::timeout, this, &SetupWizard::feedTest);
     m_stall.setSingleShot(true); m_stall.setInterval(60000);
-    connect(&m_stall, &QTimer::timeout, this, [this] { failTest(tr("Wine did not answer within 60 s.")); });
+    connect(&m_stall, &QTimer::timeout, this, [this] { failTest(tr("The network did not answer within 60 s.")); });
 
     auto *outer = new QHBoxLayout(this); outer->setContentsMargins(0, 0, 0, 0); outer->setSpacing(0);
     auto *side = new QFrame; side->setObjectName("sidebar"); side->setFixedWidth(320);
@@ -156,7 +156,7 @@ QWidget *SetupWizard::buildWine() {
     m_wineOptions = new QWidget;
     auto *list = new QVBoxLayout(m_wineOptions); list->setContentsMargins(0, 0, 0, 0); list->setSpacing(10);
     for (int i = 0; i < m_wineList.size(); i++) {
-        auto *o = new Option(m_wineList[i].label, hasDxvkNvapi(m_wineList[i]) ? tr("Can also run DLSS Super Resolution.") : tr("Works, but without DLSS Super Resolution."));
+        auto *o = new Option(m_wineList[i].label, m_wineList[i].native() ? tr("Nothing to install or prepare. Still being tested, and without DLSS Super Resolution.") : hasDxvkNvapi(m_wineList[i]) ? tr("Can also run DLSS Super Resolution.") : tr("Works, but without DLSS Super Resolution."));
         o->setObjectName(QString("wine%1").arg(i)); o->setChecked(i == m_wine);
         connect(o, &QAbstractButton::toggled, this, [this, i](bool on) {
             if (!on || i == m_wine) return;
@@ -354,7 +354,7 @@ void SetupWizard::prepareWine() {
     });
     watch->setFuture(QtConcurrent::run([wine = wine()] {
         QString err;
-        const bool ok = prepareWinePrefix(wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &err);
+        const bool ok = wine.native() || prepareWinePrefix(wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &err);
         return Prefix{ok, err};
     }));
 }
@@ -394,7 +394,7 @@ void SetupWizard::startTest() {
 
 QString SetupWizard::startWorker() {
     if (startNetwork) return startNetwork(*m_worker);
-    const QString exe = workerExePath();
+    const QString exe = wine().native() ? nativeWorkerPath() : workerExePath();
     if (exe.isEmpty()) return tr("The network process (nvngx.dll.exe) was not found next to the app.");
     return m_worker->start(wine(), workerEnvironment(defaultPrefixPath(), m_arch), exe, m_dll, m_picture.size()) ? QString() : tr("Could not start the network process.");
 }

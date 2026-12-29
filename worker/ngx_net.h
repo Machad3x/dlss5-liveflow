@@ -13,6 +13,8 @@ NgxNet *ngx_net_open(VkCtx *vk, const char *dll_path, unsigned arch, char *err, 
 // The feature is created once at max_w x max_h; smaller frames run as a subrect (same output, cost
 // follows the subrect), so window resizes never recreate it (~250 ms each).
 void ngx_net_set_max(NgxNet *n, uint32_t max_w, uint32_t max_h);
+// Creates the feature at that size now instead of on the first frame, so that a refusal shows at the start.
+bool ngx_net_prepare(NgxNet *n);
 // With sr set, a frame whose ow x oh is larger than w x h goes through DLSS Super Resolution after the network.
 void ngx_net_set_sr(NgxNet *n, NgxSr *sr);
 // One network pass. color is tightly packed RGBA8 (w*4 per row), out RGBA8 at ow x oh (0 x 0 = w x h without DLSS SR);

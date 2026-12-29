@@ -48,6 +48,18 @@ private slots:
         QVERIFY(!refreshNgxRuntime(d.filePath("prefix"), d.filePath("gone"), &err)); // no driver files: what is there stays
         QCOMPARE(get(sys + "nvngx.dll"), QByteArray("driver 2"));
     }
+    void runners() {
+        const QList<WineInfo> wines{{"/a/wine", "A"}, {"/b/wine", "B"}}, all = findRunners(wines, true);
+        QCOMPARE(findRunners(wines, false).size(), 2);
+        QCOMPARE(all.size(), 3);
+        QVERIFY(all[2].native() && !all[0].native());
+        QCOMPARE(chooseRunner(all, "", false).wineBin, QString("/a/wine")); // never the experimental one unasked
+        QCOMPARE(chooseRunner(all, "/b/wine", true).wineBin, QString("/b/wine"));
+        QVERIFY(chooseRunner(all, kNativeRunner, false).native());
+        QCOMPARE(chooseRunner(all, kNativeRunner, true).wineBin, QString("/a/wine")); // DLSS SR needs a Wine
+        QVERIFY(chooseRunner(findRunners({}, true), "", false).native()); // no Wine at all
+        QVERIFY(chooseRunner(findRunners({}, true), "", true).wineBin.isEmpty());
+    }
     void orderWines() {
         QTemporaryDir d;
         exe(d.filePath("compat/GE-Proton10/files/bin/wine"));

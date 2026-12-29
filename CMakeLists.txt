@@ -69,6 +69,18 @@ ExternalProject_Add(worker
     CMAKE_ARGS -DCMAKE_TOOLCHAIN_FILE=${CMAKE_SOURCE_DIR}/worker/toolchain-mingw.cmake -DCMAKE_BUILD_TYPE=Release
     INSTALL_COMMAND ""
     BUILD_ALWAYS ON)
+
+# The same worker as a Linux program: it loads the network's DLL itself, without Wine (worker/pe_loader.c).
+find_package(Vulkan REQUIRED)
+add_executable(dlss5-net worker/main.c worker/ngx_param.c worker/vk_ctx.c worker/arch_scan.c worker/ngx_net.c worker/pe_loader.c worker/platform_linux.c)
+target_include_directories(dlss5-net PRIVATE common)
+target_compile_options(dlss5-net PRIVATE -Wall -Wno-unused-function)
+target_link_libraries(dlss5-net PRIVATE Vulkan::Vulkan ${CMAKE_DL_LIBS})
+add_executable(test_pe_loader tests/worker/test_pe_loader.c worker/pe_loader.c)
+target_include_directories(test_pe_loader PRIVATE worker)
+target_link_libraries(test_pe_loader PRIVATE Vulkan::Vulkan ${CMAKE_DL_LIBS})
+add_dependencies(test_pe_loader worker)
+add_test(NAME pe_loader COMMAND test_pe_loader ${CMAKE_BINARY_DIR}/worker/pe_fixture.dll)
 lf_test(ngxdll)
 target_compile_definitions(test_ngxdll PRIVATE LF_BUILD_DIR="${CMAKE_BINARY_DIR}")
 lf_test(wineenv)
@@ -118,6 +130,7 @@ include(cmake/dlssg_open.cmake)
 include(GNUInstallDirs)
 install(TARGETS dlss5-liveflow RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(PROGRAMS ${CMAKE_BINARY_DIR}/worker/nvngx.dll.exe DESTINATION lib/dlss5-liveflow)
+install(TARGETS dlss5-net RUNTIME DESTINATION lib/dlss5-liveflow)
 install(FILES packaging/dlss5-liveflow.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES packaging/icons/dlss5-liveflow.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 lf_test(lifecycle)

@@ -53,6 +53,17 @@ Também na lista Gerador, só x2: a interpolação de quadros do FSR 3.1 da AMD,
 imagem, o FSR apenas mistura os dois quadros (vídeo 40,7 dB, objeto rápido 21,3 dB), então ele recebe a estimativa de
 movimento do FLOW MFG e faz a síntese: vídeo 43,4 dB, objeto rápido 35,3 dB, HUD 38 dB.
 
+## Sem Wine nem Proton (experimental)
+
+A NVIDIA só distribui a rede do DLSS 5 como DLL do Windows. Em **Rede do DLSS 5**, a opção **Sem Proton (experimental)** roda essa
+DLL em um processo Linux, o `dlss5-net` ([`worker/pe_loader.c`](../worker/pe_loader.c)): ele carrega a `nvngx_dlssnr.dll`, responde às
+poucas funções do Windows que ela chama e entrega ao driver as chamadas de Vulkan. O trabalho da placa é o mesmo, então isso poupa a
+instalação do Wine e o prefixo, não tempo de GPU.
+
+- Se a rede não iniciar assim, o app a inicia no primeiro Wine ou Proton que encontrar.
+- O DLSS Super Resolution ainda precisa de um Proton: com ele ligado, o app usa um.
+- Uma versão nova da DLL pode chamar funções do Windows que o carregador não tem; `~/.cache/dlss5-liveflow/worker.log` diz quais.
+
 ## Driver NVK do Mesa (experimental)
 
 A rede também roda no NVK, o driver de código aberto, com um Mesa corrigido. Testado só em uma RTX 3080 Ti com o

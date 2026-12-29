@@ -1,5 +1,6 @@
 #pragma once
 // NGX's Vulkan types and entry points, declared by hand (the SDK headers are C++).
+#include "platform.h"
 #include "vk_ctx.h"
 #include <stdbool.h>
 #include <string.h>
@@ -9,10 +10,10 @@ typedef int NgxResult;
 typedef struct { VkImageView view; VkImage image; VkImageSubresourceRange range; VkFormat format; unsigned width, height; } NgxImageViewInfo;
 typedef struct { union { NgxImageViewInfo iv; struct { VkBuffer b; unsigned size; } buf; } res; int type; bool readWrite; } NgxResourceVK;
 typedef struct NgxParam NgxParam;
-typedef NgxResult (*PFN_Init_Ext)(unsigned long long, const wchar_t *, VkInstance, VkPhysicalDevice, VkDevice, int, NgxParam *);
-typedef NgxResult (*PFN_Create)(VkCommandBuffer, int, NgxParam *, void **);
-typedef NgxResult (*PFN_Eval)(VkCommandBuffer, void *, NgxParam *, void *);
-typedef NgxResult (*PFN_Release)(void *);
+typedef NgxResult (NGXAPI *PFN_Init_Ext)(unsigned long long, const NgxWchar *, VkInstance, VkPhysicalDevice, VkDevice, int, NgxParam *);
+typedef NgxResult (NGXAPI *PFN_Create)(VkCommandBuffer, int, NgxParam *, void **);
+typedef NgxResult (NGXAPI *PFN_Eval)(VkCommandBuffer, void *, NgxParam *, void *);
+typedef NgxResult (NGXAPI *PFN_Release)(void *);
 
 static inline NgxResourceVK ngx_res(VkTex *t, bool rw) {
     NgxResourceVK r; memset(&r, 0, sizeof r);

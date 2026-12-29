@@ -36,6 +36,22 @@ QList<WineInfo> findWines(const QStringList &roots) {
     return found;
 }
 
+QList<WineInfo> findRunners(const QList<WineInfo> &wines, bool haveNative) {
+    QList<WineInfo> all = wines;
+    if (haveNative) all << WineInfo{kNativeRunner, QCoreApplication::translate("WineEnv", "Without Proton (experimental)")};
+    return all;
+}
+
+WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool withSr) {
+    WineInfo first;
+    for (const WineInfo &r : runners) {
+        if (withSr && r.native()) continue;
+        if (r.wineBin == winePath) return r;
+        if (first.wineBin.isEmpty()) first = r;
+    }
+    return first;
+}
+
 static bool runWine(const WineInfo &wine, const QString &prefix, const QStringList &args, QString *err) {
     QProcess p;
     QProcessEnvironment e = QProcessEnvironment::systemEnvironment();

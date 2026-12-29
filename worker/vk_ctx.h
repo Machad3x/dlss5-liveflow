@@ -1,5 +1,7 @@
 #pragma once
+#ifdef _WIN32
 #define VK_NO_PROTOTYPES
+#endif
 #include <vulkan/vulkan.h>
 #include <stdbool.h>
 

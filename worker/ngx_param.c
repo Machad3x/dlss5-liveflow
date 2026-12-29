@@ -1,4 +1,5 @@
 #include "ngx_param.h"
+#include "platform.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -19,19 +20,19 @@ static void setU(NgxParam *p, const char *n, unsigned long long v, int k) { NgxE
 static void setD(NgxParam *p, const char *n, double v, int k) { NgxEntry *e = put(p, n); if (!e) return; e->kind = k; e->d = v; e->u = (unsigned long long)v; TRACE("[param] set %s = %g", n, v); }
 static void setP(NgxParam *p, const char *n, void *v) { NgxEntry *e = put(p, n); if (!e) return; e->kind = K_P; e->p = v; TRACE("[param] set %s = %p", n, v); }
 #define GETHDR NgxEntry *e = find(p, n); TRACE("[param] get %s -> %s", n, e ? "found" : "missing"); if (!e) return (NgxResult)0xBAD00000;
-static void S_ull(NgxParam *p, const char *n, unsigned long long v) { setU(p, n, v, K_ULL); }
-static void S_f(NgxParam *p, const char *n, float v) { setD(p, n, v, K_F); }
-static void S_d(NgxParam *p, const char *n, double v) { setD(p, n, v, K_D); }
-static void S_ui(NgxParam *p, const char *n, unsigned v) { setU(p, n, v, K_UI); }
-static void S_i(NgxParam *p, const char *n, int v) { setU(p, n, (unsigned long long)(long long)v, K_I); }
-static void S_ptr(NgxParam *p, const char *n, void *v) { setP(p, n, v); }
-static NgxResult G_ull(NgxParam *p, const char *n, unsigned long long *o) { GETHDR *o = e->kind == K_P ? (unsigned long long)e->p : e->u; return 1; }
-static NgxResult G_f(NgxParam *p, const char *n, float *o) { GETHDR *o = (float)e->d; return 1; }
-static NgxResult G_d(NgxParam *p, const char *n, double *o) { GETHDR *o = e->d; return 1; }
-static NgxResult G_ui(NgxParam *p, const char *n, unsigned *o) { GETHDR *o = (unsigned)e->u; return 1; }
-static NgxResult G_i(NgxParam *p, const char *n, int *o) { GETHDR *o = (int)e->u; return 1; }
-static NgxResult G_ptr(NgxParam *p, const char *n, void **o) { GETHDR *o = e->p; return 1; }
-static void Reset(NgxParam *p) { p->n = 0; }
+static NGXAPI void S_ull(NgxParam *p, const char *n, unsigned long long v) { setU(p, n, v, K_ULL); }
+static NGXAPI void S_f(NgxParam *p, const char *n, float v) { setD(p, n, v, K_F); }
+static NGXAPI void S_d(NgxParam *p, const char *n, double v) { setD(p, n, v, K_D); }
+static NGXAPI void S_ui(NgxParam *p, const char *n, unsigned v) { setU(p, n, v, K_UI); }
+static NGXAPI void S_i(NgxParam *p, const char *n, int v) { setU(p, n, (unsigned long long)(long long)v, K_I); }
+static NGXAPI void S_ptr(NgxParam *p, const char *n, void *v) { setP(p, n, v); }
+static NGXAPI NgxResult G_ull(NgxParam *p, const char *n, unsigned long long *o) { GETHDR *o = e->kind == K_P ? (unsigned long long)e->p : e->u; return 1; }
+static NGXAPI NgxResult G_f(NgxParam *p, const char *n, float *o) { GETHDR *o = (float)e->d; return 1; }
+static NGXAPI NgxResult G_d(NgxParam *p, const char *n, double *o) { GETHDR *o = e->d; return 1; }
+static NGXAPI NgxResult G_ui(NgxParam *p, const char *n, unsigned *o) { GETHDR *o = (unsigned)e->u; return 1; }
+static NGXAPI NgxResult G_i(NgxParam *p, const char *n, int *o) { GETHDR *o = (int)e->u; return 1; }
+static NGXAPI NgxResult G_ptr(NgxParam *p, const char *n, void **o) { GETHDR *o = e->p; return 1; }
+static NGXAPI void Reset(NgxParam *p) { p->n = 0; }
 
 // Order verified in the spike: Set(void*, d3d12*, d3d11*, int, uint, double, float, ull), Get(same), Reset.
 static void *g_vtbl[] = {
