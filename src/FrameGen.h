@@ -11,10 +11,13 @@ public:
     ~FrameGen() override;
     bool init(VkCompute &vk);
     QList<QImage> generate(const QImage &real, int count, double interval, bool reset) override;
+    bool onGpu() const override { return true; }
+    QList<GpuFrame> generateOnGpu(const GpuFrame &real, int count, double interval, bool reset) override;
 private:
     VkCompute *m_vk = nullptr;
     FlowEstimator m_est;
     FrameSynth m_synth;
-    VkTexture m_prev, m_cur, m_mv, m_out;
-    bool m_have = false, m_started = false;
+    GpuFrame m_prev, m_cur;
+    VkTexture m_mv;
+    bool m_started = false;
 };

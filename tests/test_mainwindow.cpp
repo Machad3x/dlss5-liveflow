@@ -117,6 +117,27 @@ private slots:
         }
         qputenv("HOME", home);
     }
+    void noticeOnEveryPage() {
+        LiveFlow lf; MainWindow w(&lf, dir.filePath("notice.json")); w.show();
+        auto *n = w.findChild<QLabel *>("notice"); QVERIFY(!n->isVisible());
+        emit lf.notice("Not as asked");
+        QVERIFY(n->isVisible()); QCOMPARE(n->text(), QString("Not as asked")); // on the home page
+        emit lf.stateChanged(LiveFlow::State::Off, {});
+        QVERIFY(!n->isVisible());
+    }
+    void maximizedComesBackMaximized() {
+        LiveFlow lf; MainWindow w(&lf, dir.filePath("max.json")); w.showMaximized();
+        w.hide(); w.bringUp();
+        QVERIFY(w.isVisible()); QVERIFY(w.isMaximized());
+    }
+    void removingThePresetInUse() {
+        const QString f = dir.filePath("inuse.json");
+        { Settings s; s.autoGpu = false; Settings g = s; g.passes = 3; s.games["a"] = g.gameProfile(); s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f);
+        w.applyGamePreset("a"); QCOMPARE(lf.passes(), 3);
+        w.findChild<QPushButton *>("removeGame")->click();
+        QCOMPARE(lf.passes(), 1); QCOMPARE(Settings::load(f).passes, 1); QVERIFY(Settings::load(f).games.isEmpty());
+    }
     void gamePresetsListed() {
         const QString f = dir.filePath("games.json");
         { Settings s; s.games["gta6"] = s.gameProfile(); s.games["witcher3"] = s.gameProfile(); s.save(f); }

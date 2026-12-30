@@ -116,6 +116,38 @@ private slots:
             QCOMPARE(net.n, before); QCOMPARE(lf.state(), LiveFlow::State::Off); // its result went nowhere
         }
     }
+    void changesWhileRunning() { // on, x2 to x4 and off, on textures up to the overlay, with the same network all along
+        struct Src : IFrameSource { void close() override {} } src;
+        struct Net : INetWorker { bool in = false, stopped = false; QImage last; bool busy() const override { return in; } void stop() override { stopped = true; }
+            bool submit(const QImage &i, const QByteArray &, const LfNetParams &, bool, QSize, QPointF) override { in = true; last = i; return true; } } net;
+        struct Ov : IOverlay { VkCompute *vk; int images = 0; QList<QList<GpuFrame>> got; VkCompute *gpu() const override { return vk; }
+            void presentImage(const QImage &) override { images++; } void hideOverlay() override {} void setTarget(QRect) override {}
+            void presentGpuFrames(const QList<GpuFrame> &f, const QList<qint64> &at) override { QCOMPARE(at.size(), f.size()); got << f; } } ov;
+        ov.vk = &vk;
+        LiveFlow lf; lf.setFrameGen(false, 2); lf.attachGpu(vk); lf.run(&src, &net, &ov);
+        int x = 0;
+        auto reaches = [&](int want) { // that many frames for one real frame, never more; slow frames, on a CPU, count as pauses: some patience
+            for (int i = 0; i < 40; i++) {
+                const qsizetype n = ov.got.size();
+                const QImage real = square(20 + 8 * (x++ % 4)).copy(16, 40, 96, 48);
+                emit src.frame(QSharedPointer<QImage>::create(real), 0);
+                if (!QTest::qWaitFor([&] { return net.in; })) return false;
+                QTest::qWait(70);
+                net.in = false; emit net.result(net.last, 1);
+                if (!QTest::qWaitFor([&] { return ov.got.size() > n; })) return false;
+                if (vk.download(*ov.got.last().last()) != real) return false; // the real frame, unchanged, comes last
+                if (ov.got.last().size() > want) return false;
+                if (ov.got.last().size() == want && (want > 1 || i > 4)) return true;
+            }
+            return false;
+        };
+        QVERIFY(reaches(1));
+        lf.changeFrameGen(true, 2, "flow"); QVERIFY(reaches(2));
+        lf.changeFrameGen(true, 4, "flow"); QVERIFY(reaches(4));
+        lf.changeFrameGen(false, 4, "flow"); QVERIFY(reaches(1));
+        QVERIFY(!net.stopped); QCOMPARE(lf.state(), LiveFlow::State::Running); QCOMPARE(ov.images, 0);
+        lf.stop();
+    }
     void smallFastOverStill() {
         // Something small and fast over a background that has stood still for a while: it must be at
         // the place between in the generated frame, not hidden by the pixels kept as still.

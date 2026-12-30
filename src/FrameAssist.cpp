@@ -21,7 +21,7 @@ bool SceneCut::feed(const QImage &frame) {
 FrameAssist::~FrameAssist() {
     if (!m_vk) return;
     m_vk->df()->vkDeviceWaitIdle(m_vk->device());
-    for (VkTexture *t : {&m_full, &m_fullPrev, &m_prev, &m_cur, &m_jit, &m_mv, &m_net, &m_out}) m_vk->destroyTexture(*t);
+    for (VkTexture *t : {&m_full, &m_fullPrev, &m_prev, &m_cur, &m_jit, &m_mv, &m_net, &m_out, &m_hud}) m_vk->destroyTexture(*t);
     m_vk->destroyHostBuffer(m_imageBack);
 }
 
@@ -61,12 +61,45 @@ bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPoint
     return true;
 }
 
-QImage FrameAssist::gain(const QImage &net, float g, bool oneBefore) {
-    if (!(oneBefore ? m_hasPrev : m_hasCur) || g <= 1.0f) return net;
+const VkTexture *FrameAssist::gainBase(QSize net, float g, bool oneBefore) const {
+    if (!(oneBefore ? m_hasPrev : m_hasCur) || g <= 1.0f) return nullptr;
     const VkTexture &small = oneBefore ? m_prev : m_cur, &full = oneBefore ? m_fullPrev : m_full;
     // with DLSS SR the output is full-size: small is the network's input, so amplify against the capture
-    const VkTexture &base = net.size() == small.size ? small : full;
-    if (base.size != net.size()) return net;
+    const VkTexture &base = net == small.size ? small : full;
+    return base.size == net ? &base : nullptr;
+}
+
+GpuFrame FrameAssist::gainOnGpu(const QImage &net, float g, bool oneBefore) {
+    GpuFrame out = m_vk->frame(net.size());
+    if (!out) return {};
+    const VkTexture *base = gainBase(net.size(), g, oneBefore);
+    if (!base) return m_vk->upload(net, *out) ? out : GpuFrame();
+    if (!m_vk->stageUpload(net, m_net)) return {};
+    return m_vk->runOnce([&](VkCommandBuffer cb) {
+        m_vk->recordUpload(cb, m_net);
+        m_vk->applyGain(cb, *base, m_net, *out, qBound(1.0f, g, 3.0f));
+    }) ? out : GpuFrame();
+}
+
+void FrameAssist::drawHud(QList<GpuFrame> &frames, const QImage &hud, QPoint at) {
+    if (frames.isEmpty()) return;
+    if (m_hudKey != hud.cacheKey()) {
+        m_hudKey = 0;
+        if (!m_vk->upload(hud, m_hud)) return;
+        m_hudKey = hud.cacheKey();
+    }
+    const GpuFrame real = frames.last(), shown = m_vk->frame(real->size);
+    if (!shown) return;
+    if (m_vk->runOnce([&](VkCommandBuffer cb) {
+            m_vk->copy(cb, *real, *shown);
+            for (int i = 0; i + 1 < frames.size(); i++) m_vk->drawHud(cb, *frames[i], m_hud, at);
+            m_vk->drawHud(cb, *shown, m_hud, at);
+        })) frames.last() = shown;
+}
+
+QImage FrameAssist::gain(const QImage &net, float g, bool oneBefore) {
+    const VkTexture *base = gainBase(net.size(), g, oneBefore);
+    if (!base) return net;
     if (!m_vk->stageUpload(net, m_net)) return net;
     if (m_out.size != net.size()) {
         m_vk->destroyTexture(m_out);
@@ -75,7 +108,7 @@ QImage FrameAssist::gain(const QImage &net, float g, bool oneBefore) {
     bool read = false; // one submit for the upload, the gain and the readback
     if (!m_vk->runOnce([&](VkCommandBuffer cb) {
             m_vk->recordUpload(cb, m_net);
-            m_vk->applyGain(cb, base, m_net, m_out, qBound(1.0f, g, 3.0f));
+            m_vk->applyGain(cb, *base, m_net, m_out, qBound(1.0f, g, 3.0f));
             read = m_vk->recordDownload(cb, m_out);
         }) || !read) return net;
     return m_vk->readbackImage(m_out);

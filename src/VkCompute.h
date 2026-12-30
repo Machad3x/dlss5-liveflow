@@ -6,9 +6,15 @@
 #include <QVulkanDeviceFunctions>
 #include <QVulkanFunctions>
 #include <QVulkanInstance>
+#include <functional>
+#include <memory>
 
 struct VkTexture { VkImage image = VK_NULL_HANDLE; VkImageView view = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE; VkFormat format = VK_FORMAT_UNDEFINED; QSize size; };
 struct VkHostBuffer { VkBuffer buffer = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE; void *ptr = nullptr; VkDeviceSize size = 0; };
+
+struct SharedMemory;
+// An RGBA8 frame that stays on the card, from VkCompute::frame(). It is used again once the last holder lets go, on any thread.
+using GpuFrame = std::shared_ptr<VkTexture>;
 
 // The app's own Vulkan instance and device (the NVIDIA card), shared by the overlay and the
 // frame-generation compute work. Images it creates live in VK_IMAGE_LAYOUT_GENERAL.
@@ -31,6 +37,12 @@ public:
     bool createHostBuffer(VkHostBuffer &b, VkDeviceSize size, bool cached = false);
     bool createDeviceBuffer(VkHostBuffer &b, VkDeviceSize size); // ptr stays null
     void destroyHostBuffer(VkHostBuffer &b);
+    // Device memory another Vulkan device of this card can use too (SharedMemory.h); false where the driver cannot.
+    bool createSharedBuffer(VkHostBuffer &b, VkDeviceSize size, SharedMemory &out);
+    // Between a texture and a shared buffer, handing the buffer over from and to the other device.
+    void recordToShared(VkCommandBuffer cb, const VkTexture &t, const VkHostBuffer &b);
+    void recordFromShared(VkCommandBuffer cb, const VkHostBuffer &b, const VkTexture &t);
+    GpuFrame frame(QSize size); // null when out of memory; what it holds is left over from earlier use
     // Records into a one-shot command buffer, submits and waits.
     bool runOnce(const std::function<void(VkCommandBuffer)> &record);
     // Copies an RGBA8888 image into `t` (recreated when the size changes).
@@ -59,6 +71,9 @@ public:
 
     // out = in + (net - in) * gain on RGBA8 storage images (gain = clamp(intensity, 1, 3)).
     void applyGain(VkCommandBuffer cb, const VkTexture &in, const VkTexture &net, const VkTexture &out, float gain);
+    // hud (straight alpha) over frame, its corner at `at`.
+    void drawHud(VkCommandBuffer cb, const VkTexture &frame, const VkTexture &hud, QPoint at);
+    void copy(VkCommandBuffer cb, const VkTexture &from, const VkTexture &to); // of the same size
     // steady = area average of in at its size; jit (when given) = in bilinearly sampled at pixel centres + jitter.
     void downscale(VkCommandBuffer cb, const VkTexture &in, const VkTexture &steady, const VkTexture *jit, QPointF jitter);
     uint32_t memoryType(uint32_t bits, VkMemoryPropertyFlags want) const;
@@ -74,5 +89,8 @@ private:
     QVulkanDeviceFunctions *m_df = nullptr;
     bool createBuffer(VkHostBuffer &b, VkDeviceSize size, int kind);
     VkHostBuffer m_staging, m_readback;
-    Pipeline m_gain, m_downscale;
+    Pipeline m_gain, m_downscale, m_hud;
+    PFN_vkGetMemoryFdKHR m_getMemoryFd = nullptr;
+    struct FramePool { QMutex mx; bool closed = false; QList<VkTexture> all, idle; };
+    std::shared_ptr<FramePool> m_frames = std::make_shared<FramePool>();
 };

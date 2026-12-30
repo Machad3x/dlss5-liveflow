@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
     }
     Settings s = Settings::load(settingsPath());
     if (cli.isSet("preset")) { s.applyCliSelection(cli.value("preset"), {}); s.save(settingsPath()); }
-    if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments()); // RTX 20/30
+    if (s.usesDlssFg() && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments()); // RTX 20/30
     if (!validateNgxDll(s.dllPath).ok) {
         SetupWizard wiz(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx");
         if (wiz.exec() != QDialog::Accepted) return 0;

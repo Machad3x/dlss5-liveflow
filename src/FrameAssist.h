@@ -27,10 +27,17 @@ public:
     // in + (net - in) * gain against the last frame given to prepare(), or the one before it when the next was
     // prepared ahead; net as is when it cannot.
     QImage gain(const QImage &net, float gain, bool oneBefore = false);
+    // The same, with the result staying on the card (net as is included); null when it cannot.
+    GpuFrame gainOnGpu(const QImage &net, float gain, bool oneBefore = false);
+    // The stats card over every frame. The last one is the real frame, which the generator still needs clean: it is replaced by a copy.
+    void drawHud(QList<GpuFrame> &frames, const QImage &hud, QPoint at);
+    VkCompute *gpu() const { return m_vk; }
 private:
+    const VkTexture *gainBase(QSize net, float gain, bool oneBefore) const; // null: nothing to amplify against
     VkCompute *m_vk = nullptr;
     FlowEstimator m_est;
-    VkTexture m_full, m_fullPrev, m_prev, m_cur, m_jit, m_mv, m_net, m_out;
+    VkTexture m_full, m_fullPrev, m_prev, m_cur, m_jit, m_mv, m_net, m_out, m_hud;
+    qint64 m_hudKey = 0; // of the image in m_hud
     VkHostBuffer m_imageBack; // toNet; the shared readback buffer takes the motion
     bool m_hasCur = false, m_hasPrev = false; // m_cur/m_full, m_prev/m_fullPrev hold a frame
 };

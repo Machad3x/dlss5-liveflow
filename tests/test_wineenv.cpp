@@ -48,6 +48,15 @@ private slots:
         QVERIFY(!refreshNgxRuntime(d.filePath("prefix"), d.filePath("gone"), &err)); // no driver files: what is there stays
         QCOMPARE(get(sys + "nvngx.dll"), QByteArray("driver 2"));
     }
+    void sameNameInTwoPlaces() {
+        QTemporaryDir d;
+        exe(d.filePath("a/Proton 10/files/bin/wine")); exe(d.filePath("b/Proton 10/files/bin/wine"));
+        QVERIFY(QFile::link(d.filePath("a"), d.filePath("link"))); // the same Steam by another path
+        QList<WineInfo> w = findWines({d.filePath("a"), d.filePath("link"), d.filePath("b")});
+        w.removeIf([&](const WineInfo &i) { return !i.wineBin.startsWith(d.path()); }); // not the system's
+        QCOMPARE(w.size(), 2);
+        QCOMPARE(w[0].label, QString("Proton 10")); QVERIFY(w[1].label.startsWith("Proton 10 (")); QVERIFY(w[1].wineBin.contains("/b/"));
+    }
     void runners() {
         const QList<WineInfo> wines{{"/a/wine", "A"}, {"/b/wine", "B"}}, all = findRunners(wines, true);
         QCOMPARE(findRunners(wines, false).size(), 2);

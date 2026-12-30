@@ -95,6 +95,11 @@ QJsonObject Settings::gameProfile() const {
             {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}};
 }
 
+bool Settings::usesDlssFg() const {
+    if (fgEnabled && fgEngine == "dlss") return true;
+    return std::any_of(games.begin(), games.end(), [](const QJsonObject &g) { return g["fgEnabled"].toBool() && g["fgEngine"].toString() == "dlss"; });
+}
+
 void Settings::applyGameProfile(const QJsonObject &o) { applyJson(*this, o); }
 
 void Settings::applyCliSelection(const QString &preset, const QString &game) {

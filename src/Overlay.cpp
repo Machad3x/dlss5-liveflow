@@ -107,17 +107,28 @@ void Overlay::ensureShown() {
 void Overlay::presentImage(const QImage &rgba) { presentFrames({rgba}, {0}); }
 
 void Overlay::presentFrames(const QList<QImage> &frames, const QList<qint64> &atNs) {
-    if (m_waiting || frames.isEmpty()) return;
+    std::deque<Timed> q;
+    for (int i = 0; i < frames.size(); i++)
+        if (!frames[i].isNull())
+            q.push_back({frames[i].format() == QImage::Format_RGBA8888 ? frames[i] : frames[i].convertToFormat(QImage::Format_RGBA8888), {}, atNs.value(i)});
+    enqueue(std::move(q));
+}
+
+void Overlay::presentGpuFrames(const QList<GpuFrame> &frames, const QList<qint64> &atNs) {
+    std::deque<Timed> q;
+    for (int i = 0; i < frames.size(); i++)
+        if (frames[i]) q.push_back({{}, frames[i], atNs.value(i)});
+    enqueue(std::move(q));
+}
+
+void Overlay::enqueue(std::deque<Timed> frames) {
+    if (m_waiting || frames.empty()) return;
     ensureShown();
     {
         std::lock_guard l(m_mx);
         m_batch++;
-        m_queue.clear(); // frames of an older interval still waiting are stale now
-        for (int i = 0; i < frames.size(); i++)
-            if (!frames[i].isNull())
-                m_queue.push_back({frames[i].format() == QImage::Format_RGBA8888 ? frames[i] : frames[i].convertToFormat(QImage::Format_RGBA8888),
-                                   i < atNs.size() ? atNs[i] : 0});
-        m_hasImage = !m_queue.empty();
+        m_queue = std::move(frames); // those of an older interval still waiting are stale now
+        m_hasImage = true;
     }
     m_cv.notify_one();
 }
@@ -165,7 +176,7 @@ void Overlay::idle() {
 
 void Overlay::threadMain() {
     for (;;) {
-        QImage img; bool haveImg = false; QSize px; VkSurfaceKHR surface;
+        Timed next; bool haveImg = false; QSize px; VkSurfaceKHR surface;
         {
             std::unique_lock l(m_mx);
             m_cv.wait(l, [this] { return m_quit || m_release || m_hasImage || m_represent; });
@@ -196,7 +207,9 @@ void Overlay::threadMain() {
                     m_cv.wait_until(l, tp, [&] { return m_quit || m_release || m_batch != batch; });
                     continue;
                 }
-                img = std::move(m_queue.front().img); m_queue.pop_front(); haveImg = true;
+                // the one after it is due as well: this one would be replaced before anyone sees it
+                while (m_queue.size() > 1 && m_queue[1].at > 0 && std::chrono::steady_clock::now().time_since_epoch().count() >= m_queue[1].at) m_queue.pop_front();
+                next = std::move(m_queue.front()); m_queue.pop_front(); haveImg = true;
                 m_hasImage = !m_queue.empty();
                 qCDebug(lcOverlay) << "present id" << ++m_presentId << "late_us" << (at > 0 ? (std::chrono::steady_clock::now().time_since_epoch().count() - at) / 1000 : 0);
             }
@@ -206,8 +219,8 @@ void Overlay::threadMain() {
         if (!surface) continue;
         if (surface != m_tSurface) { destroySwapchain(); m_tSurface = surface; }
         if (!ensureSwapchain(px)) continue;
-        if (!haveImg && !m_tex.image) continue;
-        draw(haveImg ? &img : nullptr);
+        if (!haveImg && !m_tex.image && !m_shownTex) continue;
+        if (draw(haveImg ? &next : nullptr) && haveImg) m_shown++;
     }
 }
 
@@ -274,12 +287,15 @@ bool Overlay::failGpu() {
     return false;
 }
 
-// Uploads `img` (when given) into m_tex and blits m_tex to the next swapchain image, in one submit.
-bool Overlay::draw(const QImage *img) {
+// Blits the last frame to the next swapchain image: `f` when given (an image goes into m_tex first), in one submit.
+bool Overlay::draw(const Timed *f) {
+    const QImage *img = f && !f->tex ? &f->img : nullptr;
     if (m_gpuFailed) return false; // a past submit left the fences/semaphores out of sync: stop touching them
     auto *df = m_vk->df(); VkDevice dev = m_vk->device();
     const int fi = m_frame; m_frame = (m_frame + 1) % kFrames;
     if (df->vkWaitForFences(dev, 1, &m_fence[fi], VK_TRUE, kFenceTimeoutNs) != VK_SUCCESS) return failGpu();
+    m_held[fi].reset();
+    if (f) m_shownTex = f->tex;
     if (img) {
         if (m_tex.size != img->size()) {
             idle(); // the other frame may still read m_tex
@@ -308,9 +324,11 @@ bool Overlay::draw(const QImage *img) {
         m_vk->barrier(cb, m_tex.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL);
     }
     m_vk->barrier(cb, m_images[idx], VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-    VkImageBlit blit{{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {m_tex.size.width(), m_tex.size.height(), 1}},
+    const VkTexture &src = m_shownTex ? *m_shownTex : m_tex;
+    if (m_shownTex) { m_held[fi] = m_shownTex; m_vk->barrier(cb, src.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL); } // written on the other queue
+    VkImageBlit blit{{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {src.size.width(), src.size.height(), 1}},
                      {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {int32_t(m_extent.width), int32_t(m_extent.height), 1}}};
-    df->vkCmdBlitImage(cb, m_tex.image, VK_IMAGE_LAYOUT_GENERAL, m_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+    df->vkCmdBlitImage(cb, src.image, VK_IMAGE_LAYOUT_GENERAL, m_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
     m_vk->barrier(cb, m_images[idx], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
     df->vkEndCommandBuffer(cb);
     const VkPipelineStageFlags wait = VK_PIPELINE_STAGE_TRANSFER_BIT;

@@ -39,6 +39,7 @@ public:
     static Settings load(const QString &path); // missing or corrupt file -> defaults
     bool save(const QString &path) const;
     QJsonObject gameProfile() const; // the pipeline fields only: what a game profile stores
+    bool usesDlssFg() const; // here or in a game's profile, which can take over at any time
     void applyGameProfile(const QJsonObject &o); // keys the object lacks keep their current value
     // The CLI's declarative config: --preset applies a look by name, --game a stored profile by key.
     void applyCliSelection(const QString &preset, const QString &game);

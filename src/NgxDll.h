@@ -44,12 +44,14 @@ struct NgxInstall { bool ok = false; QString path, message; }; // message: pt-BR
 NgxInstall installNgxDll(const QString &fileOrDir, const QString &ngxDir);
 
 // The app's own releases: where nvngx_dlssnr.dll ships, with SHA256SUMS to verify it.
-inline constexpr const char *kNrReleaseApi = "https://api.github.com/repos/Machad3x/dlss5-liveflow/releases/latest";
+inline constexpr const char *kNrReleaseApi = "https://api.github.com/repos/Machad3x/dlss5-liveflow/releases?per_page=100";
 // True when `want` is strictly newer than `have` (dot-separated numbers; missing parts count as 0).
 bool versionNewer(const QString &have, const QString &want);
 struct NrRelease { bool ok = false; QString error, version, zipUrl, sumsUrl; }; // the latest published DLL
 // True when path's SHA256 matches the SHA256SUMS entry naming it (format "<hash>  <file>"; a leading "*" is allowed).
 bool matchesSums(const QString &sumsText, const QString &path);
+// The newest DLL among GitHub's list of releases; the app's own releases (no "dll-" tag) and drafts are passed over.
+NrRelease pickNrRelease(const QByteArray &releasesJson);
 // Asks GitHub which nvngx_dlssnr.dll is the latest published one (tag "dll-x.y.z.w").
 void fetchNrRelease(const std::function<void(NrRelease)> &done);
 // Downloads that release, unpacks it, verifies the unpacked DLL against SHA256SUMS and installs it into ngxDir.

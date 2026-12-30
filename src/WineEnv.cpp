@@ -21,13 +21,18 @@ QStringList defaultWineRoots() {
 
 QList<WineInfo> findWines(const QStringList &roots) {
     QList<WineInfo> found;
+    QStringList seen; // ~/.steam/root is a link to the same Steam
     const QString sysMark = QCoreApplication::translate("WineEnv", "(system)");
     for (const QString &root : roots)
         for (const QFileInfo &d : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
             const QString bin = d.absoluteFilePath() + "/files/bin/wine";
-            const QString label = root == kSystemCompatRoot ? d.fileName() + ' ' + sysMark : d.fileName();
-            if (QFileInfo(bin).isExecutable() && !std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.label == label; }))
-                found << WineInfo{bin, label};
+            QString label = root == kSystemCompatRoot ? d.fileName() + ' ' + sysMark : d.fileName();
+            const QString real = d.canonicalFilePath();
+            if (!QFileInfo(bin).isExecutable() || seen.contains(real)) continue;
+            seen << real;
+            if (std::any_of(found.begin(), found.end(), [&](const WineInfo &w) { return w.label == label; })) // another install of that name
+                label += " (" + (root.startsWith(QDir::homePath() + '/') ? '~' + root.mid(QDir::homePath().size()) : root) + ')';
+            found << WineInfo{bin, label};
         }
     std::stable_sort(found.begin(), found.end(), [](const WineInfo &a, const WineInfo &b) {
         return a.label.contains("CachyOS", Qt::CaseInsensitive) > b.label.contains("CachyOS", Qt::CaseInsensitive);

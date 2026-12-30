@@ -89,6 +89,17 @@ private slots:
         QVERIFY(versionNewer("310.9.16", "310.9.16.1")); // a missing part counts as 0
         QVERIFY(versionNewer("", "310.9.16"));           // no version of our own: always newer
     }
+    void appReleaseIsNotTheDll() {
+        auto rel = [](const char *tag, const char *zip, const char *more = "") {
+            return QString("{'tag_name':'%1'%3,'assets':[{'name':'%2','browser_download_url':'https://x/%1/%2'},{'name':'SHA256SUMS','browser_download_url':'https://x/%1/SHA256SUMS'}]}")
+                .replace('\'', '"').arg(tag, zip, more);
+        };
+        const QString list = '[' + QStringList{rel("v0.2.0", "app.zip"), rel("dll-310.9.17", "d.zip", ",\"draft\":true"), rel("dll-310.9.9", "c.zip"),
+                                               rel("dll-310.9.16", "b.zip")}.join(',') + ']';
+        const NrRelease r = pickNrRelease(list.toUtf8());
+        QVERIFY(r.ok); QCOMPARE(r.version, QString("310.9.16")); QCOMPARE(r.zipUrl, QString("https://x/dll-310.9.16/b.zip"));
+        QVERIFY(!pickNrRelease("[]").ok); QVERIFY(!pickNrRelease("[]").error.isEmpty());
+    }
     void sumsVerification() {
         QTemporaryDir d;
         const QString dll = d.filePath("nvngx_dlssnr.dll");

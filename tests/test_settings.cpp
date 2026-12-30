@@ -11,6 +11,11 @@ private slots:
         s.resScale = 50; QCOMPARE(s.netScale(), 50);
         QTemporaryDir d; s.resScale = 33; s.save(d.filePath("ns.json")); QCOMPARE(Settings::load(d.filePath("ns.json")).netScale(), 33);
     }
+    void dlssFgInAProfile() { // the app has to start ready for it (dlssg-open)
+        Settings s; QVERIFY(!s.usesDlssFg());
+        Settings g; g.fgEngine = "dlss"; s.games["a"] = g.gameProfile(); QVERIFY(!s.usesDlssFg()); // chosen, but off
+        g.fgEnabled = true; s.games["b"] = g.gameProfile(); QVERIFY(s.usesDlssFg());
+    }
     void defaults() {
         const Settings s;
         QCOMPARE(s.look, QString("Natural"));
