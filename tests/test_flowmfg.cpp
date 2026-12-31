@@ -116,6 +116,28 @@ private slots:
             QCOMPARE(net.n, before); QCOMPARE(lf.state(), LiveFlow::State::Off); // its result went nowhere
         }
     }
+    void stopsWithResultsQueued() { // one result being worked on and another waiting: none of it may run on this thread
+        struct Src : IFrameSource { void close() override {} } src;
+        struct Net : INetWorker { bool in = false; int n = 0; QImage last; bool busy() const override { return in; } void stop() override { in = false; }
+            bool submit(const QImage &i, const QByteArray &, const LfNetParams &, bool, QSize, QPointF) override { in = true; n++; last = i; return true; }
+            void answer() { in = false; emit result(last, 1); } } net;
+        struct Ov : IOverlay { void presentImage(const QImage &) override {} void hideOverlay() override {} void setTarget(QRect) override {} } ov;
+        LiveFlow lf; lf.setFrameGen(true, 4); lf.attachGpu(vk);
+        for (int round = 0; round < 6; round++) {
+            net.n = 0;
+            lf.run(&src, &net, &ov);
+            const auto big = [](int x) { return QSharedPointer<QImage>::create(square(x).scaled(1280, 720)); };
+            emit src.frame(big(20), 0); QTRY_COMPARE(net.n, 1);
+            net.answer();
+            emit src.frame(big(30), 0); QTRY_COMPARE(net.n, 2);
+            emit src.frame(big(40), 0); QTRY_VERIFY(lf.nextReady());
+            net.answer(); // its work starts, and the frame that was ready goes to the network
+            QCOMPARE(net.n, 3);
+            net.answer(); // this one's work waits
+            if (round % 2) lf.changeFrameGen(true, 2 + round / 2, "flow");
+            lf.stop();
+        }
+    }
     void changesWhileRunning() { // on, x2 to x4 and off, on textures up to the overlay, with the same network all along
         struct Src : IFrameSource { void close() override {} } src;
         struct Net : INetWorker { bool in = false, stopped = false; QImage last; bool busy() const override { return in; } void stop() override { stopped = true; }

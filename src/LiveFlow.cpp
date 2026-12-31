@@ -198,7 +198,7 @@ void LiveFlow::onFrame(QSharedPointer<QImage> img) {
 void LiveFlow::runGpu(std::function<void()> work, std::function<void()> done) {
     if (!m_assist && !m_gen && !m_anrSr) { work(); done(); return; }
     m_gpuJobs++;
-    m_gpuJob = QtConcurrent::run(&m_gpuPool, [this, work = std::move(work), done = std::move(done), gen = m_startGen] {
+    (void)QtConcurrent::run(&m_gpuPool, [this, work = std::move(work), done = std::move(done), gen = m_startGen] {
         work();
         QMetaObject::invokeMethod(this, [this, done, gen] {
             if (gen != m_startGen) return;
@@ -381,6 +381,7 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
             return;
         }
         if (r->problem != m_genProblem) { m_genProblem = r->problem; showNotices(); }
+        if (r->ms > 500) log(QString("a frame took %1 ms after the network (a new size or generator builds its programs)").arg(r->ms, 0, 'f', 0));
         m_assistMs = sent->ms + r->ms;
         m_sumPrep += sent->ms; m_sumPost += r->ms;
         m_shownFrames += int(r->at.size());
@@ -402,7 +403,9 @@ void LiveFlow::finish(State s, const QString &msg) {
 
 void LiveFlow::stop() {
     ++m_startGen; // a start still preparing in the background is dropped, and a GPU job's result
-    m_gpuJob.waitForFinished(); // the last one queued, tens of ms at most; after it nothing else touches the generator and its device
+    // The pool, not the last job's future: waiting for a future whose job is still queued runs it on this thread, next to
+    // the one the pool is working on.
+    m_gpuPool.waitForDone(); // tens of ms at most; after it nothing else touches the generator and its device
     m_gpuJobs = 0;
     m_aheadTimer.stop(); m_ready.reset(); m_inFlight.reset();
     m_hideTimer.stop(); m_statsTimer.stop(); m_stallTimer.stop();
@@ -606,7 +609,7 @@ bool LiveFlow::attachGpu(VkCompute &vk, QString *why) {
 }
 
 void LiveFlow::changeFrameGen(bool on, int multiplier, const QString &engine) {
-    m_gpuJob.waitForFinished(); // nothing uses the generator now, and only this thread starts jobs
+    m_gpuPool.waitForDone(); // nothing uses the generator now, and only this thread starts jobs
     setFrameGen(on, multiplier);
     setFrameGenEngine(engine);
     m_fgFresh = true; // the last frame it saw may be old

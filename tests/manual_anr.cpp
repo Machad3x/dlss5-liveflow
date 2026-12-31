@@ -1,6 +1,6 @@
 // Manual check of ANR alone, with no window and no network: Super Resolution rebuilds a moving scene from jittered small
 // frames, and Frame Generation's frames are compared with the true midpoint and with the previous real frame.
-// Usage: manual_anr <SDK's bin folder> [out folder] [width height] [scale %] [frames to time]   (LF_ANY_GPU=1: any Vulkan device)
+// Usage: manual_anr <SDK's bin folder> [out folder] [width height] [scale %] [frames to time] [multiplier to time]   (LF_ANY_GPU=1: any Vulkan device)
 #include "AnrDevice.h"
 #include "AnrFg.h"
 #include "AnrSr.h"
@@ -42,11 +42,11 @@ static double psnr(const QImage &a, const QImage &b) {
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
-    if (argc < 2) { std::puts("usage: manual_anr <SDK's bin folder> [out folder] [width height] [scale %] [frames to time]"); return 2; }
+    if (argc < 2) { std::puts("usage: manual_anr <SDK's bin folder> [out folder] [width height] [scale %] [frames to time] [multiplier to time]"); return 2; }
     const QString save = argc > 2 ? argv[2] : "";
     const QSize size(argc > 4 ? atoi(argv[3]) : 1280, argc > 4 ? atoi(argv[4]) : 720);
     const int scale = argc > 5 ? atoi(argv[5]) : 67;
-    const int timed = argc > 6 ? atoi(argv[6]) : 60;
+    const int timed = argc > 6 ? atoi(argv[6]) : 60, mult = argc > 7 ? atoi(argv[7]) : 2;
     VkCompute vk; QString why;
     if (!vk.init(&why)) { std::printf("ANR FAIL %s\n", qPrintable(why)); return 3; }
     QElapsedTimer t; t.start();
@@ -99,6 +99,7 @@ int main(int argc, char **argv) {
             QList<GpuFrame> made;
             if (gpu) made = fg.generateOnGpu(in, 1, 1.0 / 30, k == 0); else out = fg.generate(cur, 1, 1.0 / 30, k == 0);
             const double took = t.nsecsElapsed() / 1e6;
+            if (k < 3) std::printf("FG frame %d: %.0f ms\n", k, took); // creating it and building its pipelines
             for (const GpuFrame &f : made) out << vk.download(*f);
             if (k == 0) continue;
             if (out.isEmpty()) { std::printf("FG FAIL frame %d\n", k); ok = false; break; }
@@ -114,11 +115,12 @@ int main(int argc, char **argv) {
         if (gpu && (!vk.upload(a, *ga) || !vk.upload(b, *gb))) return 4;
         for (int k = 0; n && k < timed; k++) {
             t.restart();
-            if (gpu) fg.generateOnGpu(k % 2 ? gb : ga, 1, 1.0 / 30, false); else fg.generate(k % 2 ? b : a, 1, 1.0 / 30, false);
+            if (gpu) fg.generateOnGpu(k % 2 ? gb : ga, mult - 1, 1.0 / 30, false); else fg.generate(k % 2 ? b : a, mult - 1, 1.0 / 30, false);
             took.push_back(t.nsecsElapsed() / 1e6);
+            if (k == 0) std::printf("FG x%d first: %.0f ms\n", mult, took[0]);
         }
         std::sort(took.begin(), took.end());
-        if (!took.empty()) std::printf("FG x2 %s: median %.2f ms of %zu (10%% under %.2f, 90%% under %.2f)\n", gpu ? "on the card" : "through the host",
+        if (!took.empty()) std::printf("FG x%d %s: median %.2f ms of %zu (10%% under %.2f, 90%% under %.2f)\n", mult, gpu ? "on the card" : "through the host",
                                        took[took.size() / 2], took.size(), took[took.size() / 10], took[took.size() * 9 / 10]);
         if (n) std::printf("FG x2 %s: %.2f ms, PSNR to the midpoint %.2f dB (the previous frame %.2f)\n", gpu ? "on the card" : "through the host", ms / n, mid / n, hold / n);
         ok = ok && n && mid / n > hold / n + 3;

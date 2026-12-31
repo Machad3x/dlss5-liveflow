@@ -126,7 +126,6 @@ private:
     int m_jitterIndex = 0;
     QSize m_maxNet{2560, 1440};
     QThreadPool m_gpuPool; // one thread
-    QFuture<void> m_gpuJob;
     int m_gpuJobs = 0; // GUI thread: jobs running, queued or with the result on the way
     QTimer m_hideTimer, m_statsTimer, m_stallTimer;
     QElapsedTimer m_clock;
