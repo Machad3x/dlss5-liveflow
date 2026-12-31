@@ -64,9 +64,18 @@ autores não publicam licença, então nada dela está neste repositório: o app
 - O **ANR FG** recebe a estimativa de movimento do FLOW MFG e profundidade plana. Sem o movimento ele não serve
   (15,0 dB contra 32,1 dB).
 
-Medido com `build/manual_anr` em uma cena sintética em movimento a 640x360, em um Vulkan por software (ainda sem placa de
-vídeo, por isso não há tempos): SR 32,4 dB em 67% (só esticada, 27,1), 28,0 em 50% (24,3) e 26,8 em 33% (20,2); FG x2
-32,1 dB. Não dá para comparar com os trechos acima.
+Medido com `build/manual_anr` em uma cena sintética em movimento (RTX 3080 Ti, NVIDIA 620.85.02), então não dá para
+comparar com os trechos acima; ainda sem jogo:
+
+| Tamanho | SR a partir de | SR (só esticada) | FG x2, mediana |
+|---|---|---|---|
+| 1280x720 | 67% | 2,6 ms, 39,8 dB (36,6) | 12,7 ms, 36,7 dB |
+| 1920x1080 | 67% | 4,6 ms, 42,4 dB (38,9) | 13,0 ms, 39,2 dB |
+| 2560x1440 | 67% | 6,9 ms, 44,4 dB (40,4) | 16,7 ms, 41,1 dB |
+| 3840x2160 | 50% | 11,9 ms, 44,2 dB (42,0) | 33,1 ms, 44,0 dB |
+
+Trazendo os quadros de volta para a memória, como faz o `build/manual_fg_bench`, o FG x2 leva 25,7 ms em 2560x1440 e
+51,5 ms em 3840x2160, contra 20,3 e 42,4 ms do FLOW MFG.
 
 ## Sem Wine nem Proton (experimental)
 

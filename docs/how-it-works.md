@@ -63,9 +63,18 @@ publish no license, so nothing of it is in this repository: the app downloads th
   and motion as DLSS SR.
 - **ANR FG** gets FLOW MFG's motion estimate and flat depth. Without the motion it is of no use (15.0 dB against 32.1 dB).
 
-Measured with `build/manual_anr` on a synthetic moving scene at 640x360, on a software Vulkan (no graphics card yet, so there
-are no times): SR 32.4 dB at 67% (just stretched, 27.1), 28.0 at 50% (24.3) and 26.8 at 33% (20.2); FG x2 32.1 dB. These
-are not comparable with the clips above.
+Measured with `build/manual_anr` on a synthetic moving scene (RTX 3080 Ti, NVIDIA 620.85.02), so not comparable with the clips
+above; no game yet:
+
+| Size | SR from | SR (just stretched) | FG x2, median |
+|---|---|---|---|
+| 1280x720 | 67% | 2.6 ms, 39.8 dB (36.6) | 12.7 ms, 36.7 dB |
+| 1920x1080 | 67% | 4.6 ms, 42.4 dB (38.9) | 13.0 ms, 39.2 dB |
+| 2560x1440 | 67% | 6.9 ms, 44.4 dB (40.4) | 16.7 ms, 41.1 dB |
+| 3840x2160 | 50% | 11.9 ms, 44.2 dB (42.0) | 33.1 ms, 44.0 dB |
+
+Reading the frames back to memory, as `build/manual_fg_bench` does, FG x2 takes 25.7 ms at 2560x1440 and 51.5 ms at 3840x2160,
+against 20.3 and 42.4 ms for FLOW MFG.
 
 ## Without Wine or Proton (experimental)
 
