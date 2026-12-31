@@ -76,7 +76,7 @@ O **Início** tem os ajustes do dia a dia. As barras à esquerda seguem o caminh
 | **Captura** | Uma janela ou a tela inteira, e qual monitor. |
 | **Rede do DLSS 5** | O visual (Fiel, Natural, Forte / Cinematográfico, Extremo / Overdrive), controles para refinar, o modelo (Rápido ou Qualidade), 1 a 3 passadas e a DLL. |
 | **Super Resolution** | Roda a rede em resolução menor e devolve a imagem ao tamanho da janela. |
-| **Geração de quadros** | Cria de x2 a x6 quadros com FLOW MFG, NVIDIA DLSS FG ou AMD FSR 3.1 FG (só x2). |
+| **Geração de quadros** | Cria de x2 a x6 quadros com FLOW MFG, NVIDIA DLSS FG, AMD FSR 3.1 FG (só x2) ou ANR FG. |
 | **Tela** | O HUD sobre o vídeo: FPS, Tempo de quadro, Tempo DLSS, Latência de entrada, com um interruptor geral. |
 
 **Configurações**, no pé da barra lateral, tem o que é do computador: rodar a rede com Proton ou Wine (e qual) ou sem
@@ -100,12 +100,16 @@ O **Menu**, no canto inferior esquerdo, tem o Sobre e **Salvar predefinição pa
 | Qualidade | 67% |
 | DLAA | 100%, só como antialiasing |
 
-Com o **Upscaling** desligado, a rede roda no tamanho da janela. Na primeira vez que você liga, o app baixa
-o arquivo da NVIDIA (~60 MB) do [SDK público da NVIDIA](https://github.com/NVIDIA/DLSS).
+Com o **Upscaling** desligado, a rede roda no tamanho da janela. **Upscaler** escolhe o que devolve a imagem ao tamanho:
+
+- **NVIDIA DLSS SR** (padrão): na primeira vez, o app baixa o arquivo da NVIDIA (~60 MB) do
+  [SDK público da NVIDIA](https://github.com/NVIDIA/DLSS).
+- **ANR SR** (experimental): do [Apex Neural Rendering](https://github.com/apex-compute/ANR). Na primeira vez, o app baixa o SDK dele (~56 MB)
+  ou usa o `anr-sdk-linux-x64-0.2.1.tar.gz` da sua pasta Downloads. Os autores só permitem jogos de um jogador e offline.
 
 - **Auto (GPU)**, ligado por padrão, escolhe o modelo da rede, a resolução e o modelo SR para a geração da sua placa.
   Escolher qualquer um deles à mão o desliga.
-- **Modelo SR:** Automático segue a NVIDIA (K em Qualidade e Equilibrado, M em Performance, L em Ultra Performance). Dá
+- **Modelo SR** (só no DLSS SR): Automático segue a NVIDIA (K em Qualidade e Equilibrado, M em Performance, L em Ultra Performance). Dá
   para fixar J, K, L ou M.
 
 ### Geração de quadros
@@ -115,6 +119,7 @@ o arquivo da NVIDIA (~60 MB) do [SDK público da NVIDIA](https://github.com/NVID
 | **FLOW MFG** (padrão) | Feito para imagens capturadas; o melhor resultado com movimento rápido e HUD. x2 a x6. |
 | **NVIDIA DLSS FG** | Baixado no primeiro uso (~7 MB). Nas RTX 20/30 o app se reinicia uma vez para ativá-lo. |
 | **AMD FSR 3.1 FG** | Só x2. |
+| **ANR FG** (experimental) | Vem no mesmo SDK do ANR SR. Até x6, para imagens de pelo menos 640x360. Só para jogos de um jogador e offline. |
 
 As medições por trás disso estão em [Como funciona](docs/how-it-works.pt-BR.md).
 
@@ -175,6 +180,7 @@ O código deste projeto é [MIT](LICENSE). O que vem de terceiros mantém a pró
 | Parte | Licença |
 |---|---|
 | DLLs da NVIDIA, runtime do DLSS FG e biblioteca do SDK NGX | Termos da NVIDIA |
+| [SDK do ANR](https://github.com/apex-compute/ANR), baixado e não incluído | Sem licença publicada pelos autores |
 | [`third_party/dlssg-open`](third_party/dlssg-open) | [MIT](third_party/dlssg-open/LICENSE) |
 | [`third_party/fidelityfx`](third_party/fidelityfx) (AMD) | [MIT](third_party/fidelityfx/LICENSE.txt) |
 | [Protocolo de captura do KWin](third_party/zkde-screencast-unstable-v1.xml) (KDE) | LGPL 2.1 ou posterior |

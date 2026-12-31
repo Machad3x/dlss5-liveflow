@@ -1,4 +1,7 @@
+#include "AnrDevice.h"
 #include <QtTest>
+#include "AnrFg.h"
+#include "AnrSdk.h"
 #include "LiveFlow.h"
 #include "VkCompute.h"
 
@@ -67,6 +70,13 @@ private slots:
         w.respond(); lf.setResScale(100);
         src.push({1000, 500}); QCoreApplication::processEvents();
         QCOMPARE(w.out, QSize(1000, 500)); // DLAA: DLSS SR at 1:1, as anti-aliasing
+    }
+    void anrUpscalesInTheApp() { // the network's process is not asked for the full size, but gets the jittered frame
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.setResScale(50); lf.setUpscaler(true, "anr");
+        lf.run(&src, &w, &ov);
+        src.push({1000, 500}); QCoreApplication::processEvents();
+        QCOMPARE(w.last.size(), QSize(500, 250)); QVERIFY(w.out.isEmpty()); QVERIFY(!w.jitter.isNull());
     }
     void jitterWithUpscaler() {
         FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
@@ -240,6 +250,58 @@ private slots:
         lf.stop();
         QVERIFY(!lf.nextReady());
         QCOMPARE(w.resets.size(), 5);
+    }
+    // ANR SR in the loop, both ways off the network, and started again after its library was closed. ANR FG takes seconds
+    // a frame on a software Vulkan, which the pacer rightly skips: manual_anr checks its frames. Needs the SDK where the app keeps it (AnrSdk.h).
+    void anrOverTheLoop_data() { QTest::addColumn<bool>("onCard"); QTest::newRow("host") << false; QTest::newRow("card") << true; }
+    void anrOverTheLoop() {
+        if (!anrReady()) QSKIP("the ANR SDK is not installed");
+        QFETCH(bool, onCard);
+        VkCompute vk; QString e;
+        if (!vk.init(&e)) QSKIP(qPrintable(e));
+        struct Ov : FakeOverlay {
+            VkCompute *vk = nullptr; int onCard = 0;
+            VkCompute *gpu() const override { return vk; }
+            void presentGpuFrames(const QList<GpuFrame> &f, const QList<qint64> &) override {
+                onCard += int(f.size()); presents += int(f.size()); last = vk->download(*f.last());
+            }
+        } ov;
+        if (onCard) ov.vk = &vk;
+        FakeSource src; LiveFlow lf;
+        for (int round = 0; round < 2; round++) {
+            FakeWorker w; ov.presents = 0;
+            lf.setResScale(50); lf.setUpscaler(true, "anr");
+            QVERIFY2(lf.attachGpu(vk, &e), qPrintable(e));
+            lf.run(&src, &w, &ov);
+            for (int i = 1; i <= 3; i++) {
+                src.push({640, 360}, QColor(90, 90, 90));
+                QTRY_COMPARE_WITH_TIMEOUT(w.resets.size(), i, 60000);
+                QCOMPARE(w.last.size(), QSize(320, 180));
+                const int before = ov.presents;
+                w.respond();
+                QTRY_VERIFY_WITH_TIMEOUT(ov.presents > before, 60000);
+                QCOMPARE(ov.last.size(), QSize(640, 360));
+                QVERIFY2(qAbs(qRed(ov.last.pixel(320, 180)) - 90) <= 4, qPrintable(QString::number(qRed(ov.last.pixel(320, 180)))));
+            }
+            QCOMPARE(ov.onCard > 0, onCard);
+            if (!round) { // too small for ANR: still shown, stretched
+                src.push({120, 80}, QColor(90, 90, 90));
+                QTRY_COMPARE_WITH_TIMEOUT(w.resets.size(), 4, 60000);
+                w.respond();
+                QTRY_COMPARE_WITH_TIMEOUT(ov.last.size(), QSize(120, 80), 60000);
+            }
+            lf.stop();
+            lf.setUpscaler(false); lf.attachGpu(vk); // lets go of ANR
+        }
+    }
+    void anrFgTellsWhyNot() {
+        if (!anrReady()) QSKIP("the ANR SDK is not installed");
+        VkCompute vk; QString e;
+        if (!vk.init(&e)) QSKIP(qPrintable(e));
+        auto dev = AnrDevice::open(anrDir(), &vk, &e); QVERIFY2(dev, qPrintable(e));
+        AnrFg g(dev); QVERIFY2(g.init(&e), qPrintable(e)); QVERIFY(g.problem().isEmpty());
+        QImage small(320, 180, QImage::Format_RGBA8888); small.fill(Qt::gray);
+        QVERIFY(g.generate(small, 1, 1 / 30.0, false).isEmpty()); QVERIFY(g.problem().contains("640x360"));
     }
 };
 QTEST_MAIN(TestLiveFlow)

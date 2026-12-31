@@ -29,6 +29,7 @@ public:
     QImage gain(const QImage &net, float gain, bool oneBefore = false);
     // The same, with the result staying on the card (net as is included); null when it cannot.
     GpuFrame gainOnGpu(const QImage &net, float gain, bool oneBefore = false);
+    GpuFrame gainOnGpu(const GpuFrame &net, float gain, bool oneBefore = false); // net already there (ANR SR); never null
     // The stats card over every frame. The last one is the real frame, which the generator still needs clean: it is replaced by a copy.
     void drawHud(QList<GpuFrame> &frames, const QImage &hud, QPoint at);
     VkCompute *gpu() const { return m_vk; }

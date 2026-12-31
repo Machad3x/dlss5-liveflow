@@ -76,7 +76,7 @@ makepkg -si
 | **捕获** | 单个窗口或整个屏幕,以及使用哪个显示器。 |
 | **DLSS 5 神经网络** | 外观(忠实、自然、强烈 / 电影感、极限 / 超频)、微调滑块、模型(快速或质量)、1 到 3 遍处理和 DLL。 |
 | **Super Resolution** | 以较低分辨率运行神经网络,再将图像还原为窗口尺寸。 |
-| **帧生成** | 使用 FLOW MFG、NVIDIA DLSS FG 或 AMD FSR 3.1 FG(仅 x2)生成 x2 到 x6 的帧。 |
+| **帧生成** | 使用 FLOW MFG、NVIDIA DLSS FG、AMD FSR 3.1 FG(仅 x2)或 ANR FG 生成 x2 到 x6 的帧。 |
 | **显示** | 视频上的 HUD:FPS、帧时间、DLSS 耗时、输入延迟,并有一个总开关。 |
 
 侧边栏底部的 **设置** 包含与电脑相关的选项:使用 Proton 或 Wine(以及使用哪一个)或不使用它们来运行神经网络、
@@ -100,11 +100,14 @@ makepkg -si
 | 质量 | 67% |
 | DLAA | 100%,仅作抗锯齿 |
 
-关闭 **放大** 时,神经网络以窗口尺寸运行。首次开启时,应用会从
-[NVIDIA 的公开 SDK](https://github.com/NVIDIA/DLSS) 下载该文件(约 60 MB)。
+关闭 **放大** 时,神经网络以窗口尺寸运行。**放大器** 选择由谁还原图像:
+
+- **NVIDIA DLSS SR**(默认):首次使用时,应用会从 [NVIDIA 的公开 SDK](https://github.com/NVIDIA/DLSS) 下载该文件(约 60 MB)。
+- **ANR SR**(实验性):来自 [Apex Neural Rendering](https://github.com/apex-compute/ANR)。首次使用时,应用会下载其 SDK(约 56 MB),
+  或使用“下载”文件夹中的 `anr-sdk-linux-x64-0.2.1.tar.gz`。其作者仅允许用于单机和离线游戏。
 
 - **自动 (GPU)** 默认开启,会根据显卡的代际选择神经网络模型、分辨率和 SR 模型。手动选择其中任意一项都会将其关闭。
-- **SR 模型:** 自动模式遵循 NVIDIA(质量与平衡用 K,性能用 M,超级性能用 L)。也可以固定为 J、K、L 或 M。
+- **SR 模型**(仅 DLSS SR):自动模式遵循 NVIDIA(质量与平衡用 K,性能用 M,超级性能用 L)。也可以固定为 J、K、L 或 M。
 
 ### 帧生成
 
@@ -113,6 +116,7 @@ makepkg -si
 | **FLOW MFG**(默认) | 专为捕获的图像设计;在快速运动和有 HUD 时效果最好。x2 到 x6。 |
 | **NVIDIA DLSS FG** | 首次使用时下载(约 7 MB)。在 RTX 20/30 上,应用会重启自己一次以启用它。 |
 | **AMD FSR 3.1 FG** | 仅 x2。 |
+| **ANR FG**(实验性) | 与 ANR SR 使用同一个 SDK。最高 x6,图像至少 640x360。仅限单机和离线游戏。 |
 
 相关实测数据见 [工作原理](docs/how-it-works.zh-CN.md)。
 
@@ -173,6 +177,7 @@ build/dlss5-liveflow            # 从构建目录运行
 | 部分 | 许可证 |
 |---|---|
 | NVIDIA 的 DLL、DLSS FG 运行时和 NGX SDK 库 | NVIDIA 条款 |
+| [ANR SDK](https://github.com/apex-compute/ANR),由应用下载,不随附 | 作者未公布许可证 |
 | [`third_party/dlssg-open`](third_party/dlssg-open) | [MIT](third_party/dlssg-open/LICENSE) |
 | [`third_party/fidelityfx`](third_party/fidelityfx)(AMD) | [MIT](third_party/fidelityfx/LICENSE.txt) |
 | [KWin 的屏幕捕获协议](third_party/zkde-screencast-unstable-v1.xml)(KDE) | LGPL 2.1 或更高版本 |

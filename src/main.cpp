@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
     cli.addOption({"screen", QCoreApplication::translate("main", "With --headless-on: whole screen instead of a window.")});
     cli.addOption({"dll", QCoreApplication::translate("main", "Path of nvngx_dlssnr.dll."), "path"});
     cli.addOption({"fg", QCoreApplication::translate("main", "With --headless-on: FLOW MFG with this multiplier (2-6)."), "n"});
-    cli.addOption({"fg-engine", QCoreApplication::translate("main", "With --headless-on: frame generator, flow, dlss or fsr."), "name"});
+    cli.addOption({"fg-engine", QCoreApplication::translate("main", "With --headless-on: frame generator, flow, dlss, fsr or anr."), "name"});
     cli.addOption({"passes", QCoreApplication::translate("main", "With --headless-on: network passes per frame (1-3)."), "n"});
     cli.addOption({"preset", QCoreApplication::translate("main", "Look preset to apply (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive)."), "name"});
     cli.addOption({"game", QCoreApplication::translate("main", "Game whose stored preset to apply (its window class or name)."), "class"});
@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
         if (cli.isSet("screen")) s.mode = Settings::Mode::Screen;
         if (cli.isSet("fg")) { s.fgEnabled = true; s.fgMultiplier = cli.value("fg").toInt(); }
         if (cli.isSet("passes")) s.passes = qBound(1, cli.value("passes").toInt(), 3);
-        if (cli.isSet("fg-engine")) { const QString e = cli.value("fg-engine"); s.fgEngine = e == "dlss" || e == "fsr" ? e : "flow"; }
+        if (cli.isSet("fg-engine")) { const QString e = cli.value("fg-engine"); s.fgEngine = e == "dlss" || e == "fsr" || e == "anr" ? e : "flow"; }
         if (s.fgEnabled && s.fgEngine == "dlss" && dlssgOpenNeeded()) dlssgOpenRelaunch(app.arguments());
         if (!onlyInstance()) { std::fprintf(stderr, "dlss5-liveflow is already running\n"); return 1; }
         auto *lf = new LiveFlow(&app);

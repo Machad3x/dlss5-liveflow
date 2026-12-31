@@ -76,7 +76,7 @@ Then open the game, click **Turn on** and pick the window in KDE's dialog (first
 | **Capture** | One window or the whole screen, and which monitor. |
 | **DLSS 5 network** | The look (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive), sliders to fine-tune it, the model (Fast or Quality), 1 to 3 passes and the DLL. |
 | **Super Resolution** | Runs the network at a lower resolution and brings the image back to the window's size. |
-| **Frame generation** | Creates x2 to x6 frames with FLOW MFG, NVIDIA DLSS FG or AMD FSR 3.1 FG (x2 only). |
+| **Frame generation** | Creates x2 to x6 frames with FLOW MFG, NVIDIA DLSS FG, AMD FSR 3.1 FG (x2 only) or ANR FG. |
 | **Display** | The HUD over the video: FPS, frame time, DLSS time and input latency, with one switch for all of it. |
 
 **Settings**, at the foot of the sidebar, has what belongs to the computer: running the network with Proton or Wine
@@ -101,12 +101,16 @@ that game is captured.
 | Quality | 67% |
 | DLAA | 100%, as anti-aliasing only |
 
-With **Upscaling** off, the network runs at the window's size. The first time you turn it on, the app downloads
-NVIDIA's file (~60 MB) from [NVIDIA's public SDK](https://github.com/NVIDIA/DLSS).
+With **Upscaling** off, the network runs at the window's size. **Upscaler** chooses what brings the image back:
+
+- **NVIDIA DLSS SR** (default): the app downloads NVIDIA's file (~60 MB) from [NVIDIA's public SDK](https://github.com/NVIDIA/DLSS)
+  the first time.
+- **ANR SR** (experimental): from [Apex Neural Rendering](https://github.com/apex-compute/ANR). The app downloads its SDK (~56 MB) the first time,
+  or uses `anr-sdk-linux-x64-0.2.1.tar.gz` from your Downloads folder. Its authors allow single-player and offline games only.
 
 - **Auto (GPU)**, on by default, picks the network's model, the resolution and the SR model for your card's
   generation. Choosing any of them by hand turns it off.
-- **SR model:** Automatic follows NVIDIA (K at Quality and Balanced, M at Performance, L at Ultra Performance). J, K, L
+- **SR model** (DLSS SR only): Automatic follows NVIDIA (K at Quality and Balanced, M at Performance, L at Ultra Performance). J, K, L
   or M can be fixed.
 
 ### Frame generation
@@ -116,6 +120,7 @@ NVIDIA's file (~60 MB) from [NVIDIA's public SDK](https://github.com/NVIDIA/DLSS
 | **FLOW MFG** (default) | Made for captured images; the best result with fast motion and a HUD. x2 to x6. |
 | **NVIDIA DLSS FG** | Downloaded on first use (~7 MB). On RTX 20/30 the app restarts itself once to turn it on. |
 | **AMD FSR 3.1 FG** | x2 only. |
+| **ANR FG** (experimental) | Comes with the same SDK as ANR SR. Up to x6, for images of at least 640x360. Single-player and offline games only. |
 
 The measurements behind this are in [How it works](docs/how-it-works.md).
 
@@ -176,6 +181,7 @@ This project's own code is [MIT](LICENSE). What comes from others keeps its own 
 | Part | License |
 |---|---|
 | NVIDIA's DLLs, the DLSS FG runtime and the NGX SDK library | NVIDIA's terms |
+| [ANR SDK](https://github.com/apex-compute/ANR), downloaded and not included | No license published by its authors |
 | [`third_party/dlssg-open`](third_party/dlssg-open) | [MIT](third_party/dlssg-open/LICENSE) |
 | [`third_party/fidelityfx`](third_party/fidelityfx) (AMD) | [MIT](third_party/fidelityfx/LICENSE.txt) |
 | [KWin's screencast protocol](third_party/zkde-screencast-unstable-v1.xml) (KDE) | LGPL 2.1 or later |

@@ -53,6 +53,18 @@ RTX 40/50 按 NVIDIA 发布的方式运行它。RTX 20/30 使用 [dlssg-open](ht
 只喂图像时,FSR 只是混合两帧(视频 40.7 dB,快速物体 21.3 dB),因此它使用 FLOW MFG
 的运动估计并自行合成:视频 43.4 dB,快速物体 35.3 dB,HUD 38 dB。
 
+## ANR:超级分辨率与帧生成(实验性)
+
+[Apex Neural Rendering](https://github.com/apex-compute/ANR) 0.2.1 提供原生 Linux 库。应用在独立的 Vulkan 设备上加载它
+([`src/AnrDevice.cpp`](../src/AnrDevice.cpp)),并在显卡上与其共享帧;驱动不支持时则经由内存。其作者未公布许可证,
+因此本仓库不包含它的任何内容:应用会下载固定版本并校验 SHA256。
+
+- **ANR SR** 在应用内处理神经网络的结果,因此使用或不使用 Proton 时都一样。它获得与 DLSS SR 相同的抖动和运动数据。
+- **ANR FG** 使用 FLOW MFG 的运动估计和平坦的深度。没有运动数据时它没有用处(15.0 dB 对 32.1 dB)。
+
+使用 `build/manual_anr` 在 640x360 的合成运动场景上、以软件 Vulkan 测得(尚未在显卡上测试,因此没有耗时数据):
+SR 67% 为 32.4 dB(仅拉伸 27.1),50% 为 28.0(24.3),33% 为 26.8(20.2);FG x2 为 32.1 dB。这些数值不能与上面的片段比较。
+
 ## 不使用 Wine 或 Proton（实验性）
 
 NVIDIA 只以 Windows DLL 的形式提供 DLSS 5 神经网络。在 **设置** 中选择 **不使用 Proton** 后，它会在 Linux 进程

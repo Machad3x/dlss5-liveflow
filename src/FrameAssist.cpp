@@ -81,6 +81,12 @@ GpuFrame FrameAssist::gainOnGpu(const QImage &net, float g, bool oneBefore) {
     }) ? out : GpuFrame();
 }
 
+GpuFrame FrameAssist::gainOnGpu(const GpuFrame &net, float g, bool oneBefore) {
+    const VkTexture *base = gainBase(net->size, g, oneBefore);
+    const GpuFrame out = base ? m_vk->frame(net->size) : nullptr;
+    return out && m_vk->runOnce([&](VkCommandBuffer cb) { m_vk->applyGain(cb, *base, *net, *out, qBound(1.0f, g, 3.0f)); }) ? out : net;
+}
+
 void FrameAssist::drawHud(QList<GpuFrame> &frames, const QImage &hud, QPoint at) {
     if (frames.isEmpty()) return;
     if (m_hudKey != hud.cacheKey()) {

@@ -15,10 +15,12 @@ public:
     LookParams params = defaultParams();
     Mode mode = Mode::Window;
     bool fgEnabled = false;
-    QString fgEngine = "flow"; // "flow" (FLOW MFG), "dlss" (DLSS Frame Generation) or "fsr" (FSR 3.1)
+    QString fgEngine = "flow"; // "flow" (FLOW MFG), "dlss" (DLSS Frame Generation), "fsr" (FSR 3.1) or "anr" (ANR FG)
     int fgMultiplier = 2;
     int passes = 1; // network runs per frame, 1-3
-    bool upscaler = false; // Upscaling: the network runs at resScale and DLSS SR (nvngx_dlss.dll) brings it back
+    bool upscaler = false; // Upscaling: the network runs at resScale and srEngine brings it back
+    QString srEngine = "dlss"; // "dlss" (DLSS SR, in the network's process) or "anr" (ANR SR, in the app)
+    bool dlssSr() const { return upscaler && srEngine == "dlss"; }
     int resScale = 67;     // with upscaler: % of the capture's size, 33, 50, 58, 67 or 100 (DLAA)
     int srPreset = 0;      // DLSS SR model: 0 DLSS's pick per mode, 10-13 presets J, K, L, M
     int netScale() const { return upscaler ? resScale : 100; } // off: full size (DLAA)

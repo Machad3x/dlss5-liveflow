@@ -31,7 +31,7 @@ static void applyJson(Settings &s, const QJsonObject &o) {
     if (o.contains("mode")) s.mode = o["mode"].toString() == "screen" ? Settings::Mode::Screen : Settings::Mode::Window;
     boolean("fgEnabled", s.fgEnabled);
     str("fgEngine", s.fgEngine);
-    if (s.fgEngine != "dlss" && s.fgEngine != "fsr") s.fgEngine = "flow";
+    if (s.fgEngine != "dlss" && s.fgEngine != "fsr" && s.fgEngine != "anr") s.fgEngine = "flow";
     integer("fgMultiplier", s.fgMultiplier);
     s.fgMultiplier = std::clamp(s.fgMultiplier, 2, 6);
     integer("passes", s.passes);
@@ -43,6 +43,8 @@ static void applyJson(Settings &s, const QJsonObject &o) {
     integer("srPreset", s.srPreset);
     if (s.srPreset < 10 || s.srPreset > 13) s.srPreset = 0;
     boolean("upscaler", s.upscaler);
+    str("srEngine", s.srEngine);
+    if (s.srEngine != "anr") s.srEngine = "dlss";
     boolean("hudEnabled", s.hudEnabled);
     boolean("hudFps", s.hudFps); boolean("hudFrameTime", s.hudFrameTime); boolean("hudNet", s.hudNet); boolean("hudLatency", s.hudLatency);
     if (o.contains("hud") && !o.contains("hudFps")) s.hudFps = o["hud"].toBool(); // file from before the HUD card
@@ -74,7 +76,7 @@ bool Settings::save(const QString &path) const {
                   {"localTone", params.localTone}, {"localStructure", params.localStructure},
                   {"skinStructure", params.skinStructure}};
     QJsonObject o{{"look", look}, {"params", p}, {"mode", mode == Mode::Screen ? "screen" : "window"},
-                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}, {"hudEnabled", hudEnabled}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath}, {"dllOrigin", dllOrigin}, {"autoGpu", autoGpu},
+                  {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier}, {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srEngine", srEngine}, {"srPreset", srPreset}, {"hudEnabled", hudEnabled}, {"hudFps", hudFps}, {"hudFrameTime", hudFrameTime}, {"hudNet", hudNet}, {"hudLatency", hudLatency}, {"dllPath", dllPath}, {"dllOrigin", dllOrigin}, {"autoGpu", autoGpu},
                   {"winePath", winePath}, {"protonPath", protonPath}, {"closeToTray", closeToTray}, {"language", language}, {"monitor", monitor}, {"restoreToken", QString::fromLatin1(restoreToken.toBase64())}};
     QJsonObject g;
     for (auto it = games.constBegin(); it != games.constEnd(); ++it) g[it.key()] = it.value();
@@ -92,7 +94,7 @@ QJsonObject Settings::gameProfile() const {
                   {"localTone", params.localTone}, {"localStructure", params.localStructure},
                   {"skinStructure", params.skinStructure}};
     return {{"look", look}, {"params", p}, {"fgEnabled", fgEnabled}, {"fgEngine", fgEngine}, {"fgMultiplier", fgMultiplier},
-            {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srPreset", srPreset}};
+            {"passes", passes}, {"model", model}, {"resScale", resScale}, {"upscaler", upscaler}, {"srEngine", srEngine}, {"srPreset", srPreset}};
 }
 
 bool Settings::usesDlssFg() const {
