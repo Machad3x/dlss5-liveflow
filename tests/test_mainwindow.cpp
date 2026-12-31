@@ -316,6 +316,20 @@ private slots:
         const Settings s = Settings::load(file());
         QVERIFY(!s.upscaler); QCOMPARE(s.netScale(), 100);
     }
+    void anrSuperRes() {
+        const QString f = dir.filePath("anr.json");
+        { Settings s; s.upscaler = false; s.autoGpu = false; s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-anr"));
+        auto *engine = w.findChild<QComboBox *>("srEngine");
+        engine->setCurrentIndex(engine->findData("anr")); // off: only the choice, nothing is downloaded
+        QCOMPARE(Settings::load(f).srEngine, QString("anr"));
+        QVERIFY(w.findChild<QLabel *>("srInfo")->text().startsWith("ANR SDK"));
+        { Settings s; s.upscaler = true; s.srEngine = "anr"; s.autoGpu = false; s.save(f); }
+        LiveFlow lf2; MainWindow w2(&lf2, f, dir.filePath("ngx-anr"));
+        QCOMPARE(w2.findChild<QComboBox *>("srEngine")->currentData().toString(), QString("anr"));
+        QVERIFY(w2.findChild<QComboBox *>("resScale")->isEnabled());
+        QVERIFY(!w2.findChild<QComboBox *>("srModel")->isEnabled()); // DLSS's models
+    }
     void modelSaved() {
         { Settings s; s.autoGpu = false; s.save(file());
           LiveFlow lf; MainWindow w(&lf, file());

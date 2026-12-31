@@ -8,6 +8,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QProcess>
+#include "AnrSdk.h"
 #include "Desktop.h"
 #include "DlssgOpen.h"
 #include <QScreen>
@@ -61,8 +62,9 @@ QString srModeName(int percent) {
     }
 }
 QString engineName(const QString &engine) {
-    return engine == "dlss" ? QStringLiteral("NVIDIA DLSS FG") : engine == "fsr" ? QStringLiteral("AMD FSR 3.1 FG") : QStringLiteral("FLOW MFG");
+    return engine == "dlss" ? QStringLiteral("NVIDIA DLSS FG") : engine == "fsr" ? QStringLiteral("AMD FSR 3.1 FG") : engine == "anr" ? QStringLiteral("ANR FG") : QStringLiteral("FLOW MFG");
 }
+QString srEngineName(const QString &engine) { return engine == "anr" ? QStringLiteral("ANR SR") : QStringLiteral("NVIDIA DLSS SR"); }
 QString number(double v, int decimals) { return QLocale().toString(v, 'f', decimals); } // in the app's language
 // One setting: its name at the left, the control at the right edge.
 QWidget *field(const QString &name, QWidget *control, int width = 230) {
@@ -332,22 +334,24 @@ QWidget *MainWindow::buildNetwork() {
     return page;
 }
 
-// Off runs the network at the window's size; on runs it at the chosen share and DLSS SR (with sub-pixel jitter)
-// rebuilds the full size.
+// Off runs the network at the window's size; on runs it at the chosen share and DLSS SR or ANR SR (with sub-pixel
+// jitter) rebuilds the full size.
 QWidget *MainWindow::buildSuperRes() {
     auto *page = new QWidget;
-    auto *v = stagePage(page, tr("Super Resolution"), tr("The network runs smaller and DLSS brings the image back to the window's size."));
-    m_upscaler = named(new Toggle, "upscaler", tr("Runs the network at a lower resolution and uses NVIDIA DLSS Super Resolution (downloaded the first time) to bring it back to the window's size."));
+    auto *v = stagePage(page, tr("Super Resolution"), tr("The network runs smaller and Super Resolution brings the image back to the window's size."));
+    m_upscaler = named(new Toggle, "upscaler", tr("Runs the network at a lower resolution and uses the upscaler chosen below (downloaded the first time) to bring it back to the window's size."));
+    m_srEngine = named(new Combo, "srEngine", tr("DLSS SR is NVIDIA's; ANR SR is Apex Neural Rendering's, for single-player and offline games only."));
+    for (const char *e : {"dlss", "anr"}) m_srEngine->addItem(srEngineName(e), QString(e));
     m_res = named(new Combo, "resScale");
     for (int p : {33, 50, 58, 67, 100}) m_res->addItem(QString("%1 (%2%)").arg(srModeName(p)).arg(p), p);
     m_autoGpu = named(new Toggle, "autoGpu", tr("Picks the model and the resolution share from the GPU generation. Choosing by hand turns it off."));
     m_srModel = named(new Combo, "srModel", tr("DLSS SR model. Automatic follows NVIDIA: K at Quality and Balanced, M at Performance, L at Ultra Performance."));
     m_srModel->addItem(tr("Automatic"), 0);
     for (int i = 0; i < 4; i++) m_srModel->addItem(tr("Preset %1").arg(QChar('J' + i)), 10 + i);
-    v->addWidget(fields({field(tr("Upscaling"), m_upscaler), field(tr("Resolution"), m_res, 250), field(tr("Auto (GPU)"), m_autoGpu), field(tr("SR model"), m_srModel, 250)}));
+    v->addWidget(fields({field(tr("Upscaling"), m_upscaler), field(tr("Upscaler"), m_srEngine, 250), field(tr("Resolution"), m_res, 250), field(tr("Auto (GPU)"), m_autoGpu), field(tr("SR model"), m_srModel, 250)}));
     // NVIDIA's file (nvngx_dlss.dll, or the Linux library without Wine), downloaded from its public SDK (first use of Upscaling, or here)
     m_srInfo = textLabel({}, "note"); m_srInfo->setObjectName("srInfo");
-    m_srDownload = named(pushButton({}), "srDownload", tr("Downloads DLSS Super Resolution (~60 MB) from NVIDIA's public DLSS SDK on GitHub."));
+    m_srDownload = named(pushButton({}), "srDownload");
     v->addLayout(buttonRow(m_srInfo, {m_srDownload}));
     m_srWarning = textLabel({}, "note", true); m_srWarning->setObjectName("srWarning"); m_srWarning->hide();
     v->addWidget(m_srWarning);
@@ -362,8 +366,8 @@ QWidget *MainWindow::buildFrameGen() {
     m_fg = named(new Toggle, "fg");
     m_mult = named(new Combo, "fgMultiplier");
     for (int i = 2; i <= 6; i++) m_mult->addItem(QString("x%1").arg(i), i);
-    m_fgEngine = named(new Combo, "fgEngine", tr("FLOW MFG is made for captured images; DLSS FG is NVIDIA's (downloaded on first use); FSR 3.1 FG is AMD's (x2 only)."));
-    for (const char *e : {"flow", "dlss", "fsr"}) m_fgEngine->addItem(engineName(e), QString(e));
+    m_fgEngine = named(new Combo, "fgEngine", tr("FLOW MFG is made for captured images; DLSS FG is NVIDIA's (downloaded on first use); FSR 3.1 FG is AMD's (x2 only); ANR FG is Apex Neural Rendering's (downloaded on first use)."));
+    for (const char *e : {"flow", "dlss", "fsr", "anr"}) m_fgEngine->addItem(engineName(e), QString(e));
     v->addWidget(fields({field(tr("Frame generation"), m_fg), field(tr("Multiplier"), m_mult), field(tr("Generator"), m_fgEngine)}));
     m_fgNote = textLabel({}, "note", true); m_fgNote->setObjectName("fgNote"); m_fgNote->hide();
     v->addWidget(m_fgNote);
@@ -510,7 +514,7 @@ void MainWindow::showRunner() {
     if (used.wineBin.isEmpty()) note = tr("No Wine or Proton found. Install a Proton in Steam or the wine package.");
     else if (native && !used.native()) note = tr("Super Resolution is on, so the network runs in %1 for now.").arg(used.label);
     else if (used.wineBin != wished) note = tr("The one you chose is not on this computer any more. %1 is used.").arg(used.label);
-    else if (m_s.upscaler && !srReady(srDllDir(), used.native())) note = tr("Super Resolution needs another file for this choice. Its download is on the Super Resolution page.");
+    else if (m_s.dlssSr() && !srReady(srDllDir(), used.native())) note = tr("Super Resolution needs another file for this choice. Its download is on the Super Resolution page.");
     m_wineNote->setText(note); m_wineNote->setVisible(!note.isEmpty());
 }
 
@@ -595,9 +599,9 @@ void MainWindow::wire() {
     connect(m_passes, &QComboBox::currentIndexChanged, this, [this](int i) { m_s.passes = i + 1; m_lf->setPasses(m_s.passes); save(); });
     // Super Resolution
     connect(m_upscaler, &QCheckBox::toggled, this, [this](bool on) {
-        if (on && !srReady(srDllDir(), srNative())) { // first use: download, then turn on
+        if (on && !srEngineReady(m_s.srEngine)) { // first use: download, then turn on
             const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(false);
-            downloadSr([this](bool ok) {
+            downloadSrEngine(m_s.srEngine, [this](bool ok) {
                 if (!ok) return;
                 const QSignalBlocker b(m_upscaler); m_upscaler->setChecked(true);
                 m_s.upscaler = true; save(); showUpscaling(); restartIfOn();
@@ -607,6 +611,7 @@ void MainWindow::wire() {
         m_srWarning->hide();
         m_s.upscaler = on; save(); showUpscaling(); restartIfOn(); // the worker loads DLSS SR at start
     });
+    connect(m_srEngine, &QComboBox::currentIndexChanged, this, [this] { chooseSrEngine(m_srEngine->currentData().toString()); });
     connect(m_res, &QComboBox::currentIndexChanged, this, [this] {
         manualGpuChoice();
         if (!m_s.upscaler) return; // showing DLAA (100%) while off; the choice stays for when it is on
@@ -636,7 +641,7 @@ void MainWindow::refresh() {
 
     const QString values[] = {{}, screen ? tr("Whole screen") : tr("Single window"),
                               measured ? tr("%1, %2", "look, milliseconds").arg(look, ms) : look,
-                              m_s.upscaler ? QString("%1 %2%").arg(srModeName(m_s.resScale)).arg(m_s.resScale) : off,
+                              m_s.upscaler ? QString("%1 %2%").arg(srModeName(m_s.resScale)).arg(m_s.resScale) + (m_s.srEngine == "anr" ? ", ANR SR" : "") : off,
                               m_s.fgEnabled ? QString("x%1, %2").arg(mult).arg(engineName(m_s.fgEngine)) : off,
                               m_s.hudOn() ? tr("With the HUD") : tr("No HUD")};
     const bool active[] = {false, true, true, m_s.upscaler, m_s.fgEnabled, true};
@@ -659,7 +664,7 @@ void MainWindow::refresh() {
     } else if (!measured) {
         m_status->setText(running ? tr("On") : tr("Starting…"));
         m_headline->setText(running ? tr("On") : tr("Starting…"));
-        m_sub->setText(tr("The network is getting ready."));
+        m_sub->setText(m_lf->preparingAnr() ? tr("Preparing ANR. The first time takes about 15 seconds.") : tr("The network is getting ready."));
     } else {
         m_status->setText(m_s.fgEnabled ? tr("%1 fps in the game, %2 fps on screen").arg(fps, shown) : tr("%1 fps on screen").arg(shown));
         m_headline->setText(tr("%1 fps on screen").arg(shown));
@@ -691,7 +696,7 @@ void MainWindow::setFrameGen(bool on, int multiplier) {
 }
 
 void MainWindow::applyFrameGen() {
-    if (!m_updating && m_lf->state() == LiveFlow::State::Running) m_lf->changeFrameGen(m_s.fgEnabled, m_s.fgMultiplier, m_s.fgEngine);
+    if (!m_updating && m_lf->state() == LiveFlow::State::Running && !(m_s.fgEnabled && m_lf->needsRestartFor(m_s.fgEngine))) m_lf->changeFrameGen(m_s.fgEnabled, m_s.fgMultiplier, m_s.fgEngine);
     else restartIfOn();
 }
 
@@ -835,13 +840,15 @@ void MainWindow::applyGamePreset(const QString &cls) {
 // choices (a combo's handler would turn Auto (GPU) off or start a download).
 void MainWindow::showPipeline() {
     const bool was = m_updating; m_updating = true;
-    const QSignalBlocker b[] = {QSignalBlocker(m_passes), QSignalBlocker(m_model), QSignalBlocker(m_upscaler), QSignalBlocker(m_srModel)};
+    const QSignalBlocker b[] = {QSignalBlocker(m_passes), QSignalBlocker(m_model), QSignalBlocker(m_upscaler), QSignalBlocker(m_srModel), QSignalBlocker(m_srEngine)};
     showParams(m_s.params);
     m_passes->setCurrentIndex(qBound(1, m_s.passes, 3) - 1);
     m_model->setCurrentIndex(m_s.model);
     m_upscaler->setChecked(m_s.upscaler);
     m_srModel->setCurrentIndex(qMax(0, m_srModel->findData(m_s.srPreset)));
+    m_srEngine->setCurrentIndex(m_srEngine->findData(m_s.srEngine));
     showUpscaling();
+    showSrInfo();
     showFgNote(m_s.fgEngine);
     showFrameGen();
     m_updating = was;
@@ -849,13 +856,14 @@ void MainWindow::showPipeline() {
     m_lf->setPasses(m_s.passes);
 }
 
-// Off: the network runs at full size, so Resolution shows DLAA (100%) and both choices sit greyed out.
+// Off: the network runs at full size, so Resolution shows DLAA (100%) and the choices sit greyed out.
 void MainWindow::showUpscaling() {
     const QSignalBlocker b(m_res);
     m_res->setCurrentIndex(m_res->findData(m_s.upscaler ? m_s.resScale : 100));
     for (QComboBox *c : {m_res, m_srModel}) {
-        c->setEnabled(m_s.upscaler);
-        for (QLabel *l : findChildren<QLabel *>()) if (l->buddy() == c) l->setEnabled(m_s.upscaler); // their names grey out with them
+        const bool on = m_s.upscaler && (c == m_res || m_s.srEngine == "dlss"); // the models are DLSS's
+        c->setEnabled(on);
+        for (QLabel *l : findChildren<QLabel *>()) if (l->buddy() == c) l->setEnabled(on); // their names grey out with them
     }
     m_lf->setResScale(m_s.netScale());
     refresh();
@@ -914,6 +922,7 @@ Settings MainWindow::globalSettings() const {
     if (m_s.model == ap.model) toSave.model = pre.model;
     if (m_s.resScale == ap.resScale) toSave.resScale = pre.resScale;
     if (m_s.upscaler == ap.upscaler) toSave.upscaler = pre.upscaler;
+    if (m_s.srEngine == ap.srEngine) toSave.srEngine = pre.srEngine;
     if (m_s.srPreset == ap.srPreset) toSave.srPreset = pre.srPreset;
     LookParams &tp = toSave.params;
     if (m_s.params.style == ap.params.style) tp.style = pre.params.style;
@@ -1052,6 +1061,7 @@ void MainWindow::applyGpuAuto() {
 void MainWindow::updateSr() {
     const QString path = srDllDir() + "/nvngx_dlss.dll";
     auto get = [this](bool ok) { if (ok && m_s.upscaler) restartIfOn(); };
+    if (m_s.srEngine == "anr") { downloadSrEngine("anr", get); return; } // only offered while it is missing
     const bool native = srNative();
     if (!srReady(srDllDir(), native)) { downloadSr(get); return; }
     if (native) { m_srWarning->setText(tr("DLSS Super Resolution is up to date.")); m_srWarning->show(); return; } // pinned to the app's version
@@ -1076,6 +1086,15 @@ void MainWindow::updateSr() {
 }
 
 void MainWindow::showSrInfo() {
+    const bool anr = m_s.srEngine == "anr", anrHere = anr && anrReady();
+    m_srDownload->setVisible(!anrHere); // pinned to the app's version: nothing to update
+    m_srDownload->setToolTip(anr ? tr("Downloads the ANR SDK (~56 MB) from its release on GitHub, or uses the one in your Downloads folder.")
+                                 : tr("Downloads DLSS Super Resolution (~60 MB) from NVIDIA's public DLSS SDK on GitHub."));
+    if (anr) {
+        m_srInfo->setText(anrHere ? tr("ANR SDK, version %1").arg(kAnrVersion) : tr("ANR SDK, not downloaded"));
+        m_srDownload->setText(tr("Download"));
+        return;
+    }
     const QString version = srFileVersion(srDllDir(), srNative());
     const bool have = !version.isEmpty();
     m_srInfo->setText(have ? tr("DLSS Super Resolution, version %1").arg(version) : tr("DLSS Super Resolution, not downloaded"));
@@ -1089,13 +1108,47 @@ void MainWindow::downloadFile(const QUrl &url, const QString &path, const QStrin
     downloadTo(m_net, url, path, [status, what](int percent) { status->setText(tr("Downloading %1… %2%").arg(what).arg(percent)); }, done);
 }
 
-// Whether Super Resolution would run without Wine: the two ways use different files.
-bool MainWindow::srNative() const { Settings s = m_s; s.upscaler = true; return runnerFor(s).native(); }
+// Whether DLSS Super Resolution would run without Wine: the two ways use different files.
+bool MainWindow::srNative() const { Settings s = m_s; s.upscaler = true; s.srEngine = "dlss"; return runnerFor(s).native(); }
 
 void MainWindow::runnerChanged() {
     showSrInfo();
-    if (!m_s.upscaler || srReady(srDllDir(), srNative())) { restartIfOn(); return; }
+    if (!m_s.dlssSr() || srReady(srDllDir(), srNative())) { restartIfOn(); return; }
     downloadSr([this](bool ok) { if (ok) restartIfOn(); });
+}
+
+bool MainWindow::srEngineReady(const QString &engine) const { return engine == "anr" ? anrReady() : srReady(srDllDir(), srNative()); }
+
+// With Upscaling on, an engine whose files are missing is downloaded first and the current one stays until then.
+void MainWindow::chooseSrEngine(const QString &engine) {
+    if (engine == m_s.srEngine) return;
+    auto apply = [this, engine] {
+        const QSignalBlocker b(m_srEngine);
+        m_srEngine->setCurrentIndex(m_srEngine->findData(engine));
+        m_srWarning->hide();
+        m_s.srEngine = engine; save(); showUpscaling(); showSrInfo(); showRunner();
+        if (m_s.upscaler) restartIfOn();
+    };
+    if (!m_s.upscaler || srEngineReady(engine)) { apply(); return; }
+    { const QSignalBlocker b(m_srEngine); m_srEngine->setCurrentIndex(m_srEngine->findData(m_s.srEngine)); }
+    downloadSrEngine(engine, [apply](bool ok) { if (ok) apply(); });
+}
+
+void MainWindow::downloadSrEngine(const QString &engine, std::function<void(bool ok)> done) {
+    m_srEngine->setEnabled(false);
+    auto after = [this, done](bool ok) { m_srEngine->setEnabled(true); done(ok); };
+    if (engine != "anr") { downloadSr(after); return; }
+    m_upscaler->setEnabled(false); m_srDownload->setEnabled(false);
+    m_srWarning->setText(tr("Downloading %1…").arg(tr("the ANR SDK (~56 MB)"))); m_srWarning->show();
+    if (!m_net) m_net = new QNetworkAccessManager(this);
+    installAnr(m_net, anrRoot(), anrLocalArchive(), [this](int percent) { m_srWarning->setText(tr("Downloading %1… %2%").arg(tr("the ANR SDK (~56 MB)")).arg(percent)); },
+               [this, after](bool ok, const QString &error) {
+        m_upscaler->setEnabled(true); m_srDownload->setEnabled(true);
+        showSrInfo();
+        if (ok) m_srWarning->hide();
+        else { m_srWarning->setText(tr("Could not get the ANR SDK: ") + error); m_srWarning->show(); }
+        after(ok);
+    });
 }
 
 void MainWindow::downloadSr(std::function<void(bool ok)> done) {
@@ -1117,11 +1170,28 @@ void MainWindow::showFgNote(const QString &engine) {
     if (engine == "fsr")
         m_fgNote->setText(tr("AMD FSR 3.1 frame generation, on FLOW MFG's motion estimate. x2 only; the HUD comes out softer "
                              "than with FLOW MFG."));
-    m_fgNote->setVisible(engine == "fsr");
+    if (engine == "anr")
+        m_fgNote->setText(tr("ANR frame generation, on FLOW MFG's motion estimate. For single-player and offline games only."));
+    m_fgNote->setVisible(engine == "fsr" || engine == "anr");
 }
 
 void MainWindow::chooseFgEngine(const QString &engine) {
     auto showNote = [this, engine] { showFgNote(engine); showFrameGen(); };
+    if (engine == "anr" && !anrReady()) {
+        m_fgDownloading = true; m_fgEngine->setEnabled(false);
+        m_fgNote->setText(tr("Downloading %1…").arg(tr("the ANR SDK (~56 MB)"))); m_fgNote->show();
+        if (!m_net) m_net = new QNetworkAccessManager(this);
+        installAnr(m_net, anrRoot(), anrLocalArchive(), [this](int percent) { m_fgNote->setText(tr("Downloading %1… %2%").arg(tr("the ANR SDK (~56 MB)")).arg(percent)); },
+                   [this, engine](bool ok, const QString &error) {
+            m_fgDownloading = false; m_fgEngine->setEnabled(m_s.fgEnabled);
+            showSrInfo(); // the same files
+            if (ok) { chooseFgEngine(engine); return; }
+            const QSignalBlocker b(m_fgEngine);
+            m_fgEngine->setCurrentIndex(m_fgEngine->findData(m_s.fgEngine));
+            m_fgNote->setText(tr("Could not get the ANR SDK: ") + error); m_fgNote->show();
+        });
+        return;
+    }
     if (engine != "dlss") { m_s.fgEngine = engine; save(); showNote(); applyFrameGen(); return; }
     const QString lib = dlssFgDir() + "/" + kFgLibName;
     if (!fgLibValid(dlssFgDir())) {

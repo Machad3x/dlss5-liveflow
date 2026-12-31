@@ -16,7 +16,7 @@
 #include <functional>
 #include <memory>
 
-class KWinScripts; class Overlay; class QScreen; class PwStream; class ScreenCast; class VkCompute; class WorkerClient;
+class AnrDevice; class AnrSr; class KWinScripts; class Overlay; class QScreen; class PwStream; class ScreenCast; class VkCompute; class WorkerClient;
 
 // The size the network runs at: scalePercent of the capture (even sides), within cap (the largest screen).
 QSize netInputSize(QSize capture, int scalePercent, QSize cap);
@@ -51,10 +51,12 @@ public:
     LookParams params() const { return m_params; }
     void setPasses(int n) { m_passes = qBound(1, n, 3); } // live: goes with every frame
     void setResScale(int percent) { m_resScale = qBound(25, percent, 100); } // live; the overlay scales the result back up
-    void setUpscaler(bool on) { m_upscaler = on; } // DLSS SR takes the result back to the capture size; the worker must have it
+    // The result goes back to the capture's size: by DLSS SR, which the worker must have, or here by ANR SR (start() opens it).
+    void setUpscaler(bool on, const QString &engine = "dlss") { m_upscaler = on; m_anrUpscaler = on && engine == "anr"; }
     int passes() const { return m_passes; }
     // Motion, gain and FLOW MFG on this device (start() does it; tools running run() directly may too).
-    void attachGpu(VkCompute &vk);
+    // False, with why: ANR SR was chosen and cannot run here.
+    bool attachGpu(VkCompute &vk, QString *why = nullptr);
     void setFrameGen(bool on, int multiplier) { m_fgMult = on ? qBound(2, multiplier, 6) : 1; }
     void changeFrameGen(bool on, int multiplier, const QString &engine); // while running: the network goes on
     int frameGenMultiplier() const { return m_fgMult; } // within what the generator can do once attachGpu() ran
@@ -62,6 +64,9 @@ public:
     void setHud(const Settings &s) { m_hudOn = s.hudOn(); m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!m_hudOn) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }
     bool nextReady() const { return m_ready != nullptr; } // a frame is prepared and waits for the network
+    bool preparingAnr() const { return m_preparingAnr; } // part of Starting
+    // Changing to this generator while running would hold the picture back for seconds: start again instead.
+    bool needsRestartFor(const QString &fgEngine) const { return fgEngine == "anr" && (m_fgEngine != "anr" || !m_gen); }
     void driverChanged() { if (m_vk) m_gpuLost = true; } // Vulkan has another driver: the next start makes a new device
 signals:
     void stateChanged(LiveFlow::State state, QString message);
@@ -70,6 +75,7 @@ signals:
     void notice(QString message); // what the user should know while Live Flow keeps running; empty: nothing (any more)
     void targetClass(QString resourceClass); // window mode: the captured window's class, for per-game presets
 private:
+    friend class TestLiveFlow;
     void setState(State s, const QString &msg = {});
     void onFrame(QSharedPointer<QImage> img);
     void onResult(const QImage &img, float gpuMs);
@@ -94,19 +100,30 @@ private:
     SceneCut m_sceneCut;
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
     std::unique_ptr<FrameAssist> m_assist;
-    std::unique_ptr<IFrameGen> m_gen; // FLOW MFG or DLSS FG; absent without a GPU
+    std::unique_ptr<IFrameGen> m_gen; // the engine chosen, or FLOW MFG; absent without a GPU
+    std::unique_ptr<AnrSr> m_anrSr;
+    std::weak_ptr<AnrDevice> m_anr; // shared by m_anrSr and ANR FG, gone with the last of them
+    std::shared_ptr<AnrDevice> anrDevice(QString *why);
+    QString m_anrFgWhy; // why ANR FG did not start this time: not tried again
+    bool openAnrSr(QString *why);
+    // Opening ANR takes seconds, and building its programs the first time some ten more: before anything is captured, on
+    // m_anrPool's thread, with sizes likely to be the right ones.
+    struct AnrParts { std::shared_ptr<AnrDevice> dev; std::unique_ptr<AnrSr> sr; std::unique_ptr<IFrameGen> fg; QString why, fgWhy; };
+    bool prepareAnr(const Settings &s, std::function<void()> then); // false: nothing to prepare
+    QThreadPool m_anrPool; // one thread
+    bool m_preparingAnr = false;
     VkCompute *m_gpu = nullptr; // what attachGpu() got
     void makeGenerator();
     void showNotices();
     bool m_fgFresh = false; // the generator starts its history over with the next frame
-    QString m_genNotice, m_runNotice; // why m_gen is not the engine that was chosen; why Proton runs the network
+    QString m_genNotice, m_genProblem, m_runNotice; // why m_gen is not the engine that was chosen; why Proton runs the network
     QString m_fgEngine = "flow";
     FramePacer m_pacer;
     qint64 m_refreshNs = 16666667; // of the monitor the overlay is on; handed to m_pacer with each frame
     void setRefresh(const QScreen *screen);
     int m_fgMult = 1, m_shownFrames = 0, m_passes = 1;
     // One frame on its way to the network. With a GPU the next one is prepared while the network works on this one.
-    struct Prepared { QImage toNet; QByteArray mvec; QSize net, out; QPointF jitter; bool reset = false; double ms = 0; qint64 takenAt = 0; quint64 seq = 0; };
+    struct Prepared { QImage toNet; QByteArray mvec; QSize net, out, full; QPointF jitter; bool reset = false; double ms = 0; qint64 takenAt = 0; quint64 seq = 0; };
     std::shared_ptr<Prepared> m_ready, m_inFlight; // prepared and waiting for the network; in the network
     quint64 m_prepSeq = 0; // frames handed to FrameAssist::prepare()
     bool m_ahead = true; // LF_SERIAL=1: one step at a time, to compare
@@ -116,11 +133,10 @@ private:
     int m_captured = 0; double m_sumPrep = 0, m_sumPost = 0, m_sumWait = 0; // since the last log line
     qint64 m_idleSince = -1; // ns: the network is free and no captured frame waits
     int m_resScale = 100;
-    bool m_upscaler = false;
+    bool m_upscaler = false, m_anrUpscaler = false;
     int m_jitterIndex = 0;
     QSize m_maxNet{2560, 1440};
     QThreadPool m_gpuPool; // one thread
-    QFuture<void> m_gpuJob;
     int m_gpuJobs = 0; // GUI thread: jobs running, queued or with the result on the way
     QTimer m_hideTimer, m_statsTimer, m_stallTimer;
     QElapsedTimer m_clock;

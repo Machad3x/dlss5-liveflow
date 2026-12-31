@@ -53,6 +53,29 @@ Also in the Generator list, x2 only: AMD's FSR 3.1 frame interpolation from the 
 FSR just blends the two frames (video 40.7 dB, fast object 21.3 dB), so it gets FLOW MFG's motion estimate and does
 the synthesis: video 43.4 dB, fast object 35.3 dB, HUD 38 dB.
 
+## ANR: Super Resolution and Frame Generation (experimental)
+
+[Apex Neural Rendering](https://github.com/apex-compute/ANR) 0.2.1 has a native Linux library. The app loads it on a Vulkan device of its own
+([`src/AnrDevice.cpp`](../src/AnrDevice.cpp)) and shares frames with it on the card, or through memory where the driver cannot. Its authors
+publish no license, so nothing of it is in this repository: the app downloads the pinned release and checks its SHA256.
+
+- **ANR SR** runs in the app, on the network's result, so it is the same with and without Proton. It gets the same jitter
+  and motion as DLSS SR.
+- **ANR FG** gets FLOW MFG's motion estimate and flat depth. Without the motion it is of no use (15.0 dB against 32.1 dB).
+
+Measured with `build/manual_anr` on a synthetic moving scene (RTX 3080 Ti, NVIDIA 620.85.02), so not comparable with the clips
+above; no game yet:
+
+| Size | SR from | SR (just stretched) | FG x2, median |
+|---|---|---|---|
+| 1280x720 | 67% | 2.6 ms, 39.8 dB (36.6) | 12.7 ms, 36.7 dB |
+| 1920x1080 | 67% | 4.6 ms, 42.4 dB (38.9) | 13.0 ms, 39.2 dB |
+| 2560x1440 | 67% | 6.9 ms, 44.4 dB (40.4) | 16.7 ms, 41.1 dB |
+| 3840x2160 | 50% | 11.9 ms, 44.2 dB (42.0) | 33.1 ms, 44.0 dB |
+
+Reading the frames back to memory, as `build/manual_fg_bench` does, FG x2 takes 25.7 ms at 2560x1440 and 51.5 ms at 3840x2160,
+against 20.3 and 42.4 ms for FLOW MFG.
+
 ## Without Wine or Proton (experimental)
 
 NVIDIA ships the DLSS 5 network only as a Windows DLL. In **Settings**, **Without Proton** runs it in a

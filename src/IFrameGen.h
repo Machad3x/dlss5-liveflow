@@ -12,5 +12,6 @@ public:
     // The same without leaving the card, when it can: the frames are textures of the app's own device.
     virtual bool onGpu() const { return false; }
     virtual QList<GpuFrame> generateOnGpu(const GpuFrame &, int, double, bool) { return {}; }
+    virtual QString problem() const { return {}; } // why it makes no frames of this size, for the user
     virtual int maxMultiplier() const { return 6; } // generated + real frames per real frame
 };

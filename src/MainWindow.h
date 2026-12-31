@@ -21,6 +21,9 @@ public:
 private:
     void downloadSr(std::function<void(bool ok)> done); // the current runner's DLSS SR file into srDllDir()
     bool srNative() const;
+    bool srEngineReady(const QString &engine) const; // its files are there
+    void downloadSrEngine(const QString &engine, std::function<void(bool ok)> done);
+    void chooseSrEngine(const QString &engine);
     void runnerChanged(); // m_s.winePath is new: with Super Resolution on, its file may have to be downloaded first
     void showSrInfo();
     // url into path (a failure keeps the old file); progress shown in `status` as "<what>… n%".
@@ -117,7 +120,7 @@ private:
     void fillMonitors();
     QLabel *m_warning = nullptr, *m_status = nullptr, *m_error = nullptr, *m_headline = nullptr, *m_sub = nullptr;
     class Choices *m_look = nullptr, *m_homeLook = nullptr, *m_homeFg = nullptr;
-    QComboBox *m_mult = nullptr, *m_passes = nullptr, *m_style = nullptr, *m_fgEngine = nullptr, *m_wine = nullptr, *m_srModel = nullptr;
+    QComboBox *m_mult = nullptr, *m_passes = nullptr, *m_style = nullptr, *m_fgEngine = nullptr, *m_wine = nullptr, *m_srModel = nullptr, *m_srEngine = nullptr;
     QLabel *m_fgNote = nullptr, *m_homeScreen = nullptr;
     QPushButton *m_homeWindow = nullptr;
     QSlider *m_intensity = nullptr, *m_tone = nullptr, *m_structure = nullptr, *m_skin = nullptr;

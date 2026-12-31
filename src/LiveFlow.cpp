@@ -4,6 +4,10 @@
 #include <chrono>
 #include <functional>
 #include <unistd.h>
+#include "AnrDevice.h" // first: Vulkan before Qt's
+#include "AnrFg.h"
+#include "AnrSdk.h"
+#include "AnrSr.h"
 #include "DlssFg.h"
 #include "FsrFg.h"
 #include "DlssgOpen.h"
@@ -108,7 +112,7 @@ bool nativeSrBuilt() {
 #endif
 }
 
-WineInfo runnerFor(const Settings &s) { return chooseRunner(findRunners(), s.winePath, s.upscaler && !nativeSrBuilt()); }
+WineInfo runnerFor(const Settings &s) { return chooseRunner(findRunners(), s.winePath, s.dlssSr() && !nativeSrBuilt()); }
 
 LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     qRegisterMetaType<QSharedPointer<QImage>>();
@@ -135,7 +139,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
         m_frames = 0; m_shownFrames = 0; m_captured = 0; m_sumPrep = m_sumPost = m_sumWait = 0;
     });
     m_clock.start();
-    m_gpuPool.setMaxThreadCount(1);
+    m_gpuPool.setMaxThreadCount(1); m_anrPool.setMaxThreadCount(1);
     m_gpuPool.setExpiryTimeout(-1); // one thread, kept
 }
 
@@ -192,9 +196,9 @@ void LiveFlow::onFrame(QSharedPointer<QImage> img) {
 // comes back to this thread, unless stop() came in between. Never two at a time (one thread), so what only the work
 // touches (m_assist, m_gen, m_pacer, m_sceneCut) needs no lock. Without a GPU there is nothing to wait for: in place.
 void LiveFlow::runGpu(std::function<void()> work, std::function<void()> done) {
-    if (!m_assist && !m_gen) { work(); done(); return; }
+    if (!m_assist && !m_gen && !m_anrSr) { work(); done(); return; }
     m_gpuJobs++;
-    m_gpuJob = QtConcurrent::run(&m_gpuPool, [this, work = std::move(work), done = std::move(done), gen = m_startGen] {
+    (void)QtConcurrent::run(&m_gpuPool, [this, work = std::move(work), done = std::move(done), gen = m_startGen] {
         work();
         QMetaObject::invokeMethod(this, [this, done, gen] {
             if (gen != m_startGen) return;
@@ -224,8 +228,9 @@ void LiveFlow::prepareNext() {
     r->takenAt = m_clock.nsecsElapsed();
     r->seq = ++m_prepSeq;
     r->net = netInputSize(captured.size(), m_resScale, m_maxNet);
-    if (m_upscaler) r->out = netInputSize(captured.size(), 100, m_maxNet); // at 100% DLSS SR runs as DLAA (anti-aliasing only)
-    // DLSS SR rebuilds the full size from frames sampled at a different sub-pixel spot each (a Halton
+    r->full = netInputSize(captured.size(), 100, m_maxNet);
+    if (m_upscaler && !m_anrUpscaler) r->out = r->full; // the worker's DLSS SR; at 100% it runs as DLAA (anti-aliasing only)
+    // Super Resolution rebuilds the full size from frames sampled at a different sub-pixel spot each (a Halton
     // sequence, as a game's camera jitter); motion and scene cuts still see the steady frame.
     std::optional<QPointF> jitter;
     if (m_upscaler) jitter = r->jitter = haltonJitter(m_jitterIndex++ % jitterPhases(m_resScale));
@@ -321,11 +326,12 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
     m_turnMs = m_turnMs > 0 ? m_turnMs * 0.8 + trip * 0.2 : trip;
     const bool newer = m_prepSeq != sent->seq; // the assist has moved on to the next frame
     const bool reset = sent->reset || (m_fgMult > 1 && std::exchange(m_fgFresh, false));
-    struct Shown { QList<QImage> frames; QList<GpuFrame> onGpu; QList<qint64> at; double ms = 0; }; // frames in one of the two
+    struct Shown { QList<QImage> frames; QList<GpuFrame> onGpu; QList<qint64> at; double ms = 0; QSize size; bool failed = false; QString problem; }; // frames in one of the two
     auto r = std::make_shared<Shown>();
     const qint64 arrived = std::chrono::steady_clock::now().time_since_epoch().count();
     const bool sameGpu = m_assist && m_overlay && m_overlay->gpu() == m_assist->gpu();
-    runGpu([this, r, img, arrived, sameGpu, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, reset, newer, hud = hudOn() ? m_hudImg : QImage()] {
+    r->size = img.size();
+    runGpu([this, r, img, sent, arrived, sameGpu, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, reset, newer, hud = hudOn() ? m_hudImg : QImage()] {
         const qint64 t0 = m_clock.nsecsElapsed();
         const QPoint hudAt(24, 20);
         int n = 1;
@@ -338,34 +344,50 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
         const bool generate = m_gen && mult > 1;
         const double interval = m_pacer.intervalNs() / 1e9;
         // on the card from here to the screen, when the generator and the overlay can
+        const bool onCard = sameGpu && (!generate || m_gen->onGpu());
+        QImage net = img;
         GpuFrame real;
-        if (sameGpu && (!generate || m_gen->onGpu())) real = m_assist->gainOnGpu(img, intensity, newer);
+        if (m_anrSr) {
+            if (!m_anrSr->upscale(img, sent->mvec, sent->jitter, sent->reset, sent->full, onCard ? &real : nullptr, &net)) { r->failed = true; return; }
+            r->size = sent->full;
+        }
+        if (real) real = m_assist->gainOnGpu(real, intensity, newer);
+        else if (onCard) real = m_assist->gainOnGpu(net, intensity, newer);
         if (real) {
             if (generate) r->onGpu = m_gen->generateOnGpu(real, n - 1, interval, reset);
             if (r->onGpu.size() != n - 1) r->onGpu.clear();
             r->onGpu << real;
             if (!hud.isNull()) m_assist->drawHud(r->onGpu, hud, hudAt); // after the generator: the text never goes into the network
         } else {
-            const QImage shown = m_assist ? m_assist->gain(img, intensity, newer) : img;
+            const QImage shown = m_assist ? m_assist->gain(net, intensity, newer) : net;
             if (generate) r->frames = m_gen->generate(shown, n - 1, interval, reset);
             if (r->frames.size() != n - 1) r->frames.clear();
             r->frames << shown;
             if (!hud.isNull())
                 for (QImage &f : r->frames) { QPainter p(&f); p.drawImage(hudAt, hud); }
         }
+        if (generate) r->problem = m_gen->problem();
         r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
         // timed once they are ready: from the arrival, the first ones would already be late
         const int count = int(real ? r->onGpu.size() : r->frames.size());
         if (count > 1) r->at = m_pacer.schedule(count, std::chrono::steady_clock::now().time_since_epoch().count());
         else r->at = {0};
-    }, [this, r, gpuMs, sent, size = img.size()] {
+    }, [this, r, gpuMs, sent] {
         if (m_state != State::Running) return;
+        if (r->failed) {
+            finish(State::Error, QCoreApplication::translate("LiveFlow", "ANR Super Resolution stopped working. Turn it on again, or choose DLSS SR under Super Resolution."));
+            m_anrSr.reset();
+            if (m_fgEngine == "anr") m_gen.reset(); // the same device: the next start opens another
+            return;
+        }
+        if (r->problem != m_genProblem) { m_genProblem = r->problem; showNotices(); }
+        if (r->ms > 500) log(QString("a frame took %1 ms after the network (a new size or generator builds its programs)").arg(r->ms, 0, 'f', 0));
         m_assistMs = sent->ms + r->ms;
         m_sumPrep += sent->ms; m_sumPost += r->ms;
         m_shownFrames += int(r->at.size());
         if (m_overlay && !r->onGpu.isEmpty()) m_overlay->presentGpuFrames(r->onGpu, r->at);
         else if (m_overlay) m_overlay->presentFrames(r->frames, r->at);
-        m_frames++; m_netMs = gpuMs; m_size = size;
+        m_frames++; m_netMs = gpuMs; m_size = r->size;
         m_latencyMs = (m_clock.nsecsElapsed() - sent->takenAt) / 1e6; // capture to processed: the closest thing to input latency an external app can see
         prepareNext();
     });
@@ -381,7 +403,9 @@ void LiveFlow::finish(State s, const QString &msg) {
 
 void LiveFlow::stop() {
     ++m_startGen; // a start still preparing in the background is dropped, and a GPU job's result
-    m_gpuJob.waitForFinished(); // the last one queued, tens of ms at most; after it nothing else touches the generator and its device
+    // The pool, not the last job's future: waiting for a future whose job is still queued runs it on this thread, next to
+    // the one the pool is working on.
+    m_gpuPool.waitForDone(); // tens of ms, or about a second when a generator is being made for a new size; after it nothing else touches the generator and its device
     m_gpuJobs = 0;
     m_aheadTimer.stop(); m_ready.reset(); m_inFlight.reset();
     m_hideTimer.stop(); m_statsTimer.stop(); m_stallTimer.stop();
@@ -396,6 +420,7 @@ void LiveFlow::stop() {
     if (m_direct) { disconnect(m_direct.get(), nullptr, this, nullptr); m_direct->stop(); }
     if (m_kwin) { m_kwin->unloadFollow(); m_kwin->unloadExclude(); }
     m_source = nullptr; m_worker = nullptr; m_overlay = nullptr; m_pending.reset();
+    m_preparingAnr = false;
     const bool wasActive = m_state == State::Running || m_state == State::Starting;
     m_state = State::Off;
     if (wasActive) emit stateChanged(State::Off, {});
@@ -408,10 +433,10 @@ void LiveFlow::start(const Settings &s) {
     m_params = s.params;
     setFrameGen(s.fgEnabled, s.fgMultiplier);
     setFrameGenEngine(s.fgEngine);
-    m_runNotice.clear();
+    m_runNotice.clear(); m_anrFgWhy.clear();
     setPasses(s.passes);
     setResScale(s.netScale());
-    setUpscaler(s.upscaler);
+    setUpscaler(s.upscaler, s.srEngine);
 
     const NgxDllInfo dll = validateNgxDll(s.dllPath);
     if (!dll.ok) return fail(QCoreApplication::translate("LiveFlow", "DLSS 5 DLL: ") + dll.error);
@@ -450,7 +475,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     // Before anything is captured, a network that does not start without Proton starts again in one.
     auto workerFailed = [this, s, native = wine.native()](const QString &why) {
         const WineInfo wine = chooseRunner(findWines(), s.protonPath, false); // the user's Proton, else the first
-        if (!native || wine.wineBin.isEmpty() || (s.upscaler && !srReady(srDllDir(), false))) return finish(State::Error, why); // nothing to fall back to
+        if (!native || wine.wineBin.isEmpty() || (s.dlssSr() && !srReady(srDllDir(), false))) return finish(State::Error, why); // nothing to fall back to
         log("without Proton: " + why + " - trying " + wine.label);
         Settings again = s; again.winePath = wine.wineBin;
         QMetaObject::invokeMethod(this, [this, again, label = wine.label, gen = m_startGen] { // not inside the worker's own signal
@@ -474,7 +499,8 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
             finish(State::Error, QCoreApplication::translate("LiveFlow", "The GPU stopped responding. Turn it on again to start over."));
         });
     }
-    attachGpu(*m_vk);
+    if (prepareAnr(s, [=, this] { startPrepared(s, dll, wine, exe, prefix, arch); })) return;
+    if (!attachGpu(*m_vk, &err)) return fail(QCoreApplication::translate("LiveFlow", "ANR Super Resolution is unavailable: %1").arg(err));
     m_realWorker = std::make_unique<WorkerClient>();
     m_realSource = std::make_unique<PwStream>();
     m_cast = std::make_unique<ScreenCast>();
@@ -550,11 +576,11 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
     env.insert("LF_NR_PRESET", QString::number(s.model)); // read when the worker creates the network
     env.insert("LF_SR_PRESET", QString::number(s.srPreset));
     QString workerExe = exe;
-    if (s.upscaler && wine.native()) {
+    if (s.dlssSr() && wine.native()) {
         if (!srReady(srDllDir(), true)) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution."));
         env.insert("LF_SR_DIR", srDllDir());
         addNvmlShim(env);
-    } else if (s.upscaler) {
+    } else if (s.dlssSr()) {
         // The driver's NGX core loads nvngx_dlss.dll from the worker's own folder: run a copy that sits beside it.
         const QString dir = srDllDir();
         if (!isSrDll(dir + "/nvngx_dlss.dll")) return fail(QCoreApplication::translate("LiveFlow", "DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution."));
@@ -566,11 +592,11 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         }
         addSrEnvironment(env);
     }
-    if (!m_realWorker->start(wine, env, workerExe, s.dllPath, m_maxNet = maxNetSize(), s.upscaler))
+    if (!m_realWorker->start(wine, env, workerExe, s.dllPath, m_maxNet = maxNetSize(), s.dlssSr()))
         return workerFailed(QCoreApplication::translate("LiveFlow", "Could not start the network process."));
 }
 
-void LiveFlow::attachGpu(VkCompute &vk) {
+bool LiveFlow::attachGpu(VkCompute &vk, QString *why) {
     if (!m_assist) {
         m_assist = std::make_unique<FrameAssist>();
         if (!m_assist->init(vk)) { m_assist.reset(); log("motion estimate unavailable - running without it"); }
@@ -579,10 +605,13 @@ void LiveFlow::attachGpu(VkCompute &vk) {
     makeGenerator();
     showNotices();
     setRefresh(QGuiApplication::primaryScreen());
+    if (!m_anrUpscaler) { m_anrSr.reset(); return true; }
+    QString ignored;
+    return openAnrSr(why ? why : &ignored);
 }
 
 void LiveFlow::changeFrameGen(bool on, int multiplier, const QString &engine) {
-    m_gpuJob.waitForFinished(); // nothing uses the generator now, and only this thread starts jobs
+    m_gpuPool.waitForDone(); // nothing uses the generator now, and only this thread starts jobs
     setFrameGen(on, multiplier);
     setFrameGenEngine(engine);
     m_fgFresh = true; // the last frame it saw may be old
@@ -593,7 +622,7 @@ void LiveFlow::changeFrameGen(bool on, int multiplier, const QString &engine) {
 }
 
 void LiveFlow::showNotices() {
-    QStringList l{m_runNotice, m_fgMult > 1 ? m_genNotice : QString()};
+    QStringList l{m_runNotice, m_fgMult > 1 ? m_genNotice : QString(), m_fgMult > 1 ? m_genProblem : QString()};
     l.removeAll({});
     emit notice(l.join('\n'));
 }
@@ -602,6 +631,7 @@ void LiveFlow::showNotices() {
 void LiveFlow::makeGenerator() {
     VkCompute &vk = *m_gpu;
     if (!m_gen) m_genNotice.clear();
+    m_genProblem.clear();
     if (!m_gen && m_fgMult > 1 && m_fgEngine == "dlss") {
         auto g = std::make_unique<DlssFg>();
         QString why;
@@ -626,6 +656,18 @@ void LiveFlow::makeGenerator() {
             m_genNotice = QCoreApplication::translate("LiveFlow", "FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.").arg(why);
         }
     }
+    if (!m_gen && m_fgMult > 1 && m_fgEngine == "anr") {
+        QString why = m_anrFgWhy;
+        std::unique_ptr<AnrFg> g;
+        if (auto dev = why.isEmpty() ? anrDevice(&why) : nullptr) g = std::make_unique<AnrFg>(std::move(dev));
+        if (g && g->init(&why)) {
+            log(QString("frame generation: ANR FG (max x%1%2)").arg(g->maxMultiplier()).arg(g->onGpu() ? ", on the card" : ""));
+            m_gen = std::move(g);
+        } else {
+            log("ANR FG unavailable (" + why + ") - using FLOW MFG");
+            m_genNotice = QCoreApplication::translate("LiveFlow", "ANR Frame Generation is unavailable: %1 FLOW MFG is used instead.").arg(why);
+        }
+    }
     if (!m_gen && m_fgMult > 1) {
         auto g = std::make_unique<FrameGen>();
         if (g->init(vk)) m_gen = std::move(g);
@@ -633,6 +675,68 @@ void LiveFlow::makeGenerator() {
     }
     // on every start, not only when the generator is made: it is kept from one to the next
     if (m_gen) m_fgMult = qMin(m_fgMult, m_gen->maxMultiplier());
+}
+
+std::shared_ptr<AnrDevice> LiveFlow::anrDevice(QString *why) {
+    if (auto dev = m_anr.lock()) return dev;
+    if (!anrReady()) { *why = QCoreApplication::translate("LiveFlow", "The ANR SDK was not downloaded. Choose ANR again to download it."); return nullptr; }
+    auto dev = AnrDevice::open(anrDir(), m_gpu, why);
+    m_anr = dev;
+    return dev;
+}
+
+bool LiveFlow::prepareAnr(const Settings &s, std::function<void()> then) {
+    const bool sr = m_anrUpscaler && !m_anrSr, fg = m_fgMult > 1 && m_fgEngine == "anr" && !m_gen && m_anrFgWhy.isEmpty();
+    if ((!sr && !fg) || !anrReady()) return false; // attachGpu() says what is missing
+    m_preparingAnr = true;
+    setState(State::Starting);
+    log("preparing ANR");
+    const QSize full = m_size.isEmpty() ? QSize(1920, 1080) : m_size;
+    auto *watch = new QFutureWatcher<std::shared_ptr<AnrParts>>(this);
+    watch->setObjectName("anr");
+    connect(watch, &QFutureWatcher<std::shared_ptr<AnrParts>>::finished, this, [this, watch, sr, fg, then = std::move(then), gen = m_startGen, t0 = m_clock.elapsed()] {
+        watch->deleteLater();
+        const auto p = watch->result();
+        if (gen != m_startGen || m_state != State::Starting) { // turned off meanwhile; closed where another may be opening
+            (void)QtConcurrent::run(&m_anrPool, [drop = std::make_unique<AnrParts>(std::move(*p))]() mutable { drop.reset(); });
+            return;
+        }
+        m_preparingAnr = false;
+        log(QString("ANR prepared in %1 ms").arg(m_clock.elapsed() - t0));
+        if (sr && !p->sr) return finish(State::Error, QCoreApplication::translate("LiveFlow", "ANR Super Resolution is unavailable: %1").arg(p->why));
+        if (sr) { m_anrSr = std::move(p->sr); log(QString("super resolution: ANR SR%1").arg(m_anrSr->onGpu() ? " (on the card)" : "")); }
+        m_anr = p->dev;
+        if (fg && p->fg) { m_gen = std::move(p->fg); log(QString("frame generation: ANR FG (max x%1)").arg(m_gen->maxMultiplier())); }
+        else if (fg) m_anrFgWhy = p->fgWhy.isEmpty() ? QStringLiteral("?") : p->fgWhy;
+        then();
+    });
+    watch->setFuture(QtConcurrent::run(&m_anrPool, [vk = m_vk.get(), dev = m_anr.lock(), sr, fg, full, small = netInputSize(full, s.netScale(), full)]() mutable {
+        auto p = std::make_shared<AnrParts>();
+        if (!dev) dev = AnrDevice::open(anrDir(), vk, &p->why);
+        p->dev = dev;
+        if (!dev) { p->fgWhy = p->why; return p; }
+        if (sr) {
+            auto u = std::make_unique<AnrSr>(dev);
+            if (u->init(&p->why)) { u->prepare(small, full); p->sr = std::move(u); }
+        }
+        if (fg) {
+            auto g = std::make_unique<AnrFg>(dev);
+            if (g->init(&p->fgWhy)) { g->prepare(full); p->fg = std::move(g); }
+        }
+        return p;
+    }));
+    return true;
+}
+
+bool LiveFlow::openAnrSr(QString *why) {
+    if (m_anrSr) return true;
+    auto dev = anrDevice(why);
+    if (!dev) return false;
+    auto sr = std::make_unique<AnrSr>(std::move(dev));
+    if (!sr->init(why)) return false;
+    log(QString("super resolution: ANR SR%1").arg(sr->onGpu() ? " (on the card)" : ""));
+    m_anrSr = std::move(sr);
+    return true;
 }
 
 void LiveFlow::setRefresh(const QScreen *screen) {
@@ -645,7 +749,9 @@ LiveFlow::~LiveFlow() {
 }
 
 void LiveFlow::releaseGpu() {
+    m_anrPool.waitForDone(); // it may be opening ANR next to m_vk
+    qDeleteAll(findChildren<QFutureWatcherBase *>("anr")); // and one may still hold what it made
     // in this order: everything holding Vulkan objects goes before the device itself
-    m_gen.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset(); m_gpu = nullptr;
+    m_gen.reset(); m_anrSr.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset(); m_gpu = nullptr;
     m_gpuLost = false;
 }
