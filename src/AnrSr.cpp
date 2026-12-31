@@ -41,10 +41,14 @@ struct AnrSr::Impl {
 };
 
 AnrSr::AnrSr(std::shared_ptr<AnrDevice> dev) : d(std::make_unique<Impl>()) { d->dev = std::move(dev); }
-AnrSr::~AnrSr() { d->drop(); }
+AnrSr::~AnrSr() {
+    const QMutexLocker lock(&AnrDevice::mutex());
+    d->drop();
+}
 bool AnrSr::onGpu() const { return d->share; }
 
 bool AnrSr::init(QString *why) {
+    const QMutexLocker lock(&AnrDevice::mutex());
     const anr::Caps c = d->dev->caps(anr::FeatureSr);
     if (!c.supported) {
         if (why) *why = c.reason[0] ? QString::fromUtf8(c.reason) : QCoreApplication::translate("Anr", "ANR does not support this graphics card or driver.");
@@ -54,7 +58,13 @@ bool AnrSr::init(QString *why) {
     return true;
 }
 
+bool AnrSr::prepare(QSize small, QSize size) {
+    const QMutexLocker lock(&AnrDevice::mutex());
+    return d->resize(small, size);
+}
+
 bool AnrSr::upscale(const QImage &smallIn, const QByteArray &motion, QPointF jitter, bool reset, QSize size, GpuFrame *frame, QImage *image) {
+    const QMutexLocker lock(&AnrDevice::mutex());
     const QImage small = smallIn.format() == QImage::Format_RGBA8888 ? smallIn : smallIn.convertToFormat(QImage::Format_RGBA8888);
     if (small.size() != d->in || size != d->out) {
         if (d->refused != size && !d->resize(small.size(), size)) { d->drop(); d->refused = size; }

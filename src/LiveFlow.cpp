@@ -139,7 +139,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
         m_frames = 0; m_shownFrames = 0; m_captured = 0; m_sumPrep = m_sumPost = m_sumWait = 0;
     });
     m_clock.start();
-    m_gpuPool.setMaxThreadCount(1);
+    m_gpuPool.setMaxThreadCount(1); m_anrPool.setMaxThreadCount(1);
     m_gpuPool.setExpiryTimeout(-1); // one thread, kept
 }
 
@@ -405,7 +405,7 @@ void LiveFlow::stop() {
     ++m_startGen; // a start still preparing in the background is dropped, and a GPU job's result
     // The pool, not the last job's future: waiting for a future whose job is still queued runs it on this thread, next to
     // the one the pool is working on.
-    m_gpuPool.waitForDone(); // tens of ms at most; after it nothing else touches the generator and its device
+    m_gpuPool.waitForDone(); // tens of ms, or about a second when a generator is being made for a new size; after it nothing else touches the generator and its device
     m_gpuJobs = 0;
     m_aheadTimer.stop(); m_ready.reset(); m_inFlight.reset();
     m_hideTimer.stop(); m_statsTimer.stop(); m_stallTimer.stop();
@@ -420,6 +420,7 @@ void LiveFlow::stop() {
     if (m_direct) { disconnect(m_direct.get(), nullptr, this, nullptr); m_direct->stop(); }
     if (m_kwin) { m_kwin->unloadFollow(); m_kwin->unloadExclude(); }
     m_source = nullptr; m_worker = nullptr; m_overlay = nullptr; m_pending.reset();
+    m_preparingAnr = false;
     const bool wasActive = m_state == State::Running || m_state == State::Starting;
     m_state = State::Off;
     if (wasActive) emit stateChanged(State::Off, {});
@@ -432,7 +433,7 @@ void LiveFlow::start(const Settings &s) {
     m_params = s.params;
     setFrameGen(s.fgEnabled, s.fgMultiplier);
     setFrameGenEngine(s.fgEngine);
-    m_runNotice.clear();
+    m_runNotice.clear(); m_anrFgWhy.clear();
     setPasses(s.passes);
     setResScale(s.netScale());
     setUpscaler(s.upscaler, s.srEngine);
@@ -498,6 +499,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
             finish(State::Error, QCoreApplication::translate("LiveFlow", "The GPU stopped responding. Turn it on again to start over."));
         });
     }
+    if (prepareAnr(s, [=, this] { startPrepared(s, dll, wine, exe, prefix, arch); })) return;
     if (!attachGpu(*m_vk, &err)) return fail(QCoreApplication::translate("LiveFlow", "ANR Super Resolution is unavailable: %1").arg(err));
     m_realWorker = std::make_unique<WorkerClient>();
     m_realSource = std::make_unique<PwStream>();
@@ -655,9 +657,9 @@ void LiveFlow::makeGenerator() {
         }
     }
     if (!m_gen && m_fgMult > 1 && m_fgEngine == "anr") {
-        QString why;
+        QString why = m_anrFgWhy;
         std::unique_ptr<AnrFg> g;
-        if (auto dev = anrDevice(&why)) g = std::make_unique<AnrFg>(std::move(dev));
+        if (auto dev = why.isEmpty() ? anrDevice(&why) : nullptr) g = std::make_unique<AnrFg>(std::move(dev));
         if (g && g->init(&why)) {
             log(QString("frame generation: ANR FG (max x%1%2)").arg(g->maxMultiplier()).arg(g->onGpu() ? ", on the card" : ""));
             m_gen = std::move(g);
@@ -683,6 +685,49 @@ std::shared_ptr<AnrDevice> LiveFlow::anrDevice(QString *why) {
     return dev;
 }
 
+bool LiveFlow::prepareAnr(const Settings &s, std::function<void()> then) {
+    const bool sr = m_anrUpscaler && !m_anrSr, fg = m_fgMult > 1 && m_fgEngine == "anr" && !m_gen && m_anrFgWhy.isEmpty();
+    if ((!sr && !fg) || !anrReady()) return false; // attachGpu() says what is missing
+    m_preparingAnr = true;
+    setState(State::Starting);
+    log("preparing ANR");
+    const QSize full = m_size.isEmpty() ? QSize(1920, 1080) : m_size;
+    auto *watch = new QFutureWatcher<std::shared_ptr<AnrParts>>(this);
+    watch->setObjectName("anr");
+    connect(watch, &QFutureWatcher<std::shared_ptr<AnrParts>>::finished, this, [this, watch, sr, fg, then = std::move(then), gen = m_startGen, t0 = m_clock.elapsed()] {
+        watch->deleteLater();
+        const auto p = watch->result();
+        if (gen != m_startGen || m_state != State::Starting) { // turned off meanwhile; closed where another may be opening
+            (void)QtConcurrent::run(&m_anrPool, [drop = std::make_unique<AnrParts>(std::move(*p))]() mutable { drop.reset(); });
+            return;
+        }
+        m_preparingAnr = false;
+        log(QString("ANR prepared in %1 ms").arg(m_clock.elapsed() - t0));
+        if (sr && !p->sr) return finish(State::Error, QCoreApplication::translate("LiveFlow", "ANR Super Resolution is unavailable: %1").arg(p->why));
+        if (sr) { m_anrSr = std::move(p->sr); log(QString("super resolution: ANR SR%1").arg(m_anrSr->onGpu() ? " (on the card)" : "")); }
+        m_anr = p->dev;
+        if (fg && p->fg) { m_gen = std::move(p->fg); log(QString("frame generation: ANR FG (max x%1)").arg(m_gen->maxMultiplier())); }
+        else if (fg) m_anrFgWhy = p->fgWhy.isEmpty() ? QStringLiteral("?") : p->fgWhy;
+        then();
+    });
+    watch->setFuture(QtConcurrent::run(&m_anrPool, [vk = m_vk.get(), dev = m_anr.lock(), sr, fg, full, small = netInputSize(full, s.netScale(), full)]() mutable {
+        auto p = std::make_shared<AnrParts>();
+        if (!dev) dev = AnrDevice::open(anrDir(), vk, &p->why);
+        p->dev = dev;
+        if (!dev) { p->fgWhy = p->why; return p; }
+        if (sr) {
+            auto u = std::make_unique<AnrSr>(dev);
+            if (u->init(&p->why)) { u->prepare(small, full); p->sr = std::move(u); }
+        }
+        if (fg) {
+            auto g = std::make_unique<AnrFg>(dev);
+            if (g->init(&p->fgWhy)) { g->prepare(full); p->fg = std::move(g); }
+        }
+        return p;
+    }));
+    return true;
+}
+
 bool LiveFlow::openAnrSr(QString *why) {
     if (m_anrSr) return true;
     auto dev = anrDevice(why);
@@ -704,6 +749,8 @@ LiveFlow::~LiveFlow() {
 }
 
 void LiveFlow::releaseGpu() {
+    m_anrPool.waitForDone(); // it may be opening ANR next to m_vk
+    qDeleteAll(findChildren<QFutureWatcherBase *>("anr")); // and one may still hold what it made
     // in this order: everything holding Vulkan objects goes before the device itself
     m_gen.reset(); m_anrSr.reset(); m_assist.reset(); m_realOverlay.reset(); m_vk.reset(); m_gpu = nullptr;
     m_gpuLost = false;

@@ -295,6 +295,42 @@ private slots:
             lf.setUpscaler(false); lf.attachGpu(vk); // lets go of ANR
         }
     }
+    void anrIsPreparedOffThisThread() { // before anything is captured, and stop() does not wait for it
+        if (!anrReady()) QSKIP("the ANR SDK is not installed");
+        QString e;
+        Settings s; s.upscaler = true; s.srEngine = "anr"; s.fgEnabled = true; s.fgEngine = "anr";
+        LiveFlow lf;
+        lf.m_vk = std::make_unique<VkCompute>();
+        if (!lf.m_vk->init(&e)) QSKIP(qPrintable(e));
+        lf.setUpscaler(true, "anr"); lf.setFrameGenEngine("anr"); lf.setFrameGen(true, 2);
+        lf.m_size = {640, 360};
+        int ready = 0;
+        lf.setState(LiveFlow::State::Starting);
+        QVERIFY(lf.needsRestartFor("anr"));
+        QVERIFY(lf.prepareAnr(s, [&] { ready++; })); QVERIFY(lf.preparingAnr());
+        QElapsedTimer t; t.start();
+        lf.stop();
+        QVERIFY2(t.elapsed() < 500, qPrintable(QString::number(t.elapsed()))); QVERIFY(!lf.preparingAnr());
+        lf.setState(LiveFlow::State::Starting); // on again: the one that was dropped stays dropped
+        QVERIFY(lf.prepareAnr(s, [&] { ready++; }));
+        QTRY_COMPARE_WITH_TIMEOUT(ready, 1, 60000);
+        QVERIFY(!lf.preparingAnr()); QVERIFY(lf.m_anrSr); QVERIFY(lf.m_gen);
+        QVERIFY(!lf.needsRestartFor("anr")); QVERIFY(!lf.prepareAnr(s, [] {})); // kept for the next time
+        QVERIFY(lf.attachGpu(*lf.m_vk, &e)); QCOMPARE(lf.frameGenMultiplier(), 2);
+        lf.stop(); lf.m_gen.reset(); // and closing the app while it prepares
+        lf.setState(LiveFlow::State::Starting);
+        QVERIFY(lf.prepareAnr(s, [&] { ready++; }));
+    }
+    void anrFgWaitsForASteadySize() { // a window being resized must not create it again for every frame
+        if (!anrReady()) QSKIP("the ANR SDK is not installed");
+        VkCompute vk; QString e;
+        if (!vk.init(&e)) QSKIP(qPrintable(e));
+        auto dev = AnrDevice::open(anrDir(), &vk, &e); QVERIFY2(dev, qPrintable(e));
+        AnrFg g(dev); QVERIFY2(g.init(&e), qPrintable(e)); QVERIFY(g.prepare({640, 360}));
+        QVERIFY(!g.prepare({700, 400})); QVERIFY(!g.prepare({720, 420})); QVERIFY(g.problem().isEmpty());
+        QTest::qWait(450);
+        QVERIFY(g.prepare({720, 420}));
+    }
     void anrWithADecimalComma() { // ANR reads its files with the C library's number format
         if (!anrReady()) QSKIP("the ANR SDK is not installed");
         VkCompute vk; QString e;

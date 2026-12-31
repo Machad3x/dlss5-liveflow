@@ -42,38 +42,38 @@
 <context>
     <name>Anr</name>
     <message>
-        <location filename="../src/AnrDevice.cpp" line="32"/>
+        <location filename="../src/AnrDevice.cpp" line="36"/>
         <source>This ANR version does not work with the app.</source>
         <translation>Esta versão do ANR não funciona com o app.</translation>
     </message>
     <message>
-        <location filename="../src/AnrDevice.cpp" line="65"/>
+        <location filename="../src/AnrDevice.cpp" line="69"/>
         <source>The graphics card or its driver does not offer Vulkan 1.3.</source>
         <translation>A placa de vídeo ou o driver não oferece Vulkan 1.3.</translation>
     </message>
     <message>
-        <location filename="../src/AnrDevice.cpp" line="81"/>
+        <location filename="../src/AnrDevice.cpp" line="85"/>
         <source>The driver lacks %1.</source>
         <translation>O driver não tem %1.</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="105"/>
+        <location filename="../src/AnrFg.cpp" line="113"/>
         <location filename="../src/AnrSr.cpp" line="50"/>
         <source>ANR does not support this graphics card or driver.</source>
         <translation>O ANR não é compatível com esta placa de vídeo ou driver.</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="112"/>
+        <location filename="../src/AnrFg.cpp" line="120"/>
         <source>The motion estimate did not start.</source>
         <translation>A estimativa de movimento não iniciou.</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="120"/>
+        <location filename="../src/AnrFg.cpp" line="129"/>
         <source>ANR Frame Generation needs an image of at least 640x360.</source>
         <translation>O ANR Frame Generation precisa de uma imagem de pelo menos 640x360.</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="121"/>
+        <location filename="../src/AnrFg.cpp" line="130"/>
         <source>ANR Frame Generation did not start at this size.</source>
         <translation>O ANR Frame Generation não iniciou neste tamanho.</translation>
     </message>
@@ -162,7 +162,7 @@
     </message>
     <message>
         <location filename="../src/LiveFlow.cpp" line="175"/>
-        <location filename="../src/LiveFlow.cpp" line="539"/>
+        <location filename="../src/LiveFlow.cpp" line="544"/>
         <source>Screen sharing was interrupted.</source>
         <translation>O compartilhamento da tela foi interrompido.</translation>
     </message>
@@ -202,70 +202,71 @@
         <translation>O ANR Super Resolution parou de funcionar. Ligue de novo ou escolha o DLSS SR em Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="438"/>
+        <location filename="../src/LiveFlow.cpp" line="442"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLL do DLSS 5: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="440"/>
+        <location filename="../src/LiveFlow.cpp" line="444"/>
         <location filename="../src/NvkDriver.cpp" line="278"/>
         <source>No Wine/Proton found.</source>
         <translation>Nenhum Wine/Proton encontrado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="443"/>
+        <location filename="../src/LiveFlow.cpp" line="447"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>O processo da rede (nvngx.dll.exe) não foi encontrado junto do app.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="480"/>
+        <location filename="../src/LiveFlow.cpp" line="484"/>
         <source>The network did not start without Proton. Using %1.</source>
         <translation>A rede não iniciou sem Proton. Usando %1.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="498"/>
+        <location filename="../src/LiveFlow.cpp" line="503"/>
+        <location filename="../src/LiveFlow.cpp" line="703"/>
         <source>ANR Super Resolution is unavailable: %1</source>
         <translation>O ANR Super Resolution não está disponível: %1</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="544"/>
-        <location filename="../src/LiveFlow.cpp" line="555"/>
+        <location filename="../src/LiveFlow.cpp" line="549"/>
+        <location filename="../src/LiveFlow.cpp" line="560"/>
         <source>Could not open PipeWire.</source>
         <translation>Não foi possível abrir o PipeWire.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="575"/>
-        <location filename="../src/LiveFlow.cpp" line="581"/>
+        <location filename="../src/LiveFlow.cpp" line="580"/>
+        <location filename="../src/LiveFlow.cpp" line="586"/>
         <source>DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution.</source>
         <translation>O DLSS Super Resolution não foi baixado. Ligue-o de novo em Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="586"/>
+        <location filename="../src/LiveFlow.cpp" line="591"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>Não foi possível preparar o processo da rede para o DLSS Super Resolution.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="591"/>
+        <location filename="../src/LiveFlow.cpp" line="596"/>
         <source>Could not start the network process.</source>
         <translation>Não foi possível iniciar o processo da rede.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="639"/>
+        <location filename="../src/LiveFlow.cpp" line="644"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS Frame Generation indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="651"/>
+        <location filename="../src/LiveFlow.cpp" line="656"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>Geração de quadros FSR 3.1 indisponível: %1 Usando o FLOW MFG no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="663"/>
+        <location filename="../src/LiveFlow.cpp" line="668"/>
         <source>ANR Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>O ANR Frame Generation não está disponível: %1 O FLOW MFG é usado no lugar.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="677"/>
+        <location filename="../src/LiveFlow.cpp" line="682"/>
         <source>The ANR SDK was not downloaded. Choose ANR again to download it.</source>
         <translation>O SDK do ANR não foi baixado. Escolha o ANR de novo para baixá-lo.</translation>
     </message>
@@ -275,12 +276,12 @@
         <translation>O monitor %1 não está conectado.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="511"/>
+        <location filename="../src/LiveFlow.cpp" line="516"/>
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>A janela capturada não foi encontrada na tela. Ligue de novo com a janela na frente.</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="495"/>
+        <location filename="../src/LiveFlow.cpp" line="499"/>
         <source>The GPU stopped responding. Turn it on again to start over.</source>
         <translation>A GPU parou de responder. Ligue de novo para recomeçar.</translation>
     </message>
@@ -958,6 +959,11 @@
         <location filename="../src/MainWindow.cpp" line="667"/>
         <source>The network is getting ready.</source>
         <translation>A rede está se preparando.</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="667"/>
+        <source>Preparing ANR. The first time takes about 15 seconds.</source>
+        <translation>Preparando o ANR. Na primeira vez, leva cerca de 15 segundos.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="669"/>
@@ -2091,47 +2097,47 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/main.cpp" line="45"/>
+        <location filename="../src/main.cpp" line="47"/>
         <source>Starts Live Flow without a window (testing).</source>
         <translation>Liga o Live Flow sem janela (teste).</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="46"/>
+        <location filename="../src/main.cpp" line="48"/>
         <source>With --headless-on: whole screen instead of a window.</source>
         <translation>Com --headless-on: tela inteira em vez de janela.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="47"/>
+        <location filename="../src/main.cpp" line="49"/>
         <source>Path of nvngx_dlssnr.dll.</source>
         <translation>Caminho da nvngx_dlssnr.dll.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="48"/>
+        <location filename="../src/main.cpp" line="50"/>
         <source>With --headless-on: FLOW MFG with this multiplier (2-6).</source>
         <translation>Com --headless-on: FLOW MFG com este multiplicador (2-6).</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="49"/>
+        <location filename="../src/main.cpp" line="51"/>
         <source>With --headless-on: frame generator, flow, dlss, fsr or anr.</source>
         <translation>Com --headless-on: gerador de quadros, flow, dlss, fsr ou anr.</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="50"/>
+        <location filename="../src/main.cpp" line="52"/>
         <source>With --headless-on: network passes per frame (1-3).</source>
         <translation>Com --headless-on: passadas da rede por quadro (1-3).</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="51"/>
+        <location filename="../src/main.cpp" line="53"/>
         <source>Look preset to apply (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive).</source>
         <translation>Visual pré-definido a aplicar (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive).</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="52"/>
+        <location filename="../src/main.cpp" line="54"/>
         <source>Game whose stored preset to apply (its window class or name).</source>
         <translation>Jogo cujo preset guardado deve ser aplicado (sua classe de janela ou nome).</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="53"/>
+        <location filename="../src/main.cpp" line="55"/>
         <source>Starts in the tray, without opening the window.</source>
         <translation>Abre na bandeja, sem mostrar a janela.</translation>
     </message>

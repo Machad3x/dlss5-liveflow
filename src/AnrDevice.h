@@ -3,12 +3,13 @@
 #include "AnrApi.h"
 #include "VkCompute.h"
 #include <QImage>
+#include <QRecursiveMutex>
 #include <QString>
 #include <functional>
 #include <memory>
 
 // Apex Neural Rendering's library (AnrSdk.h) on a Vulkan device of its own: it needs extensions and features the
-// app's device does not enable. AnrSr and AnrFg share one. Used from one thread at a time.
+// app's device does not enable. AnrSr and AnrFg share one.
 class AnrDevice {
 public:
     struct Image { VkImage image = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE; VkFormat format = VK_FORMAT_UNDEFINED; QSize size; };
@@ -19,6 +20,9 @@ public:
     // dir: the SDK's bin folder. app: the device whose card is used and whose frames come and go; null: images only.
     static std::shared_ptr<AnrDevice> open(const QString &dir, VkCompute *app, QString *why);
     ~AnrDevice();
+    // The library is not made for two threads, not even with a context each (closing one while the other opens crashes):
+    // whatever enters it holds this.
+    static QRecursiveMutex &mutex();
 
     const anr::Interface &api() const { return m_api; }
     anr::Context context() const { return m_ctx; }

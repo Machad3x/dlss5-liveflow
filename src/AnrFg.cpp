@@ -2,6 +2,7 @@
 #include "AnrFg.h"
 #include "FlowEstimator.h"
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <cstdio>
 #include <cstring>
 
@@ -9,7 +10,8 @@ struct AnrFg::Impl {
     std::shared_ptr<AnrDevice> dev;
     unsigned maxGenerated = 1;
     anr::Handle feature = nullptr;
-    QSize size, refused;
+    QSize size, refused, wanted;
+    QElapsedTimer wantedFor;
     AnrDevice::Image back, depth, mv, out;
     AnrDevice::Buffer host;             // frame | motion in, frame out, where memory cannot be shared
     AnrDevice::Shared in, inMv, result; // the same on the card
@@ -54,7 +56,13 @@ struct AnrFg::Impl {
     // Ready for frames of this size. One it cannot do is tried once: every try goes through all of ANR's paths.
     bool fits(QSize s) {
         if (s == size) return true;
+        primed = false;
         if (s == refused) return false;
+        // creating it takes almost a second, with nothing on screen meanwhile: a window being resized waits until it stops
+        if (!size.isEmpty()) {
+            if (s != wanted) { wanted = s; wantedFor.start(); }
+            if (wantedFor.elapsed() < 400) return false;
+        }
         refused = {};
         if (resize(s)) return true;
         drop();
@@ -95,11 +103,13 @@ struct AnrFg::Impl {
 AnrFg::AnrFg(std::shared_ptr<AnrDevice> dev) : d(std::make_unique<Impl>()) { d->dev = std::move(dev); }
 
 AnrFg::~AnrFg() {
+    const QMutexLocker lock(&AnrDevice::mutex());
     d->drop();
     if (VkCompute *app = d->dev->app()) for (VkTexture *t : {&d->prevUp, &d->curUp, &d->flow}) app->destroyTexture(*t);
 }
 
 bool AnrFg::init(QString *why) {
+    const QMutexLocker lock(&AnrDevice::mutex());
     const anr::Caps c = d->dev->caps(anr::FeatureFg);
     if (!c.supported) {
         if (why) *why = c.reason[0] ? QString::fromUtf8(c.reason) : QCoreApplication::translate("Anr", "ANR does not support this graphics card or driver.");
@@ -113,6 +123,10 @@ bool AnrFg::init(QString *why) {
     return d->motion;
 }
 
+bool AnrFg::prepare(QSize size) {
+    const QMutexLocker lock(&AnrDevice::mutex());
+    return d->fits(size);
+}
 int AnrFg::maxMultiplier() const { return int(d->maxGenerated) + 1; }
 QString AnrFg::problem() const {
     if (d->refused.isEmpty()) return {};
@@ -123,6 +137,7 @@ QString AnrFg::problem() const {
 bool AnrFg::onGpu() const { return d->share; }
 
 QList<QImage> AnrFg::generate(const QImage &real, int count, double interval, bool reset) {
+    const QMutexLocker lock(&AnrDevice::mutex());
     if (count < 1) { d->primed = false; return {}; } // this frame is skipped: the next one starts the history over
     const QImage cur = real.format() == QImage::Format_RGBA8888 ? real : real.convertToFormat(QImage::Format_RGBA8888);
     if (!d->fits(cur.size())) return {};
@@ -157,6 +172,7 @@ QList<QImage> AnrFg::generate(const QImage &real, int count, double interval, bo
 }
 
 QList<GpuFrame> AnrFg::generateOnGpu(const GpuFrame &real, int count, double interval, bool reset) {
+    const QMutexLocker lock(&AnrDevice::mutex());
     if (!real) return {};
     if (count < 1) { d->primed = false; return {}; }
     if (!d->fits(real->size)) return {};

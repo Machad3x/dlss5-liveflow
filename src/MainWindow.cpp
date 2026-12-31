@@ -664,7 +664,7 @@ void MainWindow::refresh() {
     } else if (!measured) {
         m_status->setText(running ? tr("On") : tr("Starting…"));
         m_headline->setText(running ? tr("On") : tr("Starting…"));
-        m_sub->setText(tr("The network is getting ready."));
+        m_sub->setText(m_lf->preparingAnr() ? tr("Preparing ANR. The first time takes about 15 seconds.") : tr("The network is getting ready."));
     } else {
         m_status->setText(m_s.fgEnabled ? tr("%1 fps in the game, %2 fps on screen").arg(fps, shown) : tr("%1 fps on screen").arg(shown));
         m_headline->setText(tr("%1 fps on screen").arg(shown));
@@ -696,7 +696,7 @@ void MainWindow::setFrameGen(bool on, int multiplier) {
 }
 
 void MainWindow::applyFrameGen() {
-    if (!m_updating && m_lf->state() == LiveFlow::State::Running) m_lf->changeFrameGen(m_s.fgEnabled, m_s.fgMultiplier, m_s.fgEngine);
+    if (!m_updating && m_lf->state() == LiveFlow::State::Running && !(m_s.fgEnabled && m_lf->needsRestartFor(m_s.fgEngine))) m_lf->changeFrameGen(m_s.fgEnabled, m_s.fgMultiplier, m_s.fgEngine);
     else restartIfOn();
 }
 

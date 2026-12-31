@@ -64,6 +64,9 @@ public:
     void setHud(const Settings &s) { m_hudOn = s.hudOn(); m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!m_hudOn) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }
     bool nextReady() const { return m_ready != nullptr; } // a frame is prepared and waits for the network
+    bool preparingAnr() const { return m_preparingAnr; } // part of Starting
+    // Changing to this generator while running would hold the picture back for seconds: start again instead.
+    bool needsRestartFor(const QString &fgEngine) const { return fgEngine == "anr" && (m_fgEngine != "anr" || !m_gen); }
     void driverChanged() { if (m_vk) m_gpuLost = true; } // Vulkan has another driver: the next start makes a new device
 signals:
     void stateChanged(LiveFlow::State state, QString message);
@@ -72,6 +75,7 @@ signals:
     void notice(QString message); // what the user should know while Live Flow keeps running; empty: nothing (any more)
     void targetClass(QString resourceClass); // window mode: the captured window's class, for per-game presets
 private:
+    friend class TestLiveFlow;
     void setState(State s, const QString &msg = {});
     void onFrame(QSharedPointer<QImage> img);
     void onResult(const QImage &img, float gpuMs);
@@ -100,7 +104,14 @@ private:
     std::unique_ptr<AnrSr> m_anrSr;
     std::weak_ptr<AnrDevice> m_anr; // shared by m_anrSr and ANR FG, gone with the last of them
     std::shared_ptr<AnrDevice> anrDevice(QString *why);
+    QString m_anrFgWhy; // why ANR FG did not start this time: not tried again
     bool openAnrSr(QString *why);
+    // Opening ANR takes seconds, and building its programs the first time some ten more: before anything is captured, on
+    // m_anrPool's thread, with sizes likely to be the right ones.
+    struct AnrParts { std::shared_ptr<AnrDevice> dev; std::unique_ptr<AnrSr> sr; std::unique_ptr<IFrameGen> fg; QString why, fgWhy; };
+    bool prepareAnr(const Settings &s, std::function<void()> then); // false: nothing to prepare
+    QThreadPool m_anrPool; // one thread
+    bool m_preparingAnr = false;
     VkCompute *m_gpu = nullptr; // what attachGpu() got
     void makeGenerator();
     void showNotices();

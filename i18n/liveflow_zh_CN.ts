@@ -42,38 +42,38 @@
 <context>
     <name>Anr</name>
     <message>
-        <location filename="../src/AnrDevice.cpp" line="32"/>
+        <location filename="../src/AnrDevice.cpp" line="36"/>
         <source>This ANR version does not work with the app.</source>
         <translation>此版本的 ANR 无法与本应用配合使用。</translation>
     </message>
     <message>
-        <location filename="../src/AnrDevice.cpp" line="65"/>
+        <location filename="../src/AnrDevice.cpp" line="69"/>
         <source>The graphics card or its driver does not offer Vulkan 1.3.</source>
         <translation>显卡或其驱动不支持 Vulkan 1.3。</translation>
     </message>
     <message>
-        <location filename="../src/AnrDevice.cpp" line="81"/>
+        <location filename="../src/AnrDevice.cpp" line="85"/>
         <source>The driver lacks %1.</source>
         <translation>驱动缺少 %1。</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="105"/>
+        <location filename="../src/AnrFg.cpp" line="113"/>
         <location filename="../src/AnrSr.cpp" line="50"/>
         <source>ANR does not support this graphics card or driver.</source>
         <translation>ANR 不支持此显卡或驱动。</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="112"/>
+        <location filename="../src/AnrFg.cpp" line="120"/>
         <source>The motion estimate did not start.</source>
         <translation>运动估计未能启动。</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="120"/>
+        <location filename="../src/AnrFg.cpp" line="129"/>
         <source>ANR Frame Generation needs an image of at least 640x360.</source>
         <translation>ANR 帧生成需要至少 640x360 的图像。</translation>
     </message>
     <message>
-        <location filename="../src/AnrFg.cpp" line="121"/>
+        <location filename="../src/AnrFg.cpp" line="130"/>
         <source>ANR Frame Generation did not start at this size.</source>
         <translation>ANR 帧生成无法在此尺寸下启动。</translation>
     </message>
@@ -167,7 +167,7 @@
     </message>
     <message>
         <location filename="../src/LiveFlow.cpp" line="175"/>
-        <location filename="../src/LiveFlow.cpp" line="539"/>
+        <location filename="../src/LiveFlow.cpp" line="544"/>
         <source>Screen sharing was interrupted.</source>
         <translation>屏幕共享被中断。</translation>
     </message>
@@ -207,80 +207,81 @@
         <translation>ANR 超级分辨率已停止工作。请重新开启，或在“超级分辨率”中选择 DLSS SR。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="438"/>
+        <location filename="../src/LiveFlow.cpp" line="442"/>
         <source>DLSS 5 DLL: </source>
         <translation>DLSS 5 DLL: </translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="440"/>
+        <location filename="../src/LiveFlow.cpp" line="444"/>
         <location filename="../src/NvkDriver.cpp" line="278"/>
         <source>No Wine/Proton found.</source>
         <translation>未找到 Wine/Proton。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="443"/>
+        <location filename="../src/LiveFlow.cpp" line="447"/>
         <source>The network process (nvngx.dll.exe) was not found next to the app.</source>
         <translation>未在应用旁边找到神经网络进程（nvngx.dll.exe）。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="480"/>
+        <location filename="../src/LiveFlow.cpp" line="484"/>
         <source>The network did not start without Proton. Using %1.</source>
         <translation>神经网络未能在不使用 Proton 的情况下启动。正在使用 %1。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="498"/>
+        <location filename="../src/LiveFlow.cpp" line="503"/>
+        <location filename="../src/LiveFlow.cpp" line="703"/>
         <source>ANR Super Resolution is unavailable: %1</source>
         <translation>ANR 超级分辨率不可用：%1</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="544"/>
-        <location filename="../src/LiveFlow.cpp" line="555"/>
+        <location filename="../src/LiveFlow.cpp" line="549"/>
+        <location filename="../src/LiveFlow.cpp" line="560"/>
         <source>Could not open PipeWire.</source>
         <translation>无法打开 PipeWire。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="575"/>
-        <location filename="../src/LiveFlow.cpp" line="581"/>
+        <location filename="../src/LiveFlow.cpp" line="580"/>
+        <location filename="../src/LiveFlow.cpp" line="586"/>
         <source>DLSS Super Resolution was not downloaded. Turn it on again under Super Resolution.</source>
         <translation>DLSS 超级分辨率尚未下载。请在“超级分辨率”中重新开启。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="586"/>
+        <location filename="../src/LiveFlow.cpp" line="591"/>
         <source>Could not prepare the network process for DLSS Super Resolution.</source>
         <translation>无法为 DLSS 超级分辨率准备神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="591"/>
+        <location filename="../src/LiveFlow.cpp" line="596"/>
         <source>Could not start the network process.</source>
         <translation>无法启动神经网络进程。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="639"/>
+        <location filename="../src/LiveFlow.cpp" line="644"/>
         <source>DLSS Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>DLSS 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="651"/>
+        <location filename="../src/LiveFlow.cpp" line="656"/>
         <source>FSR 3.1 frame generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>FSR 3.1 帧生成不可用：%1 已改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="663"/>
+        <location filename="../src/LiveFlow.cpp" line="668"/>
         <source>ANR Frame Generation is unavailable: %1 FLOW MFG is used instead.</source>
         <translation>ANR 帧生成不可用：%1 将改用 FLOW MFG。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="677"/>
+        <location filename="../src/LiveFlow.cpp" line="682"/>
         <source>The ANR SDK was not downloaded. Choose ANR again to download it.</source>
         <translation>尚未下载 ANR SDK。请重新选择 ANR 以下载。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="511"/>
+        <location filename="../src/LiveFlow.cpp" line="516"/>
         <source>The captured window was not found on the screen. Turn it on again, with the window in front.</source>
         <translation>在屏幕上找不到所捕获的窗口。请将该窗口置于最前，然后重新开启。</translation>
     </message>
     <message>
-        <location filename="../src/LiveFlow.cpp" line="495"/>
+        <location filename="../src/LiveFlow.cpp" line="499"/>
         <source>The GPU stopped responding. Turn it on again to start over.</source>
         <translation>GPU 已停止响应。请重新开启以重新开始。</translation>
     </message>
@@ -1075,6 +1076,11 @@
         <location filename="../src/MainWindow.cpp" line="536"/>
         <source>None yet. With a game on, use Menu, Save preset for this game.</source>
         <translation>暂无。捕获游戏时,使用菜单中的“为当前游戏保存预设”。</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="667"/>
+        <source>Preparing ANR. The first time takes about 15 seconds.</source>
+        <translation>正在准备 ANR。首次约需 15 秒。</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="735"/>
@@ -2091,47 +2097,47 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/main.cpp" line="45"/>
+        <location filename="../src/main.cpp" line="47"/>
         <source>Starts Live Flow without a window (testing).</source>
         <translation>无窗口启动 Live Flow（用于测试）。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="46"/>
+        <location filename="../src/main.cpp" line="48"/>
         <source>With --headless-on: whole screen instead of a window.</source>
         <translation>配合 --headless-on：使用整个屏幕而非窗口。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="47"/>
+        <location filename="../src/main.cpp" line="49"/>
         <source>Path of nvngx_dlssnr.dll.</source>
         <translation>nvngx_dlssnr.dll 的路径。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="48"/>
+        <location filename="../src/main.cpp" line="50"/>
         <source>With --headless-on: FLOW MFG with this multiplier (2-6).</source>
         <translation>配合 --headless-on：使用此倍率的 FLOW MFG（2-6）。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="49"/>
+        <location filename="../src/main.cpp" line="51"/>
         <source>With --headless-on: frame generator, flow, dlss, fsr or anr.</source>
         <translation>与 --headless-on 一起使用：帧生成器，flow、dlss、fsr 或 anr。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="50"/>
+        <location filename="../src/main.cpp" line="52"/>
         <source>With --headless-on: network passes per frame (1-3).</source>
         <translation>配合 --headless-on：每帧的神经网络遍数（1-3）。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="51"/>
+        <location filename="../src/main.cpp" line="53"/>
         <source>Look preset to apply (Faithful, Natural, Strong / Cinematic, Extreme / Overdrive).</source>
         <translation>要应用的画面预设（Faithful、Natural、Strong / Cinematic、Extreme / Overdrive）。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="52"/>
+        <location filename="../src/main.cpp" line="54"/>
         <source>Game whose stored preset to apply (its window class or name).</source>
         <translation>要应用其已存预设的游戏（其窗口类名或名称）。</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="53"/>
+        <location filename="../src/main.cpp" line="55"/>
         <source>Starts in the tray, without opening the window.</source>
         <translation>在托盘中启动,不打开窗口。</translation>
     </message>

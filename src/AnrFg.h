@@ -11,6 +11,7 @@ public:
     explicit AnrFg(std::shared_ptr<AnrDevice> dev);
     ~AnrFg() override;
     bool init(QString *why);
+    bool prepare(QSize size); // creates it for this size now; the first time ever, the driver builds its programs for ~10 s
     QList<QImage> generate(const QImage &real, int count, double interval, bool reset) override;
     bool onGpu() const override;
     QList<GpuFrame> generateOnGpu(const GpuFrame &real, int count, double interval, bool reset) override;

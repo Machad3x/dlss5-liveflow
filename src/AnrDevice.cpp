@@ -8,13 +8,17 @@
 #include <dlfcn.h>
 #include <vector>
 
+QRecursiveMutex &AnrDevice::mutex() { static QRecursiveMutex m; return m; }
+
 std::shared_ptr<AnrDevice> AnrDevice::open(const QString &dir, VkCompute *app, QString *why) {
+    const QMutexLocker lock(&mutex());
     std::shared_ptr<AnrDevice> d(new AnrDevice);
     d->m_app = app;
     return d->init(dir, why) ? d : nullptr;
 }
 
 AnrDevice::~AnrDevice() {
+    const QMutexLocker lock(&mutex());
     if (m_dev) vkDeviceWaitIdle(m_dev);
     if (m_ctx) m_api.shutdown(m_ctx);
     if (m_pool) vkDestroyCommandPool(m_dev, m_pool, nullptr);

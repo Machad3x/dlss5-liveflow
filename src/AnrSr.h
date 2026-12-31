@@ -14,6 +14,7 @@ public:
     explicit AnrSr(std::shared_ptr<AnrDevice> dev);
     ~AnrSr();
     bool init(QString *why);
+    bool prepare(QSize small, QSize size); // creates it for these sizes now
     // small, its motion (RG16F, current -> previous in its pixels; empty: none) and jitter (LfJitter's convention), up to
     // `size`. The result is on the app's card when onGpu, else in *image. False when it failed.
     bool upscale(const QImage &small, const QByteArray &motion, QPointF jitter, bool reset, QSize size, GpuFrame *frame, QImage *image);
