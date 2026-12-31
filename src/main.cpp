@@ -1,6 +1,7 @@
 #include "LiveFlow.h"
 #include "KWinScreencast.h"
 #include "DlssgOpen.h"
+#include <clocale>
 #include <QCoreApplication>
 #include "MainWindow.h"
 #include "NgxDll.h"
@@ -35,6 +36,7 @@ int main(int argc, char **argv) {
         return runKWinCastHelper(QString::fromLocal8Bit(argv[2]));
     }
     QApplication app(argc, argv);
+    std::setlocale(LC_NUMERIC, "C"); // while there is one thread; why: AnrDevice::init()
     QApplication::setApplicationName("dlss5-liveflow");
     QApplication::setDesktopFileName("dlss5-liveflow");
     QApplication::setWindowIcon(appIcon());

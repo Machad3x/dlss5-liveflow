@@ -1,5 +1,6 @@
 #include "AnrDevice.h"
 #include <QtTest>
+#include <clocale>
 #include "AnrFg.h"
 #include "AnrSdk.h"
 #include "LiveFlow.h"
@@ -293,6 +294,18 @@ private slots:
             lf.stop();
             lf.setUpscaler(false); lf.attachGpu(vk); // lets go of ANR
         }
+    }
+    void anrWithADecimalComma() { // ANR reads its files with the C library's number format
+        if (!anrReady()) QSKIP("the ANR SDK is not installed");
+        VkCompute vk; QString e;
+        if (!vk.init(&e)) QSKIP(qPrintable(e));
+        if (!std::setlocale(LC_NUMERIC, "pt_BR.UTF-8")) QSKIP("no pt_BR locale here");
+        auto dev = AnrDevice::open(anrDir(), &vk, &e); QVERIFY2(dev, qPrintable(e));
+        AnrFg g(dev); QVERIFY2(g.init(&e), qPrintable(e));
+        QImage f(640, 360, QImage::Format_RGBA8888); f.fill(Qt::gray);
+        g.generate(f, 1, 1 / 30.0, true);
+        QVERIFY2(g.problem().isEmpty(), qPrintable(g.problem()));
+        QCOMPARE(g.generate(f, 1, 1 / 30.0, false).size(), 1);
     }
     void anrFgTellsWhyNot() {
         if (!anrReady()) QSKIP("the ANR SDK is not installed");

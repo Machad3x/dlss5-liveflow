@@ -4,14 +4,8 @@
 #include <QCoreApplication>
 #include <cstdio>
 #include <cstring>
-#include <iterator>
-
-// ANR's own choice first. On an RTX 3080 Ti (driver 620.85) 0.2.1 loads that one and then cannot run it ("the program has
-// no phase 0.5"), so the more compatible ones follow.
-static constexpr const char *kPaths[] = {nullptr, "packed", "portable"};
 
 struct AnrFg::Impl {
-    int path = 0; // in kPaths
     std::shared_ptr<AnrDevice> dev;
     unsigned maxGenerated = 1;
     anr::Handle feature = nullptr;
@@ -48,8 +42,6 @@ struct AnrFg::Impl {
         c.render = c.output = {uint32_t(s.width()), uint32_t(s.height())};
         c.flags = anr::FlagMvLowRes;
         c.fgFormat = VK_FORMAT_R8G8B8A8_UNORM, c.fgTransfer = anr::kTransferSrgb, c.fgMaxGenerated = maxGenerated;
-        const QByteArray forced = qgetenv("LF_ANR_FG_PATH"); // to compare them
-        c.executionPath = forced.isEmpty() ? kPaths[path] : forced.constData();
         if (dev->api().createFeature(dev->context(), &c, &feature) != 0 || !feature) {
             std::fprintf(stderr, "ANR FG: %s\n", qPrintable(dev->lastError()));
             feature = nullptr;
@@ -68,15 +60,6 @@ struct AnrFg::Impl {
         drop();
         refused = s;
         return false;
-    }
-    // A frame failed: the next one tries the next path, and after the last this size is given up.
-    void failed() {
-        const QSize s = size;
-        drop();
-        if (path + 1 < int(std::size(kPaths)) && !qEnvironmentVariableIsSet("LF_ANR_FG_PATH")) {
-            path++;
-            std::fprintf(stderr, "ANR FG: trying the %s path\n", kPaths[path]);
-        } else refused = s;
     }
     // Generated frame i of count, read back into the host or the shared buffer. The first one also takes the new frame in;
     // after a reset it is only that.
@@ -163,7 +146,7 @@ QList<QImage> AnrFg::generate(const QImage &real, int count, double interval, bo
     for (int y = 0; y < cur.height(); y++) std::memcpy(host + y * line, cur.constScanLine(y), size_t(line));
     QList<QImage> frames;
     for (int i = 1; i <= (first ? 1 : count); i++) {
-        if (!d->evaluate(i, count, first, false, haveMv)) { d->failed(); return {}; }
+        if (!d->evaluate(i, count, first, false, haveMv)) { d->drop(); return {}; }
         if (first) continue;
         QImage f(cur.size(), QImage::Format_RGBA8888);
         for (int y = 0; y < cur.height(); y++) std::memcpy(f.scanLine(y), host + y * line, size_t(line));
@@ -191,7 +174,7 @@ QList<GpuFrame> AnrFg::generateOnGpu(const GpuFrame &real, int count, double int
     d->prev = real;
     QList<GpuFrame> frames;
     for (int i = 1; i <= (first ? 1 : count); i++) {
-        if (!d->evaluate(i, count, first, true, haveMv)) { d->failed(); return {}; }
+        if (!d->evaluate(i, count, first, true, haveMv)) { d->drop(); return {}; }
         if (first) continue;
         const GpuFrame f = app->frame(d->size);
         if (!f || !app->runOnce([&](VkCommandBuffer cb) { app->recordFromShared(cb, d->result.app, *f); })) return {};

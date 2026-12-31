@@ -2,6 +2,7 @@
 #include "SharedMemory.h"
 #include <QCoreApplication>
 #include <QFile>
+#include <clocale>
 #include <cstdio>
 #include <cstring>
 #include <dlfcn.h>
@@ -24,6 +25,9 @@ AnrDevice::~AnrDevice() {
 
 bool AnrDevice::init(const QString &dir, QString *why) {
     auto fail = [&](const QString &m) { if (why) *why = m; return false; };
+    // ANR 0.2.1 reads and writes the numbers of its files with the C library's, which Qt set to the user's locale: with a
+    // decimal comma Frame Generation does not start ("the program has no phase 0.5"). Qt itself does not use this one.
+    std::setlocale(LC_NUMERIC, "C");
     m_dir = QFile::encodeName(dir);
     m_lib = dlopen((m_dir + "/libanr.so").constData(), RTLD_NOW | RTLD_LOCAL);
     if (!m_lib) return fail(QString::fromLocal8Bit(dlerror()));
