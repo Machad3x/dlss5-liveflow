@@ -1,12 +1,15 @@
 // Pictures of the app's windows, drawn offscreen: manual_shot <out.png> [page] (uses a copy of the real settings file).
 // page: 0-6 the main window's (Home, Capture, DLSS 5 network, Super Resolution, Frame generation, Display, Settings), "on" Home
-// while running, "about", "menu", or "setup0" to "setup2". LF_LANG=pt_BR: in that language; LF_SIZE=900x700: at that size.
+// while running, "about", "menu", 8 OptiScaler, "game" its page for the
+// first game (LF_OPTI=<GitHub's answer for F5's stable release, in a file>), or "setup0" to "setup2". LF_LANG=pt_BR: in that language; LF_SIZE=900x700: at that size.
 // The setup's test needs the network: manual_wizard.
 #include "MainWindow.h"
 #include "AboutDialog.h"
 #include "Language.h"
+#include "OptiPanel.h"
 #include "SetupWizard.h"
 #include <QApplication>
+#include <QFile>
 #include <QMenu>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -43,7 +46,14 @@ int main(int argc, char **argv) {
         bool submit(const QImage &, const QByteArray &, const LfNetParams &, bool, QSize, QPointF) override { return false; } } net;
     struct Ov : IOverlay { void presentImage(const QImage &) override {} void hideOverlay() override {} void setTarget(QRect) override {} } ov;
     if (page.startsWith("on")) { lf.run(&src, &net, &ov); emit lf.stats(60, 7.9, {2560, 1440}, 120); w.showPage(page.mid(2).toInt()); }
-    else w.showPage(page.toInt());
+    else if (page == "game") {
+        QFile f(qEnvironmentVariable("LF_OPTI"));
+        if (f.open(QIODevice::ReadOnly)) OptiScaler::instance()->remember(parseOptiRelease(f.readAll(), "f5", "stable"));
+        const auto games = findSteamGames();
+        w.showPage(MainWindow::InGame);
+        if (!games.isEmpty()) w.findChild<OptiPanel *>()->openGame(games[0]);
+        if (const int rtx = qEnvironmentVariableIntValue("LF_RTX")) QTimer::singleShot(150, &w, [&w, rtx] { w.findChild<OptiPanel *>()->setCard(rtx); });
+    } else w.showPage(page.toInt());
     grab(&w);
     const int r = app.exec();
     lf.stop();

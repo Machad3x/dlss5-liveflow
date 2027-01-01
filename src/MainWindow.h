@@ -57,7 +57,7 @@ signals:
     // the user picked another language: the app makes the window again in it (settings already saved)
     void languageRequested(const QString &code);
 public:
-    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Preferences, Driver, PageCount }; // Driver: only on Mesa's NVK
+    enum Page { Home, Capture, Network, SuperRes, FrameGen, Display, Preferences, Driver, InGame, PageCount }; // Driver: only on Mesa's NVK; InGame: OptiScaler
     void showPage(int page);
     int page() const;
 protected:

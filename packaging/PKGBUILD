@@ -6,7 +6,7 @@ pkgdesc="NVIDIA's DLSS 5 network live over a window or the whole screen (KDE Pla
 arch=('x86_64')
 license=('MIT' 'LicenseRef-NVIDIA-RTX-SDK') # the app; NVIDIA's NGX library linked into it for DLSS FG
 depends=('vulkan-driver' 'qt6-base' 'qt6-svg' 'layer-shell-qt' 'pipewire' 'wireplumber' 'vulkan-icd-loader' 'wine' 'wayland'
-         'xdg-desktop-portal-kde')
+         'xdg-desktop-portal-kde' 'unzip')
 optdepends=('nvidia-utils: the proprietary driver; also DLSS Super Resolution and DLSS FG'
             'vulkan-nouveau: Mesa NVK, experimental; the app compiles a patched copy for itself'
             'cuda: ptxas, for DLSS FG on Mesa NVK')
