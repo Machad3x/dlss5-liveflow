@@ -341,6 +341,12 @@ bool removeOptiScaler(const QString &exeDir, QString *err) {
     return ok;
 }
 
+// Some zips made on Windows give folders no permission to enter them: their files would be missed, and the folders never deleted.
+static void openFolders(const QString &dir) {
+    QFile::setPermissions(dir, QFile::permissions(dir) | QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    for (const QString &d : QDir(dir).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks)) openFolders(dir + '/' + d);
+}
+
 bool unpackZip(const QString &zip, const QString &dir, const QStringList &members) {
     QDir().mkpath(dir);
     auto run = [](const QString &program, const QStringList &args, int fine) {
@@ -350,7 +356,8 @@ bool unpackZip(const QString &zip, const QString &dir, const QStringList &member
         return p.waitForStarted(3000) && p.waitForFinished(-1) && p.exitStatus() == QProcess::NormalExit && p.exitCode() <= fine;
     };
     // unzip says 1 for a zip with '\' in its paths, which it unpacks all the same
-    return run("unzip", QStringList{"-oq", zip} + members + QStringList{"-d", dir}, 1) || run("bsdtar", QStringList{"-xf", zip, "-C", dir} + members, 0);
+    auto unpack = [&](const QString &program, const QStringList &args, int fine) { const bool ok = run(program, args, fine); openFolders(dir); return ok; };
+    return unpack("unzip", QStringList{"-oq", zip} + members + QStringList{"-d", dir}, 1) || unpack("bsdtar", QStringList{"-xf", zip, "-C", dir} + members, 0);
 }
 
 QList<OptiFile> OptiRequest::downloads() const {

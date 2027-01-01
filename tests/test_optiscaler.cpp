@@ -176,11 +176,18 @@ private slots:
         put(g + "/" + kOptiManifest, R"({"files":{"../../victim":{"size":1}}})"); put(d.filePath("victim"), "v"); // a manifest is not trusted
         removeOptiScaler(g, &err); QVERIFY(QFile::exists(d.filePath("victim")));
     }
+    void zipWithClosedFolders() { // the F5 nightly has folders without the permission to enter them (drw-r--r--)
+        QTemporaryDir d; put(d.filePath("z.zip"), QByteArray::fromBase64("UEsDBBQAAAAAAAAAIQAAAAAAAAAAAAAAAAACAAAAYS9QSwMEFAAAAAAAAAAhAAAAAAAAAAAAAAAAAAQAAABhL2IvUEsDBBQAAAAAAAAAIQDxZ1daBwAAAAcAAAALAAAAYS9iL3NldC50eHRrZXJuZWxzUEsBAhQDFAAAAAAAAAAhAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAQAKRBAAAAAGEvUEsBAhQDFAAAAAAAAAAhAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAQAKRBIAAAAGEvYi9QSwECFAMUAAAAAAAAACEA8WdXWgcAAAAHAAAACwAAAAAAAAAAAAAApIFCAAAAYS9iL3NldC50eHRQSwUGAAAAAAMAAwCbAAAAcgAAAAAA"));
+        QVERIFY(unpackZip(d.filePath("z.zip"), d.filePath("out")));
+        for (const char *f : {"out/a", "out/a/b"}) QVERIFY(QFile::permissions(d.filePath(f)).testFlags(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner)); // not isReadable(): CI is root
+        QCOMPARE(get(d.filePath("out/a/b/set.txt")), QByteArray("kernels"));
+    }
     void panel() {
         QTemporaryDir d; const QString g = d.filePath("Big Game"); put(g + "/bin/x64/Game.exe", exe());
         OptiScaler::instance()->remember(parseOptiRelease(release({"Optional-Model-Weights.zip", "v1-Optiscaler-F5.zip"}), "f5", "stable"));
         OptiScaler::instance()->remember(parseOptiRelease(release({"dlss-unlocked-standalone-v1.zip"}), "unlocked", "stable"));
-        OptiPanel p; p.setGames({{"10", "Alpha", d.filePath("none"), {}}, {"20", "Big Game", g, {}}}); p.resize(900, 900); p.show();
+        OptiPanel p; p.setStyleSheet(appStyleSheet()); // its font too: the width below depends on it
+        p.setGames({{"10", "Alpha", d.filePath("none"), {}}, {"20", "Big Game", g, {}}}); p.resize(900, 900); p.show();
         auto cards = [&] { QList<GameCard *> c; for (auto *b : p.findChildren<QAbstractButton *>()) if (auto *k = dynamic_cast<GameCard *>(b); k && k->isVisible()) c << k; return c; };
         QCOMPARE(cards().size(), 2);
         p.findChild<QLineEdit *>("optiSearch")->setText("big");

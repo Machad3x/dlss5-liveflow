@@ -30,13 +30,12 @@ QVBoxLayout *column(QWidget *w, int spacing) {
     return l;
 }
 // A choice: its name at the left, the control after it.
-QWidget *line(const QString &name, QWidget *control, QWidget *extra = nullptr) {
+QWidget *line(const QString &name, QWidget *control) {
     auto *w = new QWidget; auto *h = new QHBoxLayout(w); h->setContentsMargins(0, 0, 0, 0); h->setSpacing(16);
     auto *label = new QLabel(name); label->setBuddy(control); label->setFixedWidth(160); label->setWordWrap(true);
     control->setAccessibleName(name); control->setMaximumWidth(460);
     if (auto *c = qobject_cast<QComboBox *>(control)) { c->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed); c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); c->setMinimumContentsLength(6); }
     h->addWidget(label); h->addWidget(control, 1000);
-    if (extra) h->addWidget(extra);
     h->addStretch(1);
     return w;
 }
@@ -104,7 +103,9 @@ OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
 
     m_exeDir = new Combo; m_exeDir->setObjectName("optiExeDir"); m_exeDir->setToolTip(tr("The folder of the game's own .exe, where OptiScaler goes."));
     auto *other = pushButton(tr("Other folder"), "", "optiOther");
-    g->addWidget(line(tr("Game's program"), m_exeDir, other));
+    auto *program = new QVBoxLayout; program->setSpacing(10); program->addWidget(line(tr("Game's program"), m_exeDir));
+    auto *otherRow = new QHBoxLayout; otherRow->setContentsMargins(176, 0, 0, 0); otherRow->addWidget(other); otherRow->addStretch(1); program->addLayout(otherRow); // under the list: beside it, the narrowest window has no room
+    g->addLayout(program);
     m_folderNote = textLabel({}, "error", true); m_folderNote->setObjectName("optiFolderNote"); m_folderNote->hide(); g->addWidget(m_folderNote);
 
     g->addWidget(rule());
