@@ -31,7 +31,7 @@ pequeno do mesmo jeito que muda um cheio.
 
 Por par de quadros reais:
 
-1. **Movimento** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): pirâmide de até 960x540, busca de candidatos em cada nível
+1. **Movimento** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): pirâmide de até 800x450 (960x540 para quadros em 1080p, com uma passada leve no fim), busca de candidatos em cada nível
    (vizinhos, o par anterior, desvios), refinamento sub-pixel, e os dois sentidos com teste de ida e volta.
    Onde a ida e volta falha (algo sendo coberto ou descoberto), o movimento vem da área parecida mais próxima
    que passa no teste. O resultado sobe para o tamanho do quadro guiado pelas bordas da imagem.

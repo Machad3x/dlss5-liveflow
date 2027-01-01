@@ -26,7 +26,7 @@ QList<GpuFrame> FrameGen::generateOnGpu(const GpuFrame &real, int count, double 
     if (!m_cur || !m_prev || reset || m_prev->size != m_cur->size) { m_started = false; return {}; }
     const QSize size = m_cur->size;
     const bool have = given.back && given.fwd && given.back->size == size && given.fwd->size == size;
-    if (!have && ((m_mv.size != size && !m_vk->createTexture(m_mv, size, VK_FORMAT_R16G16_SFLOAT)) || !m_est.resize(size))) return {};
+    if (!have && ((m_mv.size != size && !m_vk->createTexture(m_mv, size, VK_FORMAT_R16G16_SFLOAT)) || !m_est.resize(size, true))) return {};
     if (!m_synth.resize(size)) return {};
     if (have) m_est.forget();
     const float accumulate = m_started ? 1.0f : -1.0f;

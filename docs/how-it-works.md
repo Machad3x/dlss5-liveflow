@@ -31,7 +31,7 @@ granted that the network changes a small frame the way it changes a full one.
 
 Per pair of real frames:
 
-1. **Motion** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): a pyramid up to 960x540, a candidate search at each level
+1. **Motion** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): a pyramid up to 800x450 (960x540 for 1080p frames, ended by a light pass), a candidate search at each level
    (neighbours, the previous pair, nudges), sub-pixel refinement, both directions with a round-trip test.
    Where the round trip fails (something being covered or uncovered), the motion comes from the nearest
    similar area that passes. The result is upsampled to the frame's size guided by the image edges.

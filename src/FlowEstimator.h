@@ -3,13 +3,15 @@
 #include <QList>
 
 // LiveFlow's motion estimation (shaders/flow_est.comp): motion both ways between two frames,
-// coarse to fine on a pyramid by recursive candidate search, at most 960x540 inside (1080p at half its size) and brought to
+// coarse to fine on a pyramid by recursive candidate search, at most 800x450 inside and brought to
 // the frame size along image edges.
 class FlowEstimator {
 public:
     ~FlowEstimator();
     bool init(VkCompute &vk);
-    bool resize(QSize frame);
+    // fine: for in-between frames. Where one more doubling stays within 960x540 (1080p at half its size instead of a
+    // quarter), a light pass at that size ends the search.
+    bool resize(QSize frame, bool fine = false);
     // prev/cur: RGBA8 at the resize() size; outMv: RG16F there, current -> previous in pixels.
     // Records only.
     void run(VkCommandBuffer cb, const VkTexture &prev, const VkTexture &cur, const VkTexture &outMv);
@@ -33,5 +35,5 @@ private:
               m_reverse, m_dummy8, m_dummy16, m_dummy2;
     QSize m_size;
     int m_ratio = 1, m_radius = 4;
-    bool m_haveHistory = false;
+    bool m_haveHistory = false, m_fine = false, m_light = false;
 };

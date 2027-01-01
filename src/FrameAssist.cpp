@@ -52,7 +52,7 @@ bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPoint
     const bool atFull = pair == capture.size() && pair != net && m_fullPrev.size == pair;
     const bool forPair = estimate && (pair == net || atFull);
     const VkTexture &from = atFull ? m_fullPrev : m_prev, &to = atFull ? m_full : m_cur;
-    if (estimate && !m_est.resize(atFull ? pair : net)) return false;
+    if (estimate && !m_est.resize(atFull ? pair : net, forPair)) return false;
     if (forPair && (!ensure(m_pair.back, pair, VK_FORMAT_R16G16_SFLOAT) || !ensure(m_pair.fwd, pair, VK_FORMAT_R16G16_SFLOAT))) return false;
     if (estimate && pair != net && !ensure(m_mv, net, VK_FORMAT_R16G16_SFLOAT)) return false;
     const VkTexture &mv = pair == net ? m_pair.back : m_mv;

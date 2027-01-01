@@ -2,7 +2,7 @@
 
 static const char *const kPassNames[] = {"est_down0", "est_down", "est_search", "est_up", "est_refine", "est_fill", "est_out"};
 static constexpr uint32_t kBindings = 11;
-static constexpr int kMaxW = 960, kMaxH = 540, kMinLevel = 16, kWideLevel = 256;
+static constexpr int kMaxW = 800, kMaxH = 450, kFineW = 960, kFineH = 540, kMinLevel = 16, kWideLevel = 256;
 static constexpr VkFormat kPix = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 FlowEstimator::~FlowEstimator() {
@@ -32,11 +32,13 @@ void FlowEstimator::release() {
     m_haveHistory = false;
 }
 
-bool FlowEstimator::resize(QSize frame) {
-    if (frame == m_size) return true;
+bool FlowEstimator::resize(QSize frame, bool fine) {
+    if (frame == m_size && fine == m_fine) return true;
     release();
-    m_ratio = 1;
+    m_fine = fine; m_ratio = 1;
     while (m_ratio < 4 && ((frame.width() + m_ratio - 1) / m_ratio > kMaxW || (frame.height() + m_ratio - 1) / m_ratio > kMaxH)) m_ratio *= 2;
+    m_light = fine && m_ratio > 1 && frame.width() * 2 <= kFineW * m_ratio && frame.height() * 2 <= kFineH * m_ratio;
+    if (m_light) m_ratio /= 2;
     QSize s((frame.width() + m_ratio - 1) / m_ratio, (frame.height() + m_ratio - 1) / m_ratio);
     for (;;) {
         Level l;
@@ -106,10 +108,12 @@ void FlowEstimator::estimate(VkCommandBuffer cb, const VkTexture &prev, const Vk
         }
         const int history = l == 0 && m_haveHistory ? 2 : 0;
         // the last pair's motion is a candidate at every level: what was found once is not lost again
-        for (int step : {4, 2, 1}) refine(step, (m_haveHistory ? 2 | l << 4 : 0) | (l > 0 && s.width() <= kWideLevel && step == 4 ? 8 : 0));
+        // (the light level 0 only sharpens what the level above found: a third of the work, nearly all of the quality)
+        if (l > 0 || !m_light) for (int step : {4, 2, 1}) refine(step, (m_haveHistory ? 2 | l << 4 : 0) | (l > 0 && s.width() <= kWideLevel && step == 4 ? 8 : 0));
         if (l == 0) {
             refine(1, 1 | history); // sub-pixel
-            for (int step : {2, 1}) refine(step, 4); // settle
+            if (!m_light) refine(2, 4); // settle
+            refine(1, 4);
             const VkTexture *t[kBindings] = {nullptr, nullptr, &L.prev, &L.cur, nullptr, nullptr, &L.flowA, &L.flowB, &m_history};
             dispatch(cb, Fill, s, t, 0, history);
             std::swap(L.flowA, L.flowB);

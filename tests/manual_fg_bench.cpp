@@ -8,7 +8,7 @@
 int main(int c, char **v) {
     QGuiApplication app(c, v);
     VkCompute vk; QString e; if (!vk.init(&e)) { std::puts(qPrintable(e)); return 1; }
-    for (QSize s : {QSize(1600, 860), QSize(2560, 1440), QSize(3840, 2160)}) {
+    for (QSize s : {QSize(1600, 860), QSize(1920, 1080), QSize(2560, 1440), QSize(3840, 2160)}) {
         FrameGen gen; if (!gen.init(vk)) return 2;
         QImage a(s, QImage::Format_RGBA8888), b(s, QImage::Format_RGBA8888);
         for (int y = 0; y < s.height(); y++) for (int x = 0; x < s.width(); x++) {
