@@ -17,7 +17,8 @@ public:
     using QObject::QObject;
     virtual void close() = 0;
 signals:
-    void frame(QSharedPointer<QImage> rgba, quint64 ptsNs); // may be emitted from another thread
+    // may be emitted from another thread; onCard instead of rgba when the capture never left the GPU (let go of it soon: the compositor draws into it again)
+    void frame(QSharedPointer<QImage> rgba, quint64 ptsNs, std::shared_ptr<VkTexture> onCard = {});
     void ended();
 };
 
