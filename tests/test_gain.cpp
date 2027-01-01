@@ -54,6 +54,43 @@ private slots:
             }
         }
     }
+    static QImage brighter(QImage i, int by) {
+        for (int y = 0; y < i.height(); y++) for (int x = 0; x < i.width(); x++) { const QColor c = i.pixelColor(x, y); i.setPixelColor(x, y, QColor(c.red() + by, c.green() + by, c.blue() + by)); }
+        return i;
+    }
+    static QImage soft(const QImage &i) { return i.scaled(i.size() / 2, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).scaled(i.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888); }
+    static QImage midGrey(QSize s) { QImage i = noise(s, 9); for (int y = 0; y < s.height(); y++) for (int x = 0; x < s.width(); x++) { const int v = 90 + qRed(i.pixel(x, y)) / 4; i.setPixelColor(x, y, QColor(v, v, v)); } return i; }
+    static double apart(const QImage &a, const QImage &b) {
+        double s = 0; for (int y = 0; y < a.height(); y++) for (int x = 0; x < a.width(); x++) s += qAbs(qRed(a.pixel(x, y)) - qRed(b.pixel(x, y)));
+        return s / (a.width() * a.height());
+    }
+    void gainOverSuperResolution() { // the gain is for what the network changed, not for what Super Resolution lost
+        FrameAssist fa; QVERIFY(fa.init(vk));
+        const QImage cap = midGrey({64, 48});
+        QImage to; QByteArray mv; QVERIFY(fa.prepare(cap, {32, 24}, {}, true, to, mv));
+        const QImage lifted = fa.gain(brighter(cap, 20), 1.8f), want = brighter(cap, 36);
+        QVERIFY2(apart(lifted, want) < 1.5, qPrintable(QString::number(apart(lifted, want))));
+        const QImage sr = soft(cap), out = fa.gain(sr, 1.8f); // no change by the network, a softer picture
+        QVERIFY(apart(sr, cap) > 5);
+        QVERIFY2(apart(out, cap) < apart(sr, cap) * 1.3, // against the capture it was 1.8 times the loss
+                  qPrintable(QString("%1 %2").arg(apart(out, cap)).arg(apart(sr, cap))));
+        QCOMPARE(vk.download(*fa.gainOnGpu(sr, 1.8f)), out);
+        const GpuFrame onCard = vk.frame(sr.size()); vk.upload(sr, *onCard);
+        QCOMPARE(vk.download(*fa.gainOnGpu(onCard, 1.8f)), out);
+        QCOMPARE(fa.gain(sr, 1.0f), sr);
+    }
+    void originalDetail() { // a small result: the capture itself, plus the change
+        FrameAssist fa; QVERIFY(fa.init(vk));
+        const QImage cap = midGrey({64, 48});
+        QImage small; QByteArray mv; QVERIFY(fa.prepare(cap, {32, 24}, {}, true, small, mv));
+        QCOMPARE(fa.gain(small, 1.8f, false, true), cap); // nothing changed: not a pixel
+        const QImage out = fa.gain(brighter(small, 20), 1.0f, false, true);
+        QCOMPARE(out.size(), cap.size());
+        QVERIFY2(apart(out, brighter(cap, 20)) < 1, qPrintable(QString::number(apart(out, brighter(cap, 20)))));
+        QCOMPARE(vk.download(*fa.gainOnGpu(brighter(small, 20), 1.0f, false, true)), out);
+        QImage next; QVERIFY(fa.prepare(brighter(cap, 40), {32, 24}, {}, false, next, mv)); // prepared ahead
+        QCOMPARE(fa.gain(small, 1.8f, true, true), cap);
+    }
     void sharedBetweenDevices() { // DLSS FG runs on a device of its own
         VkCompute other; QString e; QVERIFY(other.init(&e));
         VkHostBuffer mine, theirs; SharedMemory m;

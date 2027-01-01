@@ -17,14 +17,25 @@ frames to rebuild the detail. Against DLSS 5 at full resolution (1280x720, 40 fr
 | 58% | 30.1 dB | 33.3 dB |
 | 67% | 31.7 dB | 35.3 dB |
 
+At 100% there is no jitter: nothing has to be rebuilt, and sampling between pixels would only soften the frame.
+
+With an intensity above 1, the app amplifies what the network changed, compared at the network's size. Compared with the
+full-size capture, it would amplify the detail SR lost as well.
+
+**Original detail** ([`shaders/compose.comp`](../shaders/compose.comp)) needs no SR: the network runs on the smaller frame, and the
+difference between its result and its input is stretched and added to the capture. In a simulation without the network
+(1280x720, 67%, intensity 1.8) this gave 48.6 dB against 32.3 dB for a stretched result. That is the best case: it takes for
+granted that the network changes a small frame the way it changes a full one.
+
 ## Frame generation (FLOW MFG)
 
 Per pair of real frames:
 
-1. **Motion** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): a pyramid up to 800x450, a candidate search at each level
+1. **Motion** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): a pyramid up to 960x540, a candidate search at each level
    (neighbours, the previous pair, nudges), sub-pixel refinement, both directions with a round-trip test.
    Where the round trip fails (something being covered or uncovered), the motion comes from the nearest
    similar area that passes. The result is upsampled to the frame's size guided by the image edges.
+   One estimate per pair serves the network and the in-between frames.
 2. **In-between frames** ([`shaders/mfg.comp`](../shaders/mfg.comp)): both frames' motion is splatted to time t; where two points
    land on the same pixel the better match wins. A surface seen in both frames is taken from both; one seen
    in only one (covered or uncovered) is taken from that one alone, never a blend of the two, which is what

@@ -19,7 +19,7 @@ public:
     int fgMultiplier = 2;
     int passes = 1; // network runs per frame, 1-3
     bool upscaler = false; // Upscaling: the network runs at resScale and srEngine brings it back
-    QString srEngine = "dlss"; // "dlss" (DLSS SR, in the network's process) or "anr" (ANR SR, in the app)
+    QString srEngine = "dlss"; // "dlss" (DLSS SR, in the network's process), "anr" (ANR SR, in the app) or "detail" (the capture plus the network's change, in the app)
     bool dlssSr() const { return upscaler && srEngine == "dlss"; }
     int resScale = 67;     // with upscaler: % of the capture's size, 33, 50, 58, 67 or 100 (DLAA)
     int srPreset = 0;      // DLSS SR model: 0 DLSS's pick per mode, 10-13 presets J, K, L, M

@@ -17,14 +17,25 @@ quadros para reconstruir o detalhe. Contra o DLSS 5 em resolução cheia (1280x7
 | 58% | 30,1 dB | 33,3 dB |
 | 67% | 31,7 dB | 35,3 dB |
 
+Em 100% não há jitter: não há o que reconstruir, e ler entre os pixels só suavizaria o quadro.
+
+Com intensidade acima de 1, o app amplifica o que a rede mudou, comparando no tamanho da rede. Se comparasse com a
+captura em tamanho cheio, amplificaria também o detalhe que o SR perdeu.
+
+O **Detalhe original** ([`shaders/compose.comp`](../shaders/compose.comp)) dispensa o SR: a rede roda no quadro menor, e a
+diferença entre o resultado e a entrada dela é esticada e somada à captura. Numa simulação sem a rede (1280x720, 67%,
+intensidade 1,8), deu 48,6 dB contra 32,3 dB do resultado esticado. É o melhor caso: supõe que a rede muda um quadro
+pequeno do mesmo jeito que muda um cheio.
+
 ## Geração de quadros (FLOW MFG)
 
 Por par de quadros reais:
 
-1. **Movimento** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): pirâmide de até 800x450, busca de candidatos em cada nível
+1. **Movimento** ([`shaders/flow_est.comp`](../shaders/flow_est.comp)): pirâmide de até 960x540, busca de candidatos em cada nível
    (vizinhos, o par anterior, desvios), refinamento sub-pixel, e os dois sentidos com teste de ida e volta.
    Onde a ida e volta falha (algo sendo coberto ou descoberto), o movimento vem da área parecida mais próxima
    que passa no teste. O resultado sobe para o tamanho do quadro guiado pelas bordas da imagem.
+   Uma só estimativa por par serve à rede e aos quadros intermediários.
 2. **Quadros intermediários** ([`shaders/mfg.comp`](../shaders/mfg.comp)): o movimento dos dois quadros é espalhado até o instante t;
    onde dois pontos caem no mesmo pixel ganha o de melhor correspondência. Uma superfície vista nos dois quadros
    é tirada dos dois; uma vista só em um (coberta ou descoberta) é tirada só desse, nunca misturando as duas,

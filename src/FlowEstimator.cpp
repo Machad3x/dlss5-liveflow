@@ -2,7 +2,7 @@
 
 static const char *const kPassNames[] = {"est_down0", "est_down", "est_search", "est_up", "est_refine", "est_fill", "est_out"};
 static constexpr uint32_t kBindings = 11;
-static constexpr int kMaxW = 800, kMaxH = 450, kMinLevel = 16, kWideLevel = 256;
+static constexpr int kMaxW = 960, kMaxH = 540, kMinLevel = 16, kWideLevel = 256;
 static constexpr VkFormat kPix = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 FlowEstimator::~FlowEstimator() {
@@ -18,7 +18,7 @@ bool FlowEstimator::init(VkCompute &vk) {
     QList<VkDescriptorSetLayoutBinding> b;
     for (uint32_t i = 0; i < kBindings; i++) b << VkDescriptorSetLayoutBinding{i, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr};
     for (int i = 0; i < kPasses; i++)
-        if (!vk.createPipeline(m_pass[i], kPassNames[i], b, 24)) return false;
+        if (!vk.createPipeline(m_pass[i], kPassNames[i], b, 32)) return false;
     return vk.createTexture(m_dummy8, {1, 1}, VK_FORMAT_R8G8B8A8_UNORM) && vk.createTexture(m_dummy16, {1, 1}, kPix)
         && vk.createTexture(m_dummy2, {1, 1}, VK_FORMAT_R16G16_SFLOAT);
 }
@@ -54,7 +54,7 @@ bool FlowEstimator::resize(QSize frame) {
     return true;
 }
 
-void FlowEstimator::dispatch(VkCommandBuffer cb, Pass pass, QSize size, const VkTexture *const tex[kBindings], int step, int flags) {
+void FlowEstimator::dispatch(VkCommandBuffer cb, Pass pass, QSize size, const VkTexture *const tex[kBindings], int step, int flags, QSizeF scale) {
     // unused bindings get a 1x1 texture of their format
     const VkTexture *fill[kBindings] = {&m_dummy8, &m_dummy8, &m_dummy16, &m_dummy16, &m_dummy16, &m_dummy16, &m_dummy16, &m_dummy16, &m_dummy16, &m_dummy2, &m_dummy2};
     VkDescriptorImageInfo ii[kBindings];
@@ -63,7 +63,7 @@ void FlowEstimator::dispatch(VkCommandBuffer cb, Pass pass, QSize size, const Vk
         ii[i] = {VK_NULL_HANDLE, (tex[i] ? tex[i] : fill[i])->view, VK_IMAGE_LAYOUT_GENERAL};
         w[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, VK_NULL_HANDLE, i, 0, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &ii[i], nullptr, nullptr};
     }
-    struct { int32_t w, h, radius, step, ratio, flags; } pc{size.width(), size.height(), m_radius, step, m_ratio, flags};
+    struct { int32_t w, h, radius, step, ratio, flags; float sx, sy; } pc{size.width(), size.height(), m_radius, step, m_ratio, flags, float(scale.width()), float(scale.height())};
     auto *df = m_vk->df();
     m_vk->computeBarrier(cb);
     df->vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, m_pass[pass].pipeline);
@@ -73,6 +73,11 @@ void FlowEstimator::dispatch(VkCommandBuffer cb, Pass pass, QSize size, const Vk
 }
 
 void FlowEstimator::run(VkCommandBuffer cb, const VkTexture &prev, const VkTexture &cur, const VkTexture &outMv) {
+    estimate(cb, prev, cur);
+    write(cb, prev, cur, outMv, &m_reverse);
+}
+
+void FlowEstimator::estimate(VkCommandBuffer cb, const VkTexture &prev, const VkTexture &cur) {
     if (m_levels.isEmpty()) return;
     const int top = int(m_levels.size()) - 1;
     { // pyramid
@@ -110,7 +115,12 @@ void FlowEstimator::run(VkCommandBuffer cb, const VkTexture &prev, const VkTextu
             std::swap(L.flowA, L.flowB);
         }
     }
-    const VkTexture *t[kBindings] = {&prev, &cur, nullptr, nullptr, nullptr, nullptr, &m_levels[0].flowA, nullptr, &m_history, &outMv, &m_reverse};
-    dispatch(cb, Out, m_size, t);
+    std::swap(m_levels[0].flowA, m_history); // this pair's motion, for write() and as the next pair's history
     m_haveHistory = true;
+}
+
+void FlowEstimator::write(VkCommandBuffer cb, const VkTexture &prev, const VkTexture &cur, const VkTexture &back, const VkTexture *fwd) {
+    if (!m_haveHistory) return;
+    const VkTexture *t[kBindings] = {&prev, &cur, nullptr, nullptr, nullptr, nullptr, &m_history, nullptr, nullptr, &back, fwd};
+    dispatch(cb, Out, back.size, t, 0, fwd ? 0 : 1, {double(m_ratio) * back.size.width() / m_size.width(), double(m_ratio) * back.size.height() / m_size.height()});
 }

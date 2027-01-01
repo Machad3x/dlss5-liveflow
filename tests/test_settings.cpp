@@ -17,7 +17,7 @@ private slots:
         g.fgEnabled = true; s.games["b"] = g.gameProfile(); QVERIFY(s.usesDlssFg());
     }
     void anrEngines() {
-        Settings s; QVERIFY(!s.dlssSr()); s.upscaler = true; QVERIFY(s.dlssSr());
+        Settings s; QVERIFY(!s.dlssSr()); s.upscaler = true; QVERIFY(s.dlssSr()); s.srEngine = "detail"; QVERIFY(!s.dlssSr());
         s.srEngine = "anr"; s.fgEngine = "anr"; QVERIFY(!s.dlssSr()); QCOMPARE(s.netScale(), 67);
         QTemporaryDir d; s.save(d.filePath("a.json"));
         const Settings t = Settings::load(d.filePath("a.json")); QCOMPARE(t.srEngine, QString("anr")); QCOMPARE(t.fgEngine, QString("anr"));

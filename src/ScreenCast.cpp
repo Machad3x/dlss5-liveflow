@@ -83,7 +83,7 @@ void ScreenCast::onResponse(uint code, const QVariantMap &raw) {
         m_step = Step::Select;
         {
             QVariantMap opts{{"handle_token", t}, {"types", uint(m_mode == Settings::Mode::Window ? 2 : 1)},
-                             {"multiple", false}, {"cursor_mode", uint(2)}, {"persist_mode", uint(2)}};
+                             {"multiple", false}, {"cursor_mode", uint(1)} /* hidden: the real one is over the overlay */, {"persist_mode", uint(2)}};
             if (!m_restore.isEmpty()) opts["restore_token"] = QString::fromUtf8(m_restore);
             call("SelectSources", {QVariant::fromValue(QDBusObjectPath(m_session)), opts}, t);
         }

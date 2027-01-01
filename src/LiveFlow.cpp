@@ -42,6 +42,8 @@ static constexpr qint64 kLogBytes = 5 << 20; // hours of use, at a line per seco
 
 QString srDllDir() { return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ngx"; }
 
+static qint64 steadyNs() { return std::chrono::steady_clock::now().time_since_epoch().count(); }
+
 static double halton(int i, int base) {
     double f = 1, r = 0;
     for (; i > 0; i /= base) { f /= base; r += f * (i % base); }
@@ -130,7 +132,7 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
     connect(&m_statsTimer, &QTimer::timeout, this, [this] {
         if (const int onScreen = m_overlay ? m_overlay->takeShown() : -1; onScreen >= 0) m_shownFrames = onScreen; // what got there, not what was made
         emit stats(m_frames, m_netMs, m_size, m_shownFrames);
-        if (hudOn()) { m_hudFpsHist.append(m_frames); if (m_hudFpsHist.size() > 48) m_hudFpsHist.removeFirst(); renderHud(); }
+        if (hudOn() && !m_paused) { m_hudFpsHist.append(m_frames); if (m_hudFpsHist.size() > 48) m_hudFpsHist.removeFirst(); renderHud(); }
         // the last frame's times, then means over the second: prepare, gain + frame generation, the wait for a captured frame
         if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
                               .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames)
@@ -167,7 +169,7 @@ void LiveFlow::log(const QString &line) {
 
 void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, Settings::Mode mode) {
     m_source = source; m_worker = worker; m_overlay = overlay;
-    m_pending.reset(); m_lastSize = {}; m_sceneCut.reset();
+    m_pending.reset(); m_newest.reset(); m_paused = false; m_lastSize = {}; m_sceneCut.reset();
     if (overlay) overlay->takeShown(); // from here on
     m_turnMs = m_prepMs = m_sumPrep = m_sumPost = m_sumWait = 0; m_captured = 0; m_idleSince = -1;
     m_ahead = !qEnvironmentVariableIntValue("LF_SERIAL");
@@ -185,10 +187,23 @@ void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, 
     setState(State::Running);
 }
 
-void LiveFlow::onFrame(QSharedPointer<QImage> img) {
+void LiveFlow::onFrame(QSharedPointer<QImage> img, quint64 ptsNs) {
     if (m_state != State::Running || !img || img->isNull()) return;
     m_captured++;
-    m_pending = img; // newest wins; older unsent frames are dropped
+    // the compositor's own time for the frame, when it is on our clock
+    const qint64 now = steadyNs(), age = now - qint64(ptsNs);
+    m_pending = m_newest = {img, age > 0 && age < 1000000000 ? qint64(ptsNs) : now}; // newest wins; older unsent frames are dropped
+    prepareNext();
+}
+
+void LiveFlow::setPaused(bool on) {
+    if (on == m_paused || m_state != State::Running) return;
+    m_paused = on;
+    log(on ? "paused: the target is not in front" : "resumed");
+    emit pausedChanged(on);
+    if (on) { m_aheadTimer.stop(); m_idleSince = -1; return; }
+    m_lastSize = {}; // what the network saw last is old: the history starts over
+    if (!m_pending && m_newest) m_pending = {m_newest.img, steadyNs()}; // still what the window shows
     prepareNext();
 }
 
@@ -211,7 +226,7 @@ void LiveFlow::runGpu(std::function<void()> work, std::function<void()> done) {
 // Takes the newest captured frame and makes it ready for the network. While the network is busy this waits until
 // the frame will be ready just as the network frees up: earlier would only make it older.
 void LiveFlow::prepareNext() {
-    if (!m_worker || m_ready || m_gpuJobs) return;
+    if (!m_worker || m_paused || m_ready || m_gpuJobs) return;
     if (!m_pending) {
         if (!m_worker->busy() && m_idleSince < 0) m_idleSince = m_clock.nsecsElapsed();
         return;
@@ -222,23 +237,27 @@ void LiveFlow::prepareNext() {
         if (left >= 1) { m_aheadTimer.start(int(left)); return; }
     }
     if (m_idleSince >= 0) { m_sumWait += (m_clock.nsecsElapsed() - m_idleSince) / 1e6; m_idleSince = -1; }
-    const QImage captured = *m_pending;
-    m_pending.reset(); // a frame captured from here on is the next one
+    const QImage captured = *m_pending.img;
     auto r = std::make_shared<Prepared>();
-    r->takenAt = m_clock.nsecsElapsed();
+    r->capturedAt = m_pending.at;
+    m_pending.reset(); // a frame captured from here on is the next one
     r->seq = ++m_prepSeq;
     r->net = netInputSize(captured.size(), m_resScale, m_maxNet);
     r->full = netInputSize(captured.size(), 100, m_maxNet);
-    if (m_upscaler && !m_anrUpscaler) r->out = r->full; // the worker's DLSS SR; at 100% it runs as DLAA (anti-aliasing only)
+    if (m_upscaler && !m_anrUpscaler && !m_detail) r->out = r->full; // the worker's DLSS SR; at 100% it runs as DLAA (anti-aliasing only)
     // Super Resolution rebuilds the full size from frames sampled at a different sub-pixel spot each (a Halton
     // sequence, as a game's camera jitter); motion and scene cuts still see the steady frame.
+    // At full size there is nothing to rebuild, and sampling between pixels would only soften the network's input.
     std::optional<QPointF> jitter;
-    if (m_upscaler) jitter = r->jitter = haltonJitter(m_jitterIndex++ % jitterPhases(m_resScale));
+    if (m_upscaler && !m_detail && r->net != r->full) jitter = r->jitter = haltonJitter(m_jitterIndex++ % jitterPhases(m_resScale));
     r->reset = r->net != m_lastSize;
     m_lastSize = r->net;
-    runGpu([this, r, captured, jitter] {
+    // the size the generator's frames will have, if it can use the motion estimated here
+    const QSize pair = m_gen && m_fgMult > 1 && m_gen->takesMotion() ? (m_detail ? captured.size() : m_upscaler ? r->full : r->net) : QSize();
+    runGpu([this, r, captured, jitter, pair] {
         const qint64 t0 = m_clock.nsecsElapsed();
-        if (!m_assist || !m_assist->prepare(captured, r->net, jitter, r->reset, r->toNet, r->mvec)) { // no Vulkan: the same on the CPU, without motion
+        if (m_assist && !pair.isEmpty() && m_pacer.intervalNs() > 0) m_assist->setInterval(m_pacer.intervalNs() / 1e9);
+        if (!m_assist || !m_assist->prepare(captured, r->net, jitter, r->reset, r->toNet, r->mvec, pair)) { // no Vulkan: the same on the CPU, without motion
             r->mvec.clear();
             r->toNet = jitter ? jitteredDownscale(captured, r->net, *jitter)
                               : r->net != captured.size() ? captured.scaled(r->net, Qt::IgnoreAspectRatio, Qt::SmoothTransformation) : captured;
@@ -256,6 +275,7 @@ void LiveFlow::prepareNext() {
 
 void LiveFlow::sendReady() {
     if (!m_ready || !m_worker || m_worker->busy()) return;
+    if (m_paused) { m_ready.reset(); m_lastSize = {}; return; }
     const auto r = std::exchange(m_ready, {});
     LfNetParams np = toNetParams(m_params);
     np.passes = uint32_t(m_passes);
@@ -328,10 +348,10 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
     const bool reset = sent->reset || (m_fgMult > 1 && std::exchange(m_fgFresh, false));
     struct Shown { QList<QImage> frames; QList<GpuFrame> onGpu; QList<qint64> at; double ms = 0; QSize size; bool failed = false; QString problem; }; // frames in one of the two
     auto r = std::make_shared<Shown>();
-    const qint64 arrived = std::chrono::steady_clock::now().time_since_epoch().count();
+    const qint64 arrived = steadyNs();
     const bool sameGpu = m_assist && m_overlay && m_overlay->gpu() == m_assist->gpu();
     r->size = img.size();
-    runGpu([this, r, img, sent, arrived, sameGpu, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, reset, newer, hud = hudOn() ? m_hudImg : QImage()] {
+    runGpu([this, r, img, sent, arrived, sameGpu, refresh = m_refreshNs, intensity = m_params.intensity, mult = m_fgMult, detail = m_detail, reset, newer, hud = hudOn() ? m_hudImg : QImage()] {
         const qint64 t0 = m_clock.nsecsElapsed();
         const QPoint hudAt(24, 20);
         int n = 1;
@@ -349,17 +369,22 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
         GpuFrame real;
         if (m_anrSr) {
             if (!m_anrSr->upscale(img, sent->mvec, sent->jitter, sent->reset, sent->full, onCard ? &real : nullptr, &net)) { r->failed = true; return; }
-            r->size = sent->full;
         }
         if (real) real = m_assist->gainOnGpu(real, intensity, newer);
-        else if (onCard) real = m_assist->gainOnGpu(net, intensity, newer);
+        else if (onCard) real = m_assist->gainOnGpu(net, intensity, newer, detail);
+        if (generate) { // the motion prepare() found, when it is between the generator's last frame and this one
+            if (m_assist && !reset && sent->seq == m_genSeq + 1) m_gen->setMotion(m_assist->pairMotion(newer));
+            m_genSeq = sent->seq;
+        }
         if (real) {
+            r->size = real->size;
             if (generate) r->onGpu = m_gen->generateOnGpu(real, n - 1, interval, reset);
             if (r->onGpu.size() != n - 1) r->onGpu.clear();
             r->onGpu << real;
             if (!hud.isNull()) m_assist->drawHud(r->onGpu, hud, hudAt); // after the generator: the text never goes into the network
         } else {
-            const QImage shown = m_assist ? m_assist->gain(net, intensity, newer) : net;
+            const QImage shown = m_assist ? m_assist->gain(net, intensity, newer, detail) : net;
+            r->size = shown.size();
             if (generate) r->frames = m_gen->generate(shown, n - 1, interval, reset);
             if (r->frames.size() != n - 1) r->frames.clear();
             r->frames << shown;
@@ -370,7 +395,7 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
         r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
         // timed once they are ready: from the arrival, the first ones would already be late
         const int count = int(real ? r->onGpu.size() : r->frames.size());
-        if (count > 1) r->at = m_pacer.schedule(count, std::chrono::steady_clock::now().time_since_epoch().count());
+        if (count > 1) r->at = m_pacer.schedule(count, steadyNs());
         else r->at = {0};
     }, [this, r, gpuMs, sent] {
         if (m_state != State::Running) return;
@@ -388,7 +413,9 @@ void LiveFlow::onResult(const QImage &img, float gpuMs) {
         if (m_overlay && !r->onGpu.isEmpty()) m_overlay->presentGpuFrames(r->onGpu, r->at);
         else if (m_overlay) m_overlay->presentFrames(r->frames, r->at);
         m_frames++; m_netMs = gpuMs; m_size = r->size;
-        m_latencyMs = (m_clock.nsecsElapsed() - sent->takenAt) / 1e6; // capture to processed: the closest thing to input latency an external app can see
+        // From the capture to the real frame's turn on screen, which comes after the generated ones: the closest thing to input
+        // latency an external app can see.
+        m_latencyMs = (qMax(steadyNs(), r->at.last()) - sent->capturedAt) / 1e6;
         prepareNext();
     });
     sendReady(); // prepared ahead: the network goes on while this result is being shown
@@ -419,7 +446,7 @@ void LiveFlow::stop() {
     if (m_cast) { disconnect(m_cast.get(), nullptr, this, nullptr); m_cast->close(); }
     if (m_direct) { disconnect(m_direct.get(), nullptr, this, nullptr); m_direct->stop(); }
     if (m_kwin) { m_kwin->unloadFollow(); m_kwin->unloadExclude(); }
-    m_source = nullptr; m_worker = nullptr; m_overlay = nullptr; m_pending.reset();
+    m_source = nullptr; m_worker = nullptr; m_overlay = nullptr; m_pending.reset(); m_newest.reset(); m_paused = false;
     m_preparingAnr = false;
     const bool wasActive = m_state == State::Running || m_state == State::Starting;
     m_state = State::Off;
@@ -510,6 +537,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
             log(QString("target %1,%2 %3x%4 visible=%5").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()).arg(visible));
             if (!m_realOverlay || m_state != State::Running) return;
             if (visible && !r.isEmpty()) { setRefresh(QGuiApplication::screenAt(r.center())); m_realOverlay->setTarget(r); } else m_realOverlay->waitForTarget();
+            setPaused(!visible || r.isEmpty());
         });
         connect(m_kwin.get(), &KWinScripts::targetClass, this, &LiveFlow::targetClass);
         connect(m_kwin.get(), &KWinScripts::targetMissing, this, [this] {
