@@ -147,7 +147,8 @@ const OptiFile &optiKernelBase() {
 }
 
 QString optiLaunchOptions(const QString &proxy, bool dinput8) {
-    return QString("WINEDLLOVERRIDES=\"%1%2=n,b\" PROTON_ENABLE_NVAPI=1 PROTON_NVIDIA_NVCUDA=1 %command%").arg(proxy.section('.', 0, 0), dinput8 ? ",dinput8" : "");
+    // not PROTON_NVIDIA_NVCUDA=1: Crimson Desert does not start with it, even without OptiScaler
+    return QString("WINEDLLOVERRIDES=\"%1%2=n,b\" PROTON_ENABLE_NVAPI=1 %command%").arg(proxy.section('.', 0, 0), dinput8 ? ",dinput8" : "");
 }
 
 QString optiReleaseApi(const QString &source, const QString &channel) {
@@ -341,6 +342,19 @@ bool removeOptiScaler(const QString &exeDir, QString *err) {
     return ok;
 }
 
+void pickKernelSet(const QString &exeDir, const QStringList &added, const QStringList &dropped) {
+    QFile f(exeDir + '/' + asOnDisk(exeDir, "OptiScaler.ini"));
+    if (!f.open(QIODevice::ReadOnly)) return;
+    QByteArray ini = f.readAll(); f.close();
+    static const QRegularExpression line("^KernelSet[ \\t]*=[ \\t]*([^\\r\\n]*)", QRegularExpression::MultilineOption);
+    const auto m = line.match(QString::fromLatin1(ini)); // one byte a character: the positions are the file's
+    const QString now = m.captured(1).trimmed();
+    if (!m.hasMatch() || (!now.isEmpty() && now != "auto" && !dropped.contains(now)) || (added.isEmpty() && !dropped.contains(now))) return;
+    ini.replace(m.capturedStart(), m.capturedLength(), "KernelSet=" + added.value(0, "auto").toUtf8());
+    QSaveFile out(f.fileName());
+    if (out.open(QIODevice::WriteOnly) && out.write(ini) == ini.size()) out.commit();
+}
+
 // Some zips made on Windows give folders no permission to enter them: their files would be missed, and the folders never deleted.
 static void openFolders(const QString &dir) {
     QFile::setPermissions(dir, QFile::permissions(dir) | QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
@@ -525,7 +539,14 @@ void OptiScaler::unpack(const OptiRequest &r) {
         QString err;
         const QJsonObject info{{"app", "dlss5-liveflow"}, {"source", r.release.source}, {"channel", r.release.channel}, {"tag", r.release.tag}, {"name", r.release.main.name}, {"sha256", r.release.main.sha256},
                                {"proxy", r.proxy}, {"packs", QJsonArray::fromStringList(ids)}, {"runtime", r.release.source == "unlocked" ? QString() : r.runtime}};
-        if (applyOptiScaler(r.exeDir, plan, info, &err)) noteInstall(r.gameDir, r.exeDir);
+        const QJsonObject before = optiInstalled(r.exeDir);
+        const QJsonArray had = before["source"] == r.release.source ? before["packs"].toArray() : QJsonArray();
+        if (applyOptiScaler(r.exeDir, plan, info, &err)) {
+            QStringList added, dropped;
+            for (const OptiPack &p : r.release.packs) if (p.kernels && ids.contains(p.id) != had.contains(p.id)) (had.contains(p.id) ? dropped : added) << p.name;
+            pickKernelSet(r.exeDir, added, dropped);
+            noteInstall(r.gameDir, r.exeDir);
+        }
         finish(err);
     });
 }

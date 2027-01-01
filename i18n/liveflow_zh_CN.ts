@@ -1318,9 +1318,9 @@
         <location filename="../src/AnrSdk.cpp" line="25"/>
         <location filename="../src/MainWindow.cpp" line="1216"/>
         <location filename="../src/NgxDll.cpp" line="324"/>
-        <location filename="../src/OptiScaler.cpp" line="462"/>
-        <location filename="../src/OptiScaler.cpp" line="479"/>
-        <location filename="../src/OptiScaler.cpp" line="520"/>
+        <location filename="../src/OptiScaler.cpp" line="476"/>
+        <location filename="../src/OptiScaler.cpp" line="493"/>
+        <location filename="../src/OptiScaler.cpp" line="534"/>
         <source>Checksum mismatch: the download was rejected.</source>
         <translation>校验和不符：下载已被拒绝。</translation>
     </message>
@@ -1849,75 +1849,75 @@
 <context>
     <name>OptiScaler</name>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="171"/>
+        <location filename="../src/OptiScaler.cpp" line="172"/>
         <source>REFramework patch, for Capcom&apos;s RE Engine games</source>
         <translation>REFramework 补丁，用于 Capcom 的 RE Engine 游戏</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="172"/>
+        <location filename="../src/OptiScaler.cpp" line="173"/>
         <source>DLSS SR and RR acceleration</source>
         <translation>DLSS SR 与 RR 加速</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="176"/>
-        <location filename="../src/OptiScaler.cpp" line="194"/>
+        <location filename="../src/OptiScaler.cpp" line="177"/>
+        <location filename="../src/OptiScaler.cpp" line="195"/>
         <source>Model weights (other looks)</source>
         <translation>模型权重（其他风格）</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="183"/>
+        <location filename="../src/OptiScaler.cpp" line="184"/>
         <source>This release has no download the app knows.</source>
         <translation>此版本没有应用可识别的下载文件。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="221"/>
+        <location filename="../src/OptiScaler.cpp" line="222"/>
         <source>The download is not the OptiScaler the app knows.</source>
         <translation>下载的文件不是应用可识别的 OptiScaler。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="235"/>
-        <location filename="../src/OptiScaler.cpp" line="504"/>
+        <location filename="../src/OptiScaler.cpp" line="236"/>
+        <location filename="../src/OptiScaler.cpp" line="518"/>
         <source>%1 is not in its download.</source>
         <translation>下载的文件中没有 %1。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="273"/>
+        <location filename="../src/OptiScaler.cpp" line="274"/>
         <source>Not enough space in the game&apos;s disk.</source>
         <translation>游戏所在磁盘空间不足。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="289"/>
-        <location filename="../src/OptiScaler.cpp" line="318"/>
+        <location filename="../src/OptiScaler.cpp" line="290"/>
+        <location filename="../src/OptiScaler.cpp" line="319"/>
         <source>Could not write to the game&apos;s folder.</source>
         <translation>无法写入游戏文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="305"/>
+        <location filename="../src/OptiScaler.cpp" line="306"/>
         <source>Could not write %1 in the game&apos;s folder. Is the game open?</source>
         <translation>无法在游戏文件夹中写入 %1。游戏是否正在运行？</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="340"/>
+        <location filename="../src/OptiScaler.cpp" line="341"/>
         <source>Could not remove every file. Is the game open?</source>
         <translation>无法移除所有文件。游戏是否正在运行？</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="418"/>
+        <location filename="../src/OptiScaler.cpp" line="432"/>
         <source>GitHub refused the request: too many in the last hour. Try again later.</source>
         <translation>GitHub 拒绝了请求：过去一小时内请求过多。请稍后再试。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="446"/>
+        <location filename="../src/OptiScaler.cpp" line="460"/>
         <source>Not enough space for the download in %1.</source>
         <translation>%1 中没有足够的空间存放下载文件。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="482"/>
+        <location filename="../src/OptiScaler.cpp" line="496"/>
         <source>Could not unpack the download. Is there space on the disk, and unzip or bsdtar installed?</source>
         <translation>无法解压下载的文件。请检查磁盘空间，以及是否已安装 unzip 或 bsdtar。</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="511"/>
+        <location filename="../src/OptiScaler.cpp" line="525"/>
         <source>These kernels need files of another version, which the app does not know yet.</source>
         <translation>这些内核需要其他版本的文件，应用目前尚不支持。</translation>
     </message>
@@ -1925,7 +1925,7 @@
 <context>
     <name>QCoreApplication::OptiScaler</name>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="462"/>
+        <location filename="../src/OptiScaler.cpp" line="476"/>
         <source>Could not download %1: %2</source>
         <translation>无法下载 %1：%2</translation>
     </message>

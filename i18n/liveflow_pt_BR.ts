@@ -1318,9 +1318,9 @@
         <location filename="../src/AnrSdk.cpp" line="25"/>
         <location filename="../src/MainWindow.cpp" line="1216"/>
         <location filename="../src/NgxDll.cpp" line="324"/>
-        <location filename="../src/OptiScaler.cpp" line="462"/>
-        <location filename="../src/OptiScaler.cpp" line="479"/>
-        <location filename="../src/OptiScaler.cpp" line="520"/>
+        <location filename="../src/OptiScaler.cpp" line="476"/>
+        <location filename="../src/OptiScaler.cpp" line="493"/>
+        <location filename="../src/OptiScaler.cpp" line="534"/>
         <source>Checksum mismatch: the download was rejected.</source>
         <translation>Soma de verificação difere: o download foi rejeitado.</translation>
     </message>
@@ -1849,75 +1849,75 @@
 <context>
     <name>OptiScaler</name>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="171"/>
+        <location filename="../src/OptiScaler.cpp" line="172"/>
         <source>REFramework patch, for Capcom&apos;s RE Engine games</source>
         <translation>Patch do REFramework, para jogos da Capcom na RE Engine</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="172"/>
+        <location filename="../src/OptiScaler.cpp" line="173"/>
         <source>DLSS SR and RR acceleration</source>
         <translation>Aceleração do DLSS SR e RR</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="176"/>
-        <location filename="../src/OptiScaler.cpp" line="194"/>
+        <location filename="../src/OptiScaler.cpp" line="177"/>
+        <location filename="../src/OptiScaler.cpp" line="195"/>
         <source>Model weights (other looks)</source>
         <translation>Pesos do modelo (outros visuais)</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="183"/>
+        <location filename="../src/OptiScaler.cpp" line="184"/>
         <source>This release has no download the app knows.</source>
         <translation>Esta versão não tem um download que o app conheça.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="221"/>
+        <location filename="../src/OptiScaler.cpp" line="222"/>
         <source>The download is not the OptiScaler the app knows.</source>
         <translation>O download não é o OptiScaler que o app conhece.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="235"/>
-        <location filename="../src/OptiScaler.cpp" line="504"/>
+        <location filename="../src/OptiScaler.cpp" line="236"/>
+        <location filename="../src/OptiScaler.cpp" line="518"/>
         <source>%1 is not in its download.</source>
         <translation>%1 não está no download correspondente.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="273"/>
+        <location filename="../src/OptiScaler.cpp" line="274"/>
         <source>Not enough space in the game&apos;s disk.</source>
         <translation>Falta espaço no disco do jogo.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="289"/>
-        <location filename="../src/OptiScaler.cpp" line="318"/>
+        <location filename="../src/OptiScaler.cpp" line="290"/>
+        <location filename="../src/OptiScaler.cpp" line="319"/>
         <source>Could not write to the game&apos;s folder.</source>
         <translation>Não foi possível gravar na pasta do jogo.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="305"/>
+        <location filename="../src/OptiScaler.cpp" line="306"/>
         <source>Could not write %1 in the game&apos;s folder. Is the game open?</source>
         <translation>Não foi possível gravar %1 na pasta do jogo. O jogo está aberto?</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="340"/>
+        <location filename="../src/OptiScaler.cpp" line="341"/>
         <source>Could not remove every file. Is the game open?</source>
         <translation>Não foi possível remover todos os arquivos. O jogo está aberto?</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="418"/>
+        <location filename="../src/OptiScaler.cpp" line="432"/>
         <source>GitHub refused the request: too many in the last hour. Try again later.</source>
         <translation>O GitHub recusou a consulta: foram muitas na última hora. Tente mais tarde.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="446"/>
+        <location filename="../src/OptiScaler.cpp" line="460"/>
         <source>Not enough space for the download in %1.</source>
         <translation>Falta espaço para o download em %1.</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="482"/>
+        <location filename="../src/OptiScaler.cpp" line="496"/>
         <source>Could not unpack the download. Is there space on the disk, and unzip or bsdtar installed?</source>
         <translation>Não foi possível descompactar o download. Há espaço no disco, e o unzip ou o bsdtar está instalado?</translation>
     </message>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="511"/>
+        <location filename="../src/OptiScaler.cpp" line="525"/>
         <source>These kernels need files of another version, which the app does not know yet.</source>
         <translation>Estes kernels precisam de arquivos de outra versão, que o app ainda não conhece.</translation>
     </message>
@@ -1925,7 +1925,7 @@
 <context>
     <name>QCoreApplication::OptiScaler</name>
     <message>
-        <location filename="../src/OptiScaler.cpp" line="462"/>
+        <location filename="../src/OptiScaler.cpp" line="476"/>
         <source>Could not download %1: %2</source>
         <translation>Não foi possível baixar %1: %2</translation>
     </message>

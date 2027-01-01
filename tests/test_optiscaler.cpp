@@ -118,7 +118,7 @@ private slots:
         QVERIFY(all.files.contains("dinput8.dll") && all.files.contains(sm + "sr/a.dll"));
         OptiPlan wrong; planMain(wrong, u, "f5", "dxgi.dll", {});
         QVERIFY(!wrong.error.isEmpty());
-        QCOMPARE(optiLaunchOptions("winmm.dll", true), QString("WINEDLLOVERRIDES=\"winmm,dinput8=n,b\" PROTON_ENABLE_NVAPI=1 PROTON_NVIDIA_NVCUDA=1 %command%"));
+        QCOMPARE(optiLaunchOptions("winmm.dll", true), QString("WINEDLLOVERRIDES=\"winmm,dinput8=n,b\" PROTON_ENABLE_NVAPI=1 %command%"));
     }
     void kernelSet() {
         QTemporaryDir d; const QString set = "/OptiScaler/nr_kernels/INT8 (RTX 30+)/";
@@ -152,6 +152,16 @@ private slots:
         QCOMPARE(get(g + "/OptiScaler.ini"), QByteArray("ini 3")); QCOMPARE(get(g + "/OptiScaler.ini.previous"), QByteArray("changed by the user"));
         QVERIFY2(removeOptiScaler(g, &err), qPrintable(err));
         QCOMPARE(tree(g), original);
+    }
+    void kernelSetPicked() {
+        QTemporaryDir d; const QString g = d.path(), ini = g + "/OptiScaler.ini";
+        put(ini, "[DlssNr]\r\n; KernelSet: a folder\r\nKernelSet=auto\r\nOther=1\r\n");
+        auto now = [&] { return get(ini).split('\n')[2].trimmed(); };
+        pickKernelSet(g, {}, {}); QCOMPARE(now(), QByteArray("KernelSet=auto"));
+        pickKernelSet(g, {"INT8 (RTX 30+)"}, {});
+        QCOMPARE(get(ini), QByteArray("[DlssNr]\r\n; KernelSet: a folder\r\nKernelSet=INT8 (RTX 30+)\r\nOther=1\r\n"));
+        pickKernelSet(g, {"FP8 (RTX 30+)"}, {}); QCOMPARE(now(), QByteArray("KernelSet=INT8 (RTX 30+)")); // the user's pick
+        pickKernelSet(g, {}, {"INT8 (RTX 30+)"}); QCOMPARE(now(), QByteArray("KernelSet=auto"));
     }
     void gameUpdateAndByHand() {
         QTemporaryDir d; const QString g = d.filePath("game"); QString err;

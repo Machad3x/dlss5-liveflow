@@ -54,6 +54,9 @@ QString foreignOptiScaler(const QString &exeDir);
 // of the same build is kept. A failure takes a first install out again.
 bool applyOptiScaler(const QString &exeDir, const OptiPlan &plan, QJsonObject info, QString *err);
 bool removeOptiScaler(const QString &exeDir, QString *err);
+// Picks the first of the sets just added in OptiScaler.ini, which otherwise runs the DLL's own kernels. A set the
+// user picked stays, unless it is one of those taken out.
+void pickKernelSet(const QString &exeDir, const QStringList &added, const QStringList &dropped);
 // Unpacks a .zip (all of it, or only `members`), whichever way its paths are written.
 bool unpackZip(const QString &zip, const QString &dir, const QStringList &members = {});
 
