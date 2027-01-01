@@ -332,23 +332,25 @@ void OptiPanel::showRelease() {
     const QJsonArray had = same ? m_installed.value("packs").toArray() : QJsonArray();
     bool base = false;
     for (const OptiPack &p : m_rel.packs) {
-        const bool fits = p.fits(m_rtx); // another card's is shown all the same: the release has it, and its absence reads as a fault
+        if (!p.fits(m_rtx)) continue;
         auto *t = new Toggle; t->setObjectName("optiPack_" + p.id); t->setAccessibleName(p.name);
-        t->setChecked(fits && had.contains(p.id)); t->setEnabled(fits);
+        t->setChecked(had.contains(p.id));
         connect(t, &QCheckBox::toggled, this, &OptiPanel::refresh);
         auto *row = new QWidget; auto *h = new QHBoxLayout(row); h->setContentsMargins(0, 4, 0, 4); h->setSpacing(16);
-        auto *name = new QLabel(p.name); name->setBuddy(t); name->setEnabled(fits);
+        auto *name = new QLabel(p.name); name->setBuddy(t);
         h->addWidget(t); h->addWidget(name);
-        const QString about = !fits ? tr("Does not run on RTX %1").arg(m_rtx) : p.file.ok() ? bytes(p.file.size) : source() == "f5" ? tr("Comes with OptiScaler") : QString();
-        if (!about.isEmpty()) h->addWidget(textLabel(about, "note"));
+        QStringList sizes; // what picking it downloads: FP8 has no zip of its own, only the shared one
+        if (p.file.ok()) sizes << bytes(p.file.size);
+        if (p.base) sizes << bytes(optiKernelBase().size);
+        if (!sizes.isEmpty()) h->addWidget(textLabel(sizes.join(" + "), "note"));
         h->addStretch(1);
         m_packs->addWidget(row); row->show();
         m_packChecks << std::pair{p, t};
-        base |= fits && p.base;
+        base |= p.base;
     }
     m_packsTitle->setText(f5 ? tr("Optional kernels and weights") : tr("Optional parts"));
     m_packsTitle->setVisible(!m_packChecks.isEmpty());
-    m_packsNote->setText(tr("Sets marked RTX 30+ also need wilsjo2's kernels (%1), downloaded once. Their authors tested them only on RTX 50.").arg(bytes(optiKernelBase().size)));
+    m_packsNote->setText(tr("OptiScaler has only part of the kernels. Turning a set on gets the rest. The %1 package is shared and downloaded once. The authors tested them only on RTX 50.").arg(bytes(optiKernelBase().size)));
     m_packsNote->setVisible(f5 && base);
     refresh();
 }
@@ -385,7 +387,7 @@ void OptiPanel::refresh() {
     m_size->setText(size ? tr("Downloads %1. Close the game first.").arg(bytes(size)) : tr("Already downloaded. Close the game first."));
     m_size->setVisible(!busy && m_rel.ok);
     for (QWidget *w : {static_cast<QWidget *>(m_exeDir), static_cast<QWidget *>(m_f5), static_cast<QWidget *>(m_proxy), static_cast<QWidget *>(m_sourceF5), static_cast<QWidget *>(m_sourceUnlocked)}) w->setEnabled(!busy);
-    for (const auto &[pack, toggle] : m_packChecks) toggle->setEnabled(!busy && pack.fits(m_rtx));
+    for (const auto &[pack, toggle] : m_packChecks) toggle->setEnabled(!busy);
     m_done->setVisible(have && !busy);
     m_options->setText(optiLaunchOptions(m_installed.value("proxy").toString(), m_installed.value("packs").toArray().contains("repatch")));
     m_steam->setVisible(!m_current.appId.isEmpty());
