@@ -120,6 +120,17 @@ makepkg -si
 
 相关实测数据见 [工作原理](docs/how-it-works.zh-CN.md)。
 
+### OptiScaler：在游戏内运行
+
+**OptiScaler** 页面可将 [OptiScaler](https://github.com/optiscaler/OptiScaler) 安装到游戏中，让 DLSS 5 在游戏内运行，无需捕获屏幕。
+页面会列出 Steam 游戏及其横幅；其他游戏请使用**选择游戏文件夹**。
+
+- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**：Stable 或 Nightly，可自选内核与模型权重。它不包含
+  `nvngx_dlssnr.dll`，应用会下载您选择的版本，或使用自己已有的文件。
+- **[DLSS Unlocked](https://github.com/ShyVortex/dlss-unlocked)**：最新版本，自带该 DLL。
+
+安装后，页面会显示需要填入游戏启动选项的内容。**移除**会删除全部文件并恢复游戏原有的文件。请勿用于带有反作弊的游戏，账号可能被封禁。
+
 ### 文件位置
 
 | 内容 | 位置 |
@@ -127,6 +138,7 @@ makepkg -si
 | 设置 | `~/.config/dlss5-liveflow/settings.json` |
 | 神经网络 DLL | `~/.local/share/dlss5-liveflow/ngx` |
 | Wine 前缀 | `~/.local/share/dlss5-liveflow/prefix` |
+| OptiScaler 下载 | `~/.cache/dlss5-liveflow/optiscaler` |
 | 日志 | `~/.cache/dlss5-liveflow/liveflow.log` 和 `worker.log` |
 
 ## 神经网络 DLL

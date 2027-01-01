@@ -376,6 +376,8 @@ QToolButton#appMenu { background: transparent; border: 1px solid transparent; bo
 QToolButton#appMenu:hover { background: #36424b; }
 QToolButton#appMenu:focus { border-color: #eef2f4; }
 QToolButton#appMenu::menu-indicator { image: none; width: 0; }
+QLineEdit { background: #2a333a; border: 1px solid #56616b; border-radius: 6px; padding: 0 12px; min-height: 38px; font-size: 15px; }
+QLineEdit:focus { border-color: #eef2f4; }
 QComboBox { background: #2a333a; border: 1px solid #56616b; border-radius: 6px; padding: 0 34px 0 14px; min-height: 38px; font-size: 15px; }
 QComboBox:hover { background: #2f3a42; }
 QComboBox:focus { border-color: #eef2f4; }
@@ -399,7 +401,7 @@ QScrollBar::handle { background: #46525b; border-radius: 5px; min-height: 30px; 
 QScrollBar::handle:hover { background: #59656f; }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; width: 0; height: 0; }
 QPlainTextEdit { background: #181d22; border: 1px solid #46525b; border-radius: 6px; padding: 8px; font-family: monospace; font-size: 13px; }
-#nvkCommand { background: #181d22; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 14px; }
+#nvkCommand, #optiOptions { background: #181d22; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 14px; }
 #nvkNotice, #notice { background: #3a3420; border-left: 4px solid #e0b43c; }
 QToolTip { background: #2a333a; color: #eef2f4; border: 1px solid #56616b; padding: 6px; font-size: 14px; }
 )";

@@ -17,6 +17,7 @@
 #include "Style.h"
 #include "NgxDll.h"
 #include "NvkPanel.h"
+#include "OptiPanel.h"
 #include "WineEnv.h"
 #include "AboutDialog.h"
 #include "Language.h"
@@ -139,7 +140,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     m_pages = new QStackedWidget;
     right->addWidget(m_nvkNotice); right->addWidget(m_notice); right->addWidget(m_error); right->addWidget(m_pages, 1);
     outer->addLayout(right, 1);
-    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildPreferences(), buildDriver()}) { // by Page
+    for (QWidget *body : {buildHome(), buildCapture(), buildNetwork(), buildSuperRes(), buildFrameGen(), buildDisplay(), buildPreferences(), buildDriver(), static_cast<QWidget *>(new OptiPanel)}) { // by Page
         auto *scroll = new QScrollArea; scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
         auto *page = new QWidget; page->setObjectName("page");
         auto *v = new QVBoxLayout(page); v->setContentsMargins(48, 52, 48, 40);
@@ -203,7 +204,7 @@ QWidget *MainWindow::buildSidebar() {
     m_status = textLabel(tr("Off"), "muted"); m_status->setObjectName("status");
     power->addWidget(m_onOff); power->addWidget(m_status);
     v->addLayout(power);
-    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display"), tr("Settings"), tr("NVK driver")};
+    const QString names[] = {tr("Home"), tr("Capture"), tr("DLSS 5 network"), tr("Super Resolution"), tr("Frame generation"), tr("Display"), tr("Settings"), tr("NVK driver"), "OptiScaler"};
     // The stages scroll in a window too low for them; Settings, below, is always in sight.
     auto *stages = new QWidget; stages->setObjectName("stages");
     auto *sv = new QVBoxLayout(stages); sv->setContentsMargins(0, 0, 0, 0); sv->setSpacing(0);
@@ -212,11 +213,11 @@ QWidget *MainWindow::buildSidebar() {
     v->addWidget(scroll, 1);
     auto *group = new QButtonGroup(side); // one page at a time, though the bars have two parents
     for (int i = 0; i < PageCount; i++) {
-        auto *b = new StageBar(names[i], i == Home || i == Preferences || i == Driver); b->setObjectName(QString("bar%1").arg(i));
+        auto *b = new StageBar(names[i], i == Home || i == Preferences || i == Driver || i == InGame); b->setObjectName(QString("bar%1").arg(i));
         connect(b, &QAbstractButton::toggled, this, [this, i](bool on) { if (on) m_pages->setCurrentIndex(i); });
         m_bars << b;
         group->addButton(b);
-        if (i == Driver) sv->insertWidget(sv->indexOf(m_bars[Home]) + 1, b); // about the computer, not a stage
+        if (i == Driver || i == InGame) sv->insertWidget(sv->indexOf(m_bars[Home]) + 1, b); // about the computer or the games, not a stage
         else (i == Preferences ? v : sv)->addWidget(b);
         if (i == Home) sv->addSpacing(12);
     }

@@ -124,6 +124,18 @@ With **Upscaling** off, the network runs at the window's size. **Upscaler** choo
 
 The measurements behind this are in [How it works](docs/how-it-works.md).
 
+### OptiScaler, inside the game
+
+The **OptiScaler** page installs [OptiScaler](https://github.com/optiscaler/OptiScaler) into a game, so that DLSS 5 runs inside it,
+without capturing the screen. It lists your Steam games with their banners; **Choose a game folder** is for the others.
+
+- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**: Stable or Nightly, with the kernel sets and model
+  weights you pick. It does not bring `nvngx_dlssnr.dll`, so the app downloads the one you choose, or uses its own copy.
+- **[DLSS Unlocked](https://github.com/ShyVortex/dlss-unlocked)**: the latest release, which comes with the DLL.
+
+The page then shows what to put in the game's launch options. **Remove** takes everything out and puts the game's own files back.
+Do not use it in games with an anti-cheat: it can get your account banned.
+
 ### Where the files are
 
 | What | Where |
@@ -131,6 +143,7 @@ The measurements behind this are in [How it works](docs/how-it-works.md).
 | Settings | `~/.config/dlss5-liveflow/settings.json` |
 | Network DLL | `~/.local/share/dlss5-liveflow/ngx` |
 | Wine prefix | `~/.local/share/dlss5-liveflow/prefix` |
+| OptiScaler downloads | `~/.cache/dlss5-liveflow/optiscaler` |
 | Logs | `~/.cache/dlss5-liveflow/liveflow.log` and `worker.log` |
 
 ## The network DLL

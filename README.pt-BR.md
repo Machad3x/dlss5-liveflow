@@ -123,6 +123,18 @@ Com o **Upscaling** desligado, a rede roda no tamanho da janela. **Upscaler** es
 
 As medições por trás disso estão em [Como funciona](docs/how-it-works.pt-BR.md).
 
+### OptiScaler, dentro do jogo
+
+A página **OptiScaler** instala o [OptiScaler](https://github.com/optiscaler/OptiScaler) num jogo, para o DLSS 5 rodar dentro dele,
+sem capturar a tela. Ela lista seus jogos da Steam com os banners; **Escolher a pasta de um jogo** serve para os outros.
+
+- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**: Stable ou Nightly, com os conjuntos de kernels e os
+  pesos do modelo que você escolher. Ele não traz a `nvngx_dlssnr.dll`, então o app baixa a que você escolher ou usa a cópia dele.
+- **[DLSS Unlocked](https://github.com/ShyVortex/dlss-unlocked)**: a versão mais recente, que já vem com a DLL.
+
+Depois, a página mostra o que colocar nas opções de inicialização do jogo. **Remover** tira tudo e devolve os arquivos originais.
+Não use em jogos com anti-cheat: sua conta pode ser banida.
+
 ### Onde ficam os arquivos
 
 | O quê | Onde |
@@ -130,6 +142,7 @@ As medições por trás disso estão em [Como funciona](docs/how-it-works.pt-BR.
 | Configurações | `~/.config/dlss5-liveflow/settings.json` |
 | DLL da rede | `~/.local/share/dlss5-liveflow/ngx` |
 | Prefixo do Wine | `~/.local/share/dlss5-liveflow/prefix` |
+| Downloads do OptiScaler | `~/.cache/dlss5-liveflow/optiscaler` |
 | Registros | `~/.cache/dlss5-liveflow/liveflow.log` e `worker.log` |
 
 ## A DLL da rede
