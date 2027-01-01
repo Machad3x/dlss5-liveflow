@@ -70,6 +70,10 @@ void GameCard::paintEvent(QPaintEvent *) {
     p.drawText(QRectF(2, 112, 226, 26), Qt::AlignVCenter | Qt::AlignLeft, p.fontMetrics().elidedText(text(), Qt::ElideRight, 226));
 }
 
+void OptiPanel::resizeEvent(QResizeEvent *) { // side by side, a narrow window cuts their names
+    m_sources->setDirection(width() < 560 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+}
+
 OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
     auto *v = column(this, 0);
 
@@ -111,7 +115,7 @@ OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
     g->addWidget(rule());
     m_sourceF5 = new Option("OptiScaler F5", tr("Kernels and DLSS 5 DLL of your choice")); m_sourceF5->setObjectName("optiF5"); m_sourceF5->setToolTip("github.com/janblade/OptiScaler-F5-DLSSNR-Multipass");
     m_sourceUnlocked = new Option("DLSS Unlocked", tr("Comes with the DLSS 5 DLL")); m_sourceUnlocked->setObjectName("optiUnlocked"); m_sourceUnlocked->setToolTip("github.com/ShyVortex/dlss-unlocked");
-    auto *sources = new QHBoxLayout; sources->setSpacing(18); sources->addWidget(m_sourceF5); sources->addWidget(m_sourceUnlocked); g->addLayout(sources);
+    m_sources = new QHBoxLayout; m_sources->setSpacing(18); m_sources->addWidget(m_sourceF5); m_sources->addWidget(m_sourceUnlocked); g->addLayout(m_sources);
     auto *group = new QButtonGroup(this);
     for (Option *o : {m_sourceF5, m_sourceUnlocked}) { o->setCheckable(true); group->addButton(o); connect(o, &QAbstractButton::clicked, this, [this] { fetchRelease(); }); }
     m_sourceF5->setChecked(true);

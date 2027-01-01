@@ -5,7 +5,7 @@
 #include <QPixmap>
 #include <QWidget>
 
-class Choices; class Flow; class Option; class Progress; class QComboBox; class QLabel; class QLineEdit; class QPushButton; class QCheckBox; class QVBoxLayout;
+class Choices; class Flow; class QHBoxLayout; class Option; class Progress; class QComboBox; class QLabel; class QLineEdit; class QPushButton; class QCheckBox; class QVBoxLayout;
 
 // A game of the library: its banner, its name and whether OptiScaler is in it.
 class GameCard : public QAbstractButton {
@@ -28,6 +28,7 @@ public:
     void openGame(const SteamGame &game);
 protected:
     void showEvent(QShowEvent *) override; // the first time, looks for the games
+    void resizeEvent(QResizeEvent *) override;
 private:
     void scan();
     void fillCards();
@@ -41,6 +42,7 @@ private:
     QString source() const, channel() const, exeDir() const;
     QWidget *m_library, *m_game, *m_cards, *m_f5, *m_done, *m_job;
     Flow *m_flow;
+    QHBoxLayout *m_sources;
     QLabel *m_found, *m_banner, *m_name, *m_state, *m_folderNote, *m_release, *m_unlockedNote, *m_runtimeNote, *m_packsTitle, *m_packsNote, *m_stage, *m_percent, *m_error, *m_size, *m_options;
     QLineEdit *m_search;
     Option *m_sourceF5, *m_sourceUnlocked;
