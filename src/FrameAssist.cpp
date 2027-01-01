@@ -21,7 +21,7 @@ bool SceneCut::feed(const QImage &frame) {
 FrameAssist::~FrameAssist() {
     if (!m_vk) return;
     m_vk->df()->vkDeviceWaitIdle(m_vk->device());
-    for (VkTexture *t : {&m_full, &m_fullPrev, &m_prev, &m_cur, &m_jit, &m_mv, &m_net, &m_out, &m_hud}) m_vk->destroyTexture(*t);
+    for (VkTexture *t : {&m_full, &m_fullPrev, &m_prev, &m_cur, &m_jit, &m_mv, &m_low, &m_pair.back, &m_pair.fwd, &m_pairPrev.back, &m_pairPrev.fwd, &m_net, &m_out, &m_hud}) m_vk->destroyTexture(*t);
     m_vk->destroyHostBuffer(m_imageBack);
 }
 
@@ -30,62 +30,91 @@ bool FrameAssist::init(VkCompute &vk) {
     return m_est.init(vk);
 }
 
-bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, const GpuFrame &onCard) {
+bool FrameAssist::ensure(VkTexture &t, QSize s, VkFormat f) {
+    if (t.size == s && t.format == f) return true;
+    m_vk->destroyTexture(t);
+    return m_vk->createTexture(t, s, f);
+}
+
+bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, QSize pair, const GpuFrame &onCard) {
     mvec.clear();
     if (net != m_cur.size) reset = true;
     std::swap(m_prev, m_cur); // the last frame becomes prev
     std::swap(m_fullPrev, m_full);
+    std::swap(m_pairPrev, m_pair);
+    m_pair.have = false;
     m_hasPrev = m_hasCur; m_hasCur = false;
     const bool havePrev = m_hasPrev && !reset;
-    auto ensure = [this](VkTexture &t, QSize s, VkFormat f) {
-        if (t.size == s && t.format == f) return true;
-        m_vk->destroyTexture(t);
-        return m_vk->createTexture(t, s, f);
-    };
-    if (!(onCard ? ensure(m_full, onCard->size, VK_FORMAT_R8G8B8A8_UNORM) : m_vk->stageUpload(capture, m_full)) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
+    const bool again = !onCard && capture.isNull();
+    const QSize size = onCard ? onCard->size : again ? m_fullPrev.size : capture.size();
+    if (size.isEmpty() || !(onCard || again ? ensure(m_full, size, VK_FORMAT_R8G8B8A8_UNORM) : m_vk->stageUpload(capture, m_full)) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
     if (jitter && !ensure(m_jit, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
     const bool estimate = havePrev && m_prev.size == net;
-    if (estimate && (!ensure(m_mv, net, VK_FORMAT_R16G16_SFLOAT) || !m_est.resize(net))) return false;
-    const bool readImage = jitter || onCard || net != capture.size();
+    // One estimate serves the network and the generator: on the larger of the two sizes, then written at both.
+    const bool atFull = pair == size && pair != net && m_fullPrev.size == pair;
+    const bool forPair = estimate && (pair == net || atFull);
+    const VkTexture &from = atFull ? m_fullPrev : m_prev, &to = atFull ? m_full : m_cur;
+    if (estimate && !m_est.resize(atFull ? pair : net, forPair)) return false;
+    if (forPair && (!ensure(m_pair.back, pair, VK_FORMAT_R16G16_SFLOAT) || !ensure(m_pair.fwd, pair, VK_FORMAT_R16G16_SFLOAT))) return false;
+    if (estimate && pair != net && !ensure(m_mv, net, VK_FORMAT_R16G16_SFLOAT)) return false;
+    const VkTexture &mv = pair == net ? m_pair.back : m_mv;
+    const bool readImage = jitter || onCard || again || net != size;
     bool readMv = false, readImg = false;
     if (!m_vk->runOnce([&](VkCommandBuffer cb) {
             if (onCard) m_vk->recordFromDmaBuf(cb, *onCard, m_full);
+            else if (again) m_vk->copy(cb, m_fullPrev, m_full);
             else m_vk->recordUpload(cb, m_full);
             m_vk->downscale(cb, m_full, m_cur, jitter ? &m_jit : nullptr, jitter.value_or(QPointF()));
-            if (estimate) { m_est.run(cb, m_prev, m_cur, m_mv); readMv = m_vk->recordDownload(cb, m_mv); }
+            if (estimate) {
+                m_est.estimate(cb, from, to);
+                if (forPair) m_est.write(cb, from, to, m_pair.back, &m_pair.fwd);
+                if (pair != net) m_est.write(cb, m_prev, m_cur, m_mv, nullptr);
+                readMv = m_vk->recordDownload(cb, mv);
+            }
             if (readImage) readImg = m_vk->recordDownload(cb, jitter ? m_jit : m_cur, &m_imageBack);
         }) || (readImage && !readImg))
         return false;
-    m_hasCur = true;
-    if (readMv) mvec = m_vk->readback(m_mv);
+    m_hasCur = true; m_pair.have = forPair;
+    if (readMv) mvec = m_vk->readback(mv);
     toNet = readImage ? m_vk->readbackImage(jitter ? m_jit : m_cur, &m_imageBack) : capture;
     return true;
 }
 
-const VkTexture *FrameAssist::gainBase(QSize net, float g, bool oneBefore) const {
-    if (!(oneBefore ? m_hasPrev : m_hasCur) || g <= 1.0f) return nullptr;
-    const VkTexture &small = oneBefore ? m_prev : m_cur, &full = oneBefore ? m_fullPrev : m_full;
-    // with DLSS SR the output is full-size: small is the network's input, so amplify against the capture
-    const VkTexture &base = net == small.size ? small : full;
-    return base.size == net ? &base : nullptr;
+FrameAssist::Way FrameAssist::way(QSize net, float g, bool oneBefore, bool detail) const {
+    Way w{How::AsIs, net, oneBefore ? &m_prev : &m_cur, oneBefore ? &m_fullPrev : &m_full};
+    if (!(oneBefore ? m_hasPrev : m_hasCur)) return w;
+    if (net == w.small->size) {
+        if (detail && w.full->size != net) { w.how = How::Detail; w.out = w.full->size; }
+        else if (g > 1.0f) w.how = How::Gain;
+    } else if (g > 1.0f && net.width() > w.small->size.width()) w.how = How::OverSr;
+    return w;
 }
 
-GpuFrame FrameAssist::gainOnGpu(const QImage &net, float g, bool oneBefore) {
-    GpuFrame out = m_vk->frame(net.size());
+bool FrameAssist::ready(const Way &w) { return w.how != How::OverSr || ensure(m_low, w.small->size, VK_FORMAT_R8G8B8A8_UNORM); }
+
+void FrameAssist::record(VkCommandBuffer cb, const Way &w, const VkTexture &net, const VkTexture &out, float gain) {
+    const float g = qBound(1.0f, gain, 3.0f);
+    if (w.how == How::Gain) m_vk->applyGain(cb, *w.small, net, out, g);
+    if (w.how == How::Detail) m_vk->compose(cb, *w.full, net, *w.small, out, g);
+    if (w.how == How::OverSr) {
+        m_vk->downscale(cb, net, m_low, nullptr, {});
+        m_vk->compose(cb, net, m_low, *w.small, out, g - 1);
+    }
+}
+
+GpuFrame FrameAssist::gainOnGpu(const QImage &net, float g, bool oneBefore, bool detail) {
+    const Way w = way(net.size(), g, oneBefore, detail);
+    GpuFrame out = m_vk->frame(w.out);
     if (!out) return {};
-    const VkTexture *base = gainBase(net.size(), g, oneBefore);
-    if (!base) return m_vk->upload(net, *out) ? out : GpuFrame();
-    if (!m_vk->stageUpload(net, m_net)) return {};
-    return m_vk->runOnce([&](VkCommandBuffer cb) {
-        m_vk->recordUpload(cb, m_net);
-        m_vk->applyGain(cb, *base, m_net, *out, qBound(1.0f, g, 3.0f));
-    }) ? out : GpuFrame();
+    if (w.how == How::AsIs) return m_vk->upload(net, *out) ? out : GpuFrame();
+    if (!ready(w) || !m_vk->stageUpload(net, m_net)) return {};
+    return m_vk->runOnce([&](VkCommandBuffer cb) { m_vk->recordUpload(cb, m_net); record(cb, w, m_net, *out, g); }) ? out : GpuFrame();
 }
 
 GpuFrame FrameAssist::gainOnGpu(const GpuFrame &net, float g, bool oneBefore) {
-    const VkTexture *base = gainBase(net->size, g, oneBefore);
-    const GpuFrame out = base ? m_vk->frame(net->size) : nullptr;
-    return out && m_vk->runOnce([&](VkCommandBuffer cb) { m_vk->applyGain(cb, *base, *net, *out, qBound(1.0f, g, 3.0f)); }) ? out : net;
+    const Way w = way(net->size, g, oneBefore, false);
+    const GpuFrame out = w.how != How::AsIs && ready(w) ? m_vk->frame(w.out) : nullptr;
+    return out && m_vk->runOnce([&](VkCommandBuffer cb) { record(cb, w, *net, *out, g); }) ? out : net;
 }
 
 void FrameAssist::drawHud(QList<GpuFrame> &frames, const QImage &hud, QPoint at) {
@@ -104,18 +133,13 @@ void FrameAssist::drawHud(QList<GpuFrame> &frames, const QImage &hud, QPoint at)
         })) frames.last() = shown;
 }
 
-QImage FrameAssist::gain(const QImage &net, float g, bool oneBefore) {
-    const VkTexture *base = gainBase(net.size(), g, oneBefore);
-    if (!base) return net;
-    if (!m_vk->stageUpload(net, m_net)) return net;
-    if (m_out.size != net.size()) {
-        m_vk->destroyTexture(m_out);
-        if (!m_vk->createTexture(m_out, net.size(), VK_FORMAT_R8G8B8A8_UNORM)) return net;
-    }
+QImage FrameAssist::gain(const QImage &net, float g, bool oneBefore, bool detail) {
+    const Way w = way(net.size(), g, oneBefore, detail);
+    if (w.how == How::AsIs || !ready(w) || !m_vk->stageUpload(net, m_net) || !ensure(m_out, w.out, VK_FORMAT_R8G8B8A8_UNORM)) return net;
     bool read = false; // one submit for the upload, the gain and the readback
     if (!m_vk->runOnce([&](VkCommandBuffer cb) {
             m_vk->recordUpload(cb, m_net);
-            m_vk->applyGain(cb, *base, m_net, m_out, qBound(1.0f, g, 3.0f));
+            record(cb, w, m_net, m_out, g);
             read = m_vk->recordDownload(cb, m_out);
         }) || !read) return net;
     return m_vk->readbackImage(m_out);

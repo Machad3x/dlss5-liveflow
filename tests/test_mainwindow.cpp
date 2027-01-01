@@ -330,6 +330,17 @@ private slots:
         QVERIFY(w2.findChild<QComboBox *>("resScale")->isEnabled());
         QVERIFY(!w2.findChild<QComboBox *>("srModel")->isEnabled()); // DLSS's models
     }
+    void originalDetail() { // nothing to download: it turns on right away
+        const QString f = dir.filePath("detail.json");
+        { Settings s; s.upscaler = true; s.srEngine = "anr"; s.autoGpu = false; s.save(f); }
+        LiveFlow lf; MainWindow w(&lf, f, dir.filePath("ngx-detail"));
+        auto *engine = w.findChild<QComboBox *>("srEngine");
+        engine->setCurrentIndex(engine->findData("detail"));
+        QCOMPARE(Settings::load(f).srEngine, QString("detail"));
+        QVERIFY(w.findChild<QPushButton *>("srDownload")->isHidden());
+        QVERIFY(w.findChild<QComboBox *>("resScale")->isEnabled());
+        QVERIFY(!w.findChild<QComboBox *>("srModel")->isEnabled());
+    }
     void modelSaved() {
         { Settings s; s.autoGpu = false; s.save(file());
           LiveFlow lf; MainWindow w(&lf, file());

@@ -64,7 +64,9 @@ QString srModeName(int percent) {
 QString engineName(const QString &engine) {
     return engine == "dlss" ? QStringLiteral("NVIDIA DLSS FG") : engine == "fsr" ? QStringLiteral("AMD FSR 3.1 FG") : engine == "anr" ? QStringLiteral("ANR FG") : QStringLiteral("FLOW MFG");
 }
-QString srEngineName(const QString &engine) { return engine == "anr" ? QStringLiteral("ANR SR") : QStringLiteral("NVIDIA DLSS SR"); }
+QString srEngineName(const QString &engine) {
+    return engine == "anr" ? QStringLiteral("ANR SR") : engine == "detail" ? QCoreApplication::translate("MainWindow", "Original detail") : QStringLiteral("NVIDIA DLSS SR");
+}
 QString number(double v, int decimals) { return QLocale().toString(v, 'f', decimals); } // in the app's language
 // One setting: its name at the left, the control at the right edge.
 QWidget *field(const QString &name, QWidget *control, int width = 230) {
@@ -152,6 +154,7 @@ MainWindow::MainWindow(LiveFlow *lf, const QString &settingsFile, const QString 
     setFocusPolicy(Qt::ClickFocus); setFocus(); // no button looks picked when the window opens
 
     connect(m_lf, &LiveFlow::stateChanged, this, &MainWindow::showState);
+    connect(m_lf, &LiveFlow::pausedChanged, this, [this] { m_fps = -1; refresh(); });
     connect(m_lf, &LiveFlow::targetClass, this, &MainWindow::onTargetClass);
     connect(m_lf, &LiveFlow::stats, this, [this](double fps, double ms, QSize, double shown) {
         m_fps = fps; m_netMs = ms; m_shownFps = qMax(fps, shown); // shown counts nothing without a generator
@@ -335,13 +338,14 @@ QWidget *MainWindow::buildNetwork() {
 }
 
 // Off runs the network at the window's size; on runs it at the chosen share and DLSS SR or ANR SR (with sub-pixel
-// jitter) rebuilds the full size.
+// jitter) rebuilds the full size; Original detail keeps the
+// capture and adds the network's change to it.
 QWidget *MainWindow::buildSuperRes() {
     auto *page = new QWidget;
     auto *v = stagePage(page, tr("Super Resolution"), tr("The network runs smaller and Super Resolution brings the image back to the window's size."));
     m_upscaler = named(new Toggle, "upscaler", tr("Runs the network at a lower resolution and uses the upscaler chosen below (downloaded the first time) to bring it back to the window's size."));
-    m_srEngine = named(new Combo, "srEngine", tr("DLSS SR is NVIDIA's; ANR SR is Apex Neural Rendering's, for single-player and offline games only."));
-    for (const char *e : {"dlss", "anr"}) m_srEngine->addItem(srEngineName(e), QString(e));
+    m_srEngine = named(new Combo, "srEngine", tr("DLSS SR is NVIDIA's; ANR SR is Apex Neural Rendering's, for single-player and offline games only. Original detail keeps the game's own image and adds only what the network changed; it downloads nothing."));
+    for (const char *e : {"dlss", "anr", "detail"}) m_srEngine->addItem(srEngineName(e), QString(e));
     m_res = named(new Combo, "resScale");
     for (int p : {33, 50, 58, 67, 100}) m_res->addItem(QString("%1 (%2%)").arg(srModeName(p)).arg(p), p);
     m_autoGpu = named(new Toggle, "autoGpu", tr("Picks the model and the resolution share from the GPU generation. Choosing by hand turns it off."));
@@ -386,7 +390,7 @@ QWidget *MainWindow::buildDisplay() {
         {"hudFps", tr("FPS"), tr("Real frames per second, with the generated ones in parentheses."), &Settings::hudFps},
         {"hudFrameTime", tr("Frame time"), tr("Average time between real frames."), &Settings::hudFrameTime},
         {"hudNet", tr("DLSS time"), tr("Time the DLSS network takes per frame."), &Settings::hudNet},
-        {"hudLatency", tr("Input latency"), tr("Capture to processed frame: the game's own latency before capture is not counted."), &Settings::hudLatency}};
+        {"hudLatency", tr("Input latency"), tr("From the capture to the frame's turn on screen, with the wait for generated frames. The game's own latency before the capture is not counted."), &Settings::hudLatency}};
     QList<QWidget *> cells;
     for (const Stat &s : stats) {
         auto *t = named(new Toggle, s.name, s.tip);
@@ -641,7 +645,7 @@ void MainWindow::refresh() {
 
     const QString values[] = {{}, screen ? tr("Whole screen") : tr("Single window"),
                               measured ? tr("%1, %2", "look, milliseconds").arg(look, ms) : look,
-                              m_s.upscaler ? QString("%1 %2%").arg(srModeName(m_s.resScale)).arg(m_s.resScale) + (m_s.srEngine == "anr" ? ", ANR SR" : "") : off,
+                              m_s.upscaler ? QString("%1 %2%").arg(srModeName(m_s.resScale)).arg(m_s.resScale) + (m_s.srEngine != "dlss" ? ", " + srEngineName(m_s.srEngine) : QString()) : off,
                               m_s.fgEnabled ? QString("x%1, %2").arg(mult).arg(engineName(m_s.fgEngine)) : off,
                               m_s.hudOn() ? tr("With the HUD") : tr("No HUD")};
     const bool active[] = {false, true, true, m_s.upscaler, m_s.fgEnabled, true};
@@ -661,6 +665,10 @@ void MainWindow::refresh() {
         m_sub->setText(screen ? tr("Open the game and click Turn on.")
                      : m_s.restoreToken.isEmpty() ? tr("Open the game and click Turn on. KDE asks which window to use.")
                                                   : tr("Open the game and click Turn on. The window you chose last time is used again."));
+    } else if (m_lf->paused()) {
+        m_status->setText(tr("Paused"));
+        m_headline->setText(tr("Paused"));
+        m_sub->setText(tr("The game's window is not in front. The effect comes back when it is."));
     } else if (!measured) {
         m_status->setText(running ? tr("On") : tr("Starting…"));
         m_headline->setText(running ? tr("On") : tr("Starting…"));
@@ -1087,7 +1095,9 @@ void MainWindow::updateSr() {
 
 void MainWindow::showSrInfo() {
     const bool anr = m_s.srEngine == "anr", anrHere = anr && anrReady();
-    m_srDownload->setVisible(!anrHere); // pinned to the app's version: nothing to update
+    const bool detail = m_s.srEngine == "detail";
+    m_srDownload->setVisible(!anrHere && !detail); // pinned to the app's version: nothing to update
+    if (detail) { m_srInfo->setText(tr("Nothing to download")); return; }
     m_srDownload->setToolTip(anr ? tr("Downloads the ANR SDK (~56 MB) from its release on GitHub, or uses the one in your Downloads folder.")
                                  : tr("Downloads DLSS Super Resolution (~60 MB) from NVIDIA's public DLSS SDK on GitHub."));
     if (anr) {
@@ -1117,7 +1127,7 @@ void MainWindow::runnerChanged() {
     downloadSr([this](bool ok) { if (ok) restartIfOn(); });
 }
 
-bool MainWindow::srEngineReady(const QString &engine) const { return engine == "anr" ? anrReady() : srReady(srDllDir(), srNative()); }
+bool MainWindow::srEngineReady(const QString &engine) const { return engine == "detail" || (engine == "anr" ? anrReady() : srReady(srDllDir(), srNative())); }
 
 // With Upscaling on, an engine whose files are missing is downloaded first and the current one stays until then.
 void MainWindow::chooseSrEngine(const QString &engine) {

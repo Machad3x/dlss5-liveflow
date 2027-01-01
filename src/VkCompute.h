@@ -75,6 +75,8 @@ public:
 
     // out = in + (net - in) * gain on RGBA8 storage images (gain = clamp(intensity, 1, 3)).
     void applyGain(VkCommandBuffer cb, const VkTexture &in, const VkTexture &net, const VkTexture &out, float gain);
+    // out = base + (after - before) * amount, the change stretched from after's size to base's.
+    void compose(VkCommandBuffer cb, const VkTexture &base, const VkTexture &after, const VkTexture &before, const VkTexture &out, float amount);
     // hud (straight alpha) over frame, its corner at `at`.
     void drawHud(VkCommandBuffer cb, const VkTexture &frame, const VkTexture &hud, QPoint at);
     void copy(VkCommandBuffer cb, const VkTexture &from, const VkTexture &to); // of the same size
@@ -93,7 +95,7 @@ private:
     QVulkanDeviceFunctions *m_df = nullptr;
     bool createBuffer(VkHostBuffer &b, VkDeviceSize size, int kind);
     VkHostBuffer m_staging, m_readback;
-    Pipeline m_gain, m_downscale, m_hud;
+    Pipeline m_gain, m_compose, m_downscale, m_hud;
     PFN_vkGetMemoryFdKHR m_getMemoryFd = nullptr;
     PFN_vkGetMemoryFdPropertiesKHR m_getFdProperties = nullptr; // null: no dma-bufs
     struct FramePool { QMutex mx; bool closed = false; QList<VkTexture> all, idle; };

@@ -3,7 +3,7 @@ find_program(GLSLC glslc REQUIRED)
 set(SPV_DIR ${CMAKE_BINARY_DIR}/spv)
 file(MAKE_DIRECTORY ${SPV_DIR})
 set(SPV_FILES "")
-foreach(shader gain downscale hud)
+foreach(shader gain compose downscale hud)
     add_custom_command(OUTPUT ${SPV_DIR}/${shader}.spv
         COMMAND ${GLSLC} --target-env=vulkan1.2 ${CMAKE_SOURCE_DIR}/shaders/${shader}.comp -o ${SPV_DIR}/${shader}.spv
         DEPENDS ${CMAKE_SOURCE_DIR}/shaders/${shader}.comp VERBATIM)

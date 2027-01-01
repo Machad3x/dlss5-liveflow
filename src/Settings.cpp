@@ -44,7 +44,7 @@ static void applyJson(Settings &s, const QJsonObject &o) {
     if (s.srPreset < 10 || s.srPreset > 13) s.srPreset = 0;
     boolean("upscaler", s.upscaler);
     str("srEngine", s.srEngine);
-    if (s.srEngine != "anr") s.srEngine = "dlss";
+    if (s.srEngine != "anr" && s.srEngine != "detail") s.srEngine = "dlss";
     boolean("hudEnabled", s.hudEnabled);
     boolean("hudFps", s.hudFps); boolean("hudFrameTime", s.hudFrameTime); boolean("hudNet", s.hudNet); boolean("hudLatency", s.hudLatency);
     if (o.contains("hud") && !o.contains("hudFps")) s.hudFps = o["hud"].toBool(); // file from before the HUD card

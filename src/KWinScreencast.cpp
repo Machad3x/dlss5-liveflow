@@ -72,7 +72,7 @@ bool Cast::streamOutput(QScreen *screen) {
     stop();
     auto *ws = screen ? screen->nativeInterface<QNativeInterface::QWaylandScreen>() : nullptr;
     if (!m_manager || !ws || !ws->output()) return false;
-    m_stream = zkde_screencast_unstable_v1_stream_output(m_manager, ws->output(), ZKDE_SCREENCAST_UNSTABLE_V1_POINTER_EMBEDDED);
+    m_stream = zkde_screencast_unstable_v1_stream_output(m_manager, ws->output(), ZKDE_SCREENCAST_UNSTABLE_V1_POINTER_HIDDEN); // the real one is over the overlay
     static const zkde_screencast_stream_unstable_v1_listener listener = {&Cast::onClosed, &Cast::onCreated, &Cast::onFailed};
     zkde_screencast_stream_unstable_v1_add_listener(m_stream, &listener, this);
     wl_display_flush(m_display);

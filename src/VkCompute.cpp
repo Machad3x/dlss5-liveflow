@@ -15,6 +15,7 @@ VkCompute::~VkCompute() {
         for (VkTexture &t : m_frames->all) destroyTexture(t);
     }
     destroyPipeline(m_gain);
+    destroyPipeline(m_compose);
     destroyPipeline(m_hud);
     destroyPipeline(m_downscale);
     destroyHostBuffer(m_readback);
@@ -435,6 +436,25 @@ void VkCompute::applyGain(VkCommandBuffer cb, const VkTexture &in, const VkTextu
     m_df->vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, m_gain.pipeline);
     pushDescriptors(cb, VK_PIPELINE_BIND_POINT_COMPUTE, m_gain.layout, 0, 3, w);
     m_df->vkCmdPushConstants(cb, m_gain.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(float), &gain);
+    m_df->vkCmdDispatch(cb, uint32_t(out.size.width() + 7) / 8, uint32_t(out.size.height() + 7) / 8, 1);
+}
+
+void VkCompute::compose(VkCommandBuffer cb, const VkTexture &base, const VkTexture &after, const VkTexture &before, const VkTexture &out, float amount) {
+    if (!m_compose.pipeline) {
+        QList<VkDescriptorSetLayoutBinding> b;
+        for (uint32_t i = 0; i < 4; i++) b << VkDescriptorSetLayoutBinding{i, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr};
+        if (!createPipeline(m_compose, "compose", b, sizeof(float))) return;
+    }
+    const VkTexture *tex[4] = {&base, &after, &before, &out};
+    VkDescriptorImageInfo ii[4]; VkWriteDescriptorSet w[4];
+    for (uint32_t i = 0; i < 4; i++) {
+        ii[i] = {VK_NULL_HANDLE, tex[i]->view, VK_IMAGE_LAYOUT_GENERAL};
+        w[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, VK_NULL_HANDLE, i, 0, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &ii[i], nullptr, nullptr};
+    }
+    computeBarrier(cb);
+    m_df->vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, m_compose.pipeline);
+    pushDescriptors(cb, VK_PIPELINE_BIND_POINT_COMPUTE, m_compose.layout, 0, 4, w);
+    m_df->vkCmdPushConstants(cb, m_compose.layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(float), &amount);
     m_df->vkCmdDispatch(cb, uint32_t(out.size.width() + 7) / 8, uint32_t(out.size.height() + 7) / 8, 1);
 }
 
