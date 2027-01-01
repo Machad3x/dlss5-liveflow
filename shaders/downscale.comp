@@ -19,10 +19,10 @@ void main() {
             sum += w * imageLoad(uIn, ivec2(x, y)); wsum += w;
         }
     }
-    imageStore(uSteady, o, sum / wsum);
+    imageStore(uSteady, o, vec4(sum.rgb / wsum, 1.0)); // a window's own alpha is not for the network
     if (p.jittered == 0) return;
     vec2 f = clamp((vec2(o) + 0.5 + p.jitter) * sc - 0.5, vec2(0.0), vec2(is - 1));
     ivec2 i = ivec2(f); vec2 t = f - vec2(i);
     vec4 top = mix(texel(i, is), texel(i + ivec2(1, 0), is), t.x), bot = mix(texel(i + ivec2(0, 1), is), texel(i + ivec2(1, 1), is), t.x);
-    imageStore(uJit, o, mix(top, bot, t.y));
+    imageStore(uJit, o, vec4(mix(top, bot, t.y).rgb, 1.0));
 }

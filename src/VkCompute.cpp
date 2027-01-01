@@ -4,6 +4,7 @@
 #include <QFile>
 #include <algorithm>
 #include <cstring>
+#include <unistd.h>
 
 VkCompute::~VkCompute() {
     if (!m_dev) return;
@@ -50,16 +51,19 @@ bool VkCompute::init(QString *err) {
     f12.shaderFloat16 = VK_TRUE; f12.timelineSemaphore = VK_TRUE;
     VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &f12};
     f2.features.shaderStorageImageReadWithoutFormat = VK_TRUE; f2.features.shaderStorageImageWriteWithoutFormat = VK_TRUE;
-    const char *ext[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME, VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME};
+    const char *ext[] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME, VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
+                         VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME, VK_EXT_IMAGE_DRM_FORMAT_MODIFIER_EXTENSION_NAME, VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME};
     uint32_t ne = 0; f->vkEnumerateDeviceExtensionProperties(m_pd, nullptr, &ne, nullptr);
     QList<VkExtensionProperties> have(ne); f->vkEnumerateDeviceExtensionProperties(m_pd, nullptr, &ne, have.data());
-    const bool share = std::any_of(have.begin(), have.end(), [&](const VkExtensionProperties &e) { return !std::strcmp(e.extensionName, ext[2]); });
-    VkDeviceCreateInfo dci{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f2, 0, 1, &qci, 0, nullptr, share ? 3u : 2u, ext, nullptr};
+    auto has = [&](const char *name) { return std::any_of(have.begin(), have.end(), [&](const VkExtensionProperties &e) { return !std::strcmp(e.extensionName, name); }); };
+    const bool share = has(ext[2]), dmaBuf = share && std::all_of(ext + 3, ext + 6, has);
+    VkDeviceCreateInfo dci{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f2, 0, 1, &qci, 0, nullptr, dmaBuf ? 6u : share ? 3u : 2u, ext, nullptr};
     if (f->vkCreateDevice(m_pd, &dci, nullptr, &m_dev) != VK_SUCCESS) { if (err) *err = QCoreApplication::translate("VkCompute", "Could not create the Vulkan device."); return false; }
     m_df = m_inst.deviceFunctions(m_dev);
     auto gdpa = reinterpret_cast<PFN_vkGetDeviceProcAddr>(m_inst.getInstanceProcAddr("vkGetDeviceProcAddr"));
     pushDescriptors = reinterpret_cast<PFN_vkCmdPushDescriptorSetKHR>(gdpa(m_dev, "vkCmdPushDescriptorSetKHR"));
     if (share) m_getMemoryFd = reinterpret_cast<PFN_vkGetMemoryFdKHR>(gdpa(m_dev, "vkGetMemoryFdKHR"));
+    if (dmaBuf) m_getFdProperties = reinterpret_cast<PFN_vkGetMemoryFdPropertiesKHR>(gdpa(m_dev, "vkGetMemoryFdPropertiesKHR"));
     m_df->vkGetDeviceQueue(m_dev, m_family, 0, &m_queue);
     m_df->vkGetDeviceQueue(m_dev, m_family, nq - 1, &m_presentQueue); // same queue when only one exists
     VkCommandPoolCreateInfo pci{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, nullptr, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, m_family};
@@ -209,6 +213,62 @@ bool VkCompute::createSharedBuffer(VkHostBuffer &b, VkDeviceSize size, SharedMem
     if (m_getMemoryFd(m_dev, &get, &out.fd) != VK_SUCCESS) { destroyHostBuffer(b); return false; }
     b.size = size;
     return true;
+}
+
+QList<quint64> VkCompute::dmaBufModifiers() const {
+    QList<quint64> out;
+    auto get = reinterpret_cast<PFN_vkGetPhysicalDeviceFormatProperties2>(const_cast<QVulkanInstance &>(m_inst).getInstanceProcAddr("vkGetPhysicalDeviceFormatProperties2"));
+    if (!m_getFdProperties || !get) return out;
+    VkDrmFormatModifierPropertiesListEXT l{VK_STRUCTURE_TYPE_DRM_FORMAT_MODIFIER_PROPERTIES_LIST_EXT};
+    VkFormatProperties2 p{VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2, &l};
+    get(m_pd, VK_FORMAT_B8G8R8A8_UNORM, &p);
+    QList<VkDrmFormatModifierPropertiesEXT> m(l.drmFormatModifierCount);
+    l.pDrmFormatModifierProperties = m.data();
+    get(m_pd, VK_FORMAT_B8G8R8A8_UNORM, &p);
+    // not linear (0): that is what a compositor on another card would pick, and this one may not read it
+    for (const auto &i : m)
+        if (i.drmFormatModifierPlaneCount == 1 && (i.drmFormatModifierTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT) &&
+            (i.drmFormatModifier || qEnvironmentVariableIsSet("LF_ANY_GPU"))) out << i.drmFormatModifier;
+    return out;
+}
+
+bool VkCompute::importDmaBuf(VkTexture &t, QSize size, int fd, quint32 offset, quint32 stride, quint64 modifier) {
+    destroyTexture(t);
+    const auto handle = VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT;
+    VkMemoryFdPropertiesKHR fp{VK_STRUCTURE_TYPE_MEMORY_FD_PROPERTIES_KHR};
+    if (!m_getFdProperties || m_getFdProperties(m_dev, handle, fd, &fp) != VK_SUCCESS) return false;
+    const VkSubresourceLayout plane{offset, 0, stride, 0, 0};
+    VkImageDrmFormatModifierExplicitCreateInfoEXT mod{VK_STRUCTURE_TYPE_IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT, nullptr, modifier, 1, &plane};
+    VkExternalMemoryImageCreateInfo ext{VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO, &mod, handle};
+    VkImageCreateInfo ci{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, &ext, 0, VK_IMAGE_TYPE_2D, VK_FORMAT_B8G8R8A8_UNORM,
+        {uint32_t(size.width()), uint32_t(size.height()), 1}, 1, 1, VK_SAMPLE_COUNT_1_BIT, VK_IMAGE_TILING_DRM_FORMAT_MODIFIER_EXT,
+        VK_IMAGE_USAGE_TRANSFER_SRC_BIT, VK_SHARING_MODE_EXCLUSIVE, 0, nullptr, VK_IMAGE_LAYOUT_UNDEFINED};
+    if (m_df->vkCreateImage(m_dev, &ci, nullptr, &t.image) != VK_SUCCESS) return false;
+    VkMemoryRequirements mr; m_df->vkGetImageMemoryRequirements(m_dev, t.image, &mr);
+    VkMemoryDedicatedAllocateInfo own{VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO, nullptr, t.image};
+    VkImportMemoryFdInfoKHR in{VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR, &own, handle, ::dup(fd)};
+    VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, &in, mr.size, memoryType(mr.memoryTypeBits & fp.memoryTypeBits, 0)};
+    if (ai.memoryTypeIndex == UINT32_MAX || m_df->vkAllocateMemory(m_dev, &ai, nullptr, &t.mem) != VK_SUCCESS) { // else the fd is the driver's
+        ::close(in.fd); destroyTexture(t); return false;
+    }
+    if (m_df->vkBindImageMemory(m_dev, t.image, t.mem, 0) != VK_SUCCESS) { destroyTexture(t); return false; }
+    t.format = ci.format; t.size = size;
+    return true;
+}
+
+void VkCompute::recordFromDmaBuf(VkCommandBuffer cb, const VkTexture &from, const VkTexture &to) {
+    auto hand = [&](uint32_t a, uint32_t b) {
+        VkImageMemoryBarrier m{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER, nullptr, 0, VK_ACCESS_TRANSFER_READ_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL,
+                               a, b, from.image, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+        m_df->vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &m);
+    };
+    const VkImageSubresourceLayers color{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+    const VkOffset3D end{to.size.width(), to.size.height(), 1};
+    const VkImageBlit r{color, {{0, 0, 0}, end}, color, {{0, 0, 0}, end}}; // a blit, not a copy: it swaps red and blue
+    hand(VK_QUEUE_FAMILY_FOREIGN_EXT, m_family);
+    m_df->vkCmdBlitImage(cb, from.image, VK_IMAGE_LAYOUT_GENERAL, to.image, VK_IMAGE_LAYOUT_GENERAL, 1, &r, VK_FILTER_NEAREST);
+    hand(m_family, VK_QUEUE_FAMILY_FOREIGN_EXT);
+    barrier(cb, to.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL);
 }
 
 static void handOver(QVulkanDeviceFunctions *df, VkCommandBuffer cb, const VkHostBuffer &b, uint32_t from, uint32_t to) {

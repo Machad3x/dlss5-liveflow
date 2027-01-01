@@ -36,7 +36,7 @@ bool FrameAssist::ensure(VkTexture &t, QSize s, VkFormat f) {
     return m_vk->createTexture(t, s, f);
 }
 
-bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, QSize pair) {
+bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, QSize pair, const GpuFrame &onCard) {
     mvec.clear();
     if (net != m_cur.size) reset = true;
     std::swap(m_prev, m_cur); // the last frame becomes prev
@@ -45,21 +45,25 @@ bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPoint
     m_pair.have = false;
     m_hasPrev = m_hasCur; m_hasCur = false;
     const bool havePrev = m_hasPrev && !reset;
-    if (!m_vk->stageUpload(capture, m_full) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
+    const bool again = !onCard && capture.isNull();
+    const QSize size = onCard ? onCard->size : again ? m_fullPrev.size : capture.size();
+    if (size.isEmpty() || !(onCard || again ? ensure(m_full, size, VK_FORMAT_R8G8B8A8_UNORM) : m_vk->stageUpload(capture, m_full)) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
     if (jitter && !ensure(m_jit, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
     const bool estimate = havePrev && m_prev.size == net;
     // One estimate serves the network and the generator: on the larger of the two sizes, then written at both.
-    const bool atFull = pair == capture.size() && pair != net && m_fullPrev.size == pair;
+    const bool atFull = pair == size && pair != net && m_fullPrev.size == pair;
     const bool forPair = estimate && (pair == net || atFull);
     const VkTexture &from = atFull ? m_fullPrev : m_prev, &to = atFull ? m_full : m_cur;
     if (estimate && !m_est.resize(atFull ? pair : net, forPair)) return false;
     if (forPair && (!ensure(m_pair.back, pair, VK_FORMAT_R16G16_SFLOAT) || !ensure(m_pair.fwd, pair, VK_FORMAT_R16G16_SFLOAT))) return false;
     if (estimate && pair != net && !ensure(m_mv, net, VK_FORMAT_R16G16_SFLOAT)) return false;
     const VkTexture &mv = pair == net ? m_pair.back : m_mv;
-    const bool readImage = jitter || net != capture.size();
+    const bool readImage = jitter || onCard || again || net != size;
     bool readMv = false, readImg = false;
     if (!m_vk->runOnce([&](VkCommandBuffer cb) {
-            m_vk->recordUpload(cb, m_full);
+            if (onCard) m_vk->recordFromDmaBuf(cb, *onCard, m_full);
+            else if (again) m_vk->copy(cb, m_fullPrev, m_full);
+            else m_vk->recordUpload(cb, m_full);
             m_vk->downscale(cb, m_full, m_cur, jitter ? &m_jit : nullptr, jitter.value_or(QPointF()));
             if (estimate) {
                 m_est.estimate(cb, from, to);

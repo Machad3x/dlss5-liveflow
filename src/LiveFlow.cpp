@@ -136,8 +136,8 @@ LiveFlow::LiveFlow(QObject *parent) : QObject(parent) {
         // the last frame's times, then means over the second: prepare, gain + frame generation, the wait for a captured frame
         if (m_frames) log(QString("fps=%1 out_fps=%7 net_ms=%2 latency_ms=%3 assist_ms=%4 size=%5x%6").arg(m_frames).arg(m_netMs, 0, 'f', 2)
                               .arg(m_latencyMs, 0, 'f', 1).arg(m_assistMs, 0, 'f', 1).arg(m_size.width()).arg(m_size.height()).arg(m_shownFrames)
-                          + QString(" cap_fps=%1 trip_ms=%2 prep_ms=%3 post_ms=%4 wait_ms=%5 ahead=%6").arg(m_captured).arg(m_turnMs, 0, 'f', 1)
-                              .arg(m_sumPrep / m_frames, 0, 'f', 1).arg(m_sumPost / m_frames, 0, 'f', 1).arg(m_sumWait / m_frames, 0, 'f', 1).arg(int(m_ahead)));
+                          + QString(" cap_fps=%1 trip_ms=%2 prep_ms=%3 post_ms=%4 wait_ms=%5 ahead=%6 on_card=%7").arg(m_captured).arg(m_turnMs, 0, 'f', 1)
+                              .arg(m_sumPrep / m_frames, 0, 'f', 1).arg(m_sumPost / m_frames, 0, 'f', 1).arg(m_sumWait / m_frames, 0, 'f', 1).arg(int(m_ahead)).arg(int(m_onCard)));
         m_frames = 0; m_shownFrames = 0; m_captured = 0; m_sumPrep = m_sumPost = m_sumWait = 0;
     });
     m_clock.start();
@@ -169,7 +169,7 @@ void LiveFlow::log(const QString &line) {
 
 void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, Settings::Mode mode) {
     m_source = source; m_worker = worker; m_overlay = overlay;
-    m_pending.reset(); m_newest.reset(); m_paused = false; m_lastSize = {}; m_sceneCut.reset();
+    m_pending.reset(); m_newest.reset(); m_paused = m_onCard = false; m_lastSize = {}; m_sceneCut.reset();
     if (overlay) overlay->takeShown(); // from here on
     m_turnMs = m_prepMs = m_sumPrep = m_sumPost = m_sumWait = 0; m_captured = 0; m_idleSince = -1;
     m_ahead = !qEnvironmentVariableIntValue("LF_SERIAL");
@@ -187,12 +187,15 @@ void LiveFlow::run(IFrameSource *source, INetWorker *worker, IOverlay *overlay, 
     setState(State::Running);
 }
 
-void LiveFlow::onFrame(QSharedPointer<QImage> img, quint64 ptsNs) {
-    if (m_state != State::Running || !img || img->isNull()) return;
+void LiveFlow::onFrame(QSharedPointer<QImage> img, quint64 ptsNs, const GpuFrame &onCard) {
+    if (m_state != State::Running || (!onCard && (!img || img->isNull()))) return;
     m_captured++;
+    m_onCard = bool(onCard);
     // the compositor's own time for the frame, when it is on our clock
     const qint64 now = steadyNs(), age = now - qint64(ptsNs);
-    m_pending = m_newest = {img, age > 0 && age < 1000000000 ? qint64(ptsNs) : now}; // newest wins; older unsent frames are dropped
+    if (onCard) img.reset();
+    m_newest = img;
+    m_pending = {img, onCard, age > 0 && age < 1000000000 ? qint64(ptsNs) : now}; // newest wins; older unsent frames are dropped
     prepareNext();
 }
 
@@ -203,7 +206,7 @@ void LiveFlow::setPaused(bool on) {
     emit pausedChanged(on);
     if (on) { m_aheadTimer.stop(); m_idleSince = -1; return; }
     m_lastSize = {}; // what the network saw last is old: the history starts over
-    if (!m_pending && m_newest) m_pending = {m_newest.img, steadyNs()}; // still what the window shows
+    if (!m_pending && (m_newest || (m_onCard && m_assist))) m_pending = {m_newest, {}, steadyNs(), !m_newest}; // still what the window shows
     prepareNext();
 }
 
@@ -237,13 +240,16 @@ void LiveFlow::prepareNext() {
         if (left >= 1) { m_aheadTimer.start(int(left)); return; }
     }
     if (m_idleSince >= 0) { m_sumWait += (m_clock.nsecsElapsed() - m_idleSince) / 1e6; m_idleSince = -1; }
-    const QImage captured = *m_pending.img;
+    const QImage captured = m_pending.img ? *m_pending.img : QImage();
+    GpuFrame onCard = m_pending.tex;
+    const QSize size = onCard ? onCard->size : m_pending.again ? m_captureSize : captured.size();
+    m_captureSize = size;
     auto r = std::make_shared<Prepared>();
     r->capturedAt = m_pending.at;
     m_pending.reset(); // a frame captured from here on is the next one
     r->seq = ++m_prepSeq;
-    r->net = netInputSize(captured.size(), m_resScale, m_maxNet);
-    r->full = netInputSize(captured.size(), 100, m_maxNet);
+    r->net = netInputSize(size, m_resScale, m_maxNet);
+    r->full = netInputSize(size, 100, m_maxNet);
     if (m_upscaler && !m_anrUpscaler && !m_detail) r->out = r->full; // the worker's DLSS SR; at 100% it runs as DLAA (anti-aliasing only)
     // Super Resolution rebuilds the full size from frames sampled at a different sub-pixel spot each (a Halton
     // sequence, as a game's camera jitter); motion and scene cuts still see the steady frame.
@@ -253,20 +259,26 @@ void LiveFlow::prepareNext() {
     r->reset = r->net != m_lastSize;
     m_lastSize = r->net;
     // the size the generator's frames will have, if it can use the motion estimated here
-    const QSize pair = m_gen && m_fgMult > 1 && m_gen->takesMotion() ? (m_detail ? captured.size() : m_upscaler ? r->full : r->net) : QSize();
-    runGpu([this, r, captured, jitter, pair] {
+    const QSize pair = m_gen && m_fgMult > 1 && m_gen->takesMotion() ? (m_detail ? size : m_upscaler ? r->full : r->net) : QSize();
+    runGpu([this, r, captured, jitter, pair, onCard = std::move(onCard)]() mutable {
         const qint64 t0 = m_clock.nsecsElapsed();
         if (m_assist && !pair.isEmpty() && m_pacer.intervalNs() > 0) m_assist->setInterval(m_pacer.intervalNs() / 1e9);
-        if (!m_assist || !m_assist->prepare(captured, r->net, jitter, r->reset, r->toNet, r->mvec, pair)) { // no Vulkan: the same on the CPU, without motion
+        if (!m_assist || !m_assist->prepare(captured, r->net, jitter, r->reset, r->toNet, r->mvec, pair, onCard)) { // no Vulkan: the same on the CPU, without motion
+            if (captured.isNull()) { r->toNet = {}; return; } // no picture to go on with
             r->mvec.clear();
             r->toNet = jitter ? jitteredDownscale(captured, r->net, *jitter)
                               : r->net != captured.size() ? captured.scaled(r->net, Qt::IgnoreAspectRatio, Qt::SmoothTransformation) : captured;
         }
+        onCard.reset(); // the compositor's again
         // on the small frame (scaling the capture costs up to 8 ms at 4K); fed every submitted frame so the next compares against this one
         if (m_sceneCut.feed(r->toNet)) { r->reset = true; r->mvec.clear(); }
         r->ms = (m_clock.nsecsElapsed() - t0) / 1e6;
     }, [this, r] {
         if (m_state != State::Running || !m_worker) return;
+        if (r->toNet.isNull()) {
+            m_gpuLost = true;
+            return finish(State::Error, QCoreApplication::translate("LiveFlow", "The GPU stopped responding. Turn it on again to start over."));
+        }
         m_prepMs = m_prepMs > 0 ? m_prepMs * 0.8 + r->ms * 0.2 : r->ms;
         m_ready = r;
         sendReady();
@@ -437,6 +449,7 @@ void LiveFlow::stop() {
     m_aheadTimer.stop(); m_ready.reset(); m_inFlight.reset();
     m_hideTimer.stop(); m_statsTimer.stop(); m_stallTimer.stop();
     if (m_overlay) m_overlay->hideOverlay();
+    m_pending.reset(); // before its stream goes: it may be one of its buffers
     if (m_source) { disconnect(m_source, nullptr, this, nullptr); m_source->close(); }
     if (m_worker) { disconnect(m_worker, nullptr, this, nullptr); m_worker->stop(); }
     // start() may still be waiting for the worker or the portal: its objects are not in run() yet.
@@ -574,7 +587,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         connect(m_direct.get(), &KWinScreencast::ready, this, [this, screen](quint32 node) {
             if (m_state != State::Starting) return;
             log(QString("capture node=%1 (KWin)").arg(node));
-            if (!m_realSource->open(-1, node)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
+            if (!m_realSource->open(-1, node, m_assist ? m_vk.get() : nullptr)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
             m_realOverlay->setFullScreen(screen);
             m_kwin->loadExclude(); // the overlay must not feed back into the capture
             run(m_realSource.get(), m_realWorker.get(), m_realOverlay.get(), Settings::Mode::Screen);
@@ -585,7 +598,7 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
         if (m_state != State::Starting) { ::close(fd); return; }
         emit restoreTokenChanged(token);
         log(QString("capture node=%1 size=%2x%3").arg(node).arg(size.width()).arg(size.height()));
-        if (!m_realSource->open(fd, node)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
+        if (!m_realSource->open(fd, node, m_assist ? m_vk.get() : nullptr)) return finish(State::Error, QCoreApplication::translate("LiveFlow", "Could not open PipeWire."));
         if (mode == Settings::Mode::Screen) {
             m_realOverlay->setFullScreen(screen);
             m_kwin->loadExclude(); // full screen: the overlay must not feed back into the capture
@@ -593,9 +606,9 @@ void LiveFlow::startPrepared(const Settings &s, const NgxDllInfo &dll, const Win
             m_realOverlay->waitForTarget();
             // KDE's portal leaves the stream size out; the first frame has the window's real size.
             auto once = std::make_shared<QMetaObject::Connection>();
-            *once = connect(m_realSource.get(), &IFrameSource::frame, this, [this, once](QSharedPointer<QImage> img) {
+            *once = connect(m_realSource.get(), &IFrameSource::frame, this, [this, once](QSharedPointer<QImage> img, quint64, const GpuFrame &onCard) {
                 disconnect(*once);
-                if (m_kwin && img) m_kwin->loadFollow({}, img->size());
+                if (m_kwin && (img || onCard)) m_kwin->loadFollow({}, onCard ? onCard->size : img->size());
             });
         }
         run(m_realSource.get(), m_realWorker.get(), m_realOverlay.get(), mode);

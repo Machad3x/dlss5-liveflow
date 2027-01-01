@@ -81,7 +81,7 @@ signals:
 private:
     friend class TestLiveFlow;
     void setState(State s, const QString &msg = {});
-    void onFrame(QSharedPointer<QImage> img, quint64 ptsNs = 0);
+    void onFrame(QSharedPointer<QImage> img, quint64 ptsNs, const GpuFrame &onCard);
     void onResult(const QImage &img, float gpuMs);
     void prepareNext();
     void sendReady();
@@ -99,11 +99,16 @@ private:
     QPointer<IFrameSource> m_source;
     QPointer<INetWorker> m_worker;
     IOverlay *m_overlay = nullptr;
-    // captured at: steady_clock ns
-    struct Captured { QSharedPointer<QImage> img; qint64 at = 0; explicit operator bool() const { return !!img; } void reset() { img.reset(); } };
-    Captured m_pending, m_newest; // waiting to be prepared; the last one, taken or not: a still window sends no other after a pause
+    // In memory or, as a capture that stayed on the card, in tex; or (again) the one prepared last. at: when it was captured, steady_clock ns.
+    struct Captured {
+        QSharedPointer<QImage> img; GpuFrame tex; qint64 at = 0; bool again = false;
+        explicit operator bool() const { return img || tex || again; }
+        void reset() { *this = {}; }
+    };
+    Captured m_pending; // waiting to be prepared
+    QSharedPointer<QImage> m_newest; // the last one in memory, taken or not: a still window sends no other after a pause
     bool m_paused = false;
-    QSize m_lastSize;
+    QSize m_lastSize, m_captureSize; // given to the network last; of the capture that came from
     SceneCut m_sceneCut;
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
     std::unique_ptr<FrameAssist> m_assist;
@@ -138,6 +143,7 @@ private:
     QTimer m_aheadTimer; // starts the next prepare() just in time, so the frame it takes is a fresh one
     qint64 m_sentAt = 0;
     double m_turnMs = 0, m_prepMs = 0; // running means: network round trip and prepare()
+    bool m_onCard = false; // the last capture was
     int m_captured = 0; double m_sumPrep = 0, m_sumPost = 0, m_sumWait = 0; // since the last log line
     qint64 m_idleSince = -1; // ns: the network is free and no captured frame waits
     int m_resScale = 100;

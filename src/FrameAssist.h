@@ -24,12 +24,14 @@ public:
     // One upload and one submit per frame: the capture scaled to net (area average) is what motion is measured on;
     // toNet is that, or with a jitter the capture sampled at the moved pixel centres (DLSS SR), or the capture
     // itself at full size. mvec: RG16F current->previous motion (empty with no previous frame of this size).
+    // onCard: the capture as a dma-buf texture, instead of `capture`. Neither: the last capture once more.
     // pair: the size of the frames a generator will get (empty: none), to have pairMotion() for it from the same estimate.
-    bool prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, QSize pair = {});
+    bool prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, QSize pair = {},
+                 const GpuFrame &onCard = {});
     void setInterval(double seconds) { m_est.setInterval(seconds); } // between frames
     PairMotion pairMotion(bool oneBefore) const { const Pair &p = oneBefore ? m_pairPrev : m_pair; return p.have ? PairMotion{&p.back, &p.fwd} : PairMotion(); }
-    // What to show for the network's result. At the network's size: in + (net - in) * gain against the last frame given to prepare(), or the one before it when the next was
-    // prepared ahead; net as is when it cannot. At the capture's size (a Super Resolution took it there): what the gain
+    // What to show for the network's result. At the network's size: in + (net - in) * gain against the last frame given
+    // to prepare(), or the one before it when the next was prepared ahead; net as is when it cannot. At the capture's size (a Super Resolution took it there): what the gain
     // adds is measured at the network's size, or it would amplify what Super Resolution lost as well.
     // detail: a smaller result becomes the capture itself plus the network's change, at the capture's size.
     QImage gain(const QImage &net, float gain, bool oneBefore = false, bool detail = false);

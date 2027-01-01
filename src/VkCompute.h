@@ -42,6 +42,10 @@ public:
     // Between a texture and a shared buffer, handing the buffer over from and to the other device.
     void recordToShared(VkCommandBuffer cb, const VkTexture &t, const VkHostBuffer &b);
     void recordFromShared(VkCommandBuffer cb, const VkHostBuffer &b, const VkTexture &t);
+    // BGRA images of other programs of this card (the compositor's), as dma-bufs: the layouts it can read, none where it cannot...
+    QList<quint64> dmaBufModifiers() const;
+    bool importDmaBuf(VkTexture &t, QSize size, int fd, quint32 offset, quint32 stride, quint64 modifier); // ...one of them (fd stays the caller's)...
+    void recordFromDmaBuf(VkCommandBuffer cb, const VkTexture &from, const VkTexture &to); // ...and its copy into an RGBA texture of its size
     GpuFrame frame(QSize size); // null when out of memory; what it holds is left over from earlier use
     // Records into a one-shot command buffer, submits and waits.
     bool runOnce(const std::function<void(VkCommandBuffer)> &record);
@@ -93,6 +97,7 @@ private:
     VkHostBuffer m_staging, m_readback;
     Pipeline m_gain, m_compose, m_downscale, m_hud;
     PFN_vkGetMemoryFdKHR m_getMemoryFd = nullptr;
+    PFN_vkGetMemoryFdPropertiesKHR m_getFdProperties = nullptr; // null: no dma-bufs
     struct FramePool { QMutex mx; bool closed = false; QList<VkTexture> all, idle; };
     std::shared_ptr<FramePool> m_frames = std::make_shared<FramePool>();
 };
