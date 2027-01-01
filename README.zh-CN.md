@@ -128,7 +128,7 @@ makepkg -si
 **OptiScaler** 页面可将 [OptiScaler](https://github.com/optiscaler/OptiScaler) 安装到游戏中，让 DLSS 5 在游戏内运行，无需捕获屏幕。
 页面会列出 Steam 游戏及其横幅；其他游戏请使用**选择游戏文件夹**。
 
-- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**：Stable 或 Nightly，可自选内核与模型权重。它不包含
+- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**：Stable 或 Nightly，可选其他模型权重。其 INT8、FP8 和 NVFP4 内核未提供：它们需要 Proton 尚不具备的 NvAPI 函数。它不包含
   `nvngx_dlssnr.dll`，应用会下载您选择的版本，或使用自己已有的文件。
 - **[DLSS Unlocked](https://github.com/ShyVortex/dlss-unlocked)**：最新版本，自带该 DLL。
 

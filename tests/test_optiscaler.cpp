@@ -93,7 +93,7 @@ private slots:
         OptiRelease s = parseOptiRelease(release({"Optional-INT8-Kernels.zip", "Optional-Model-Weights.zip", "Optional-Vendor-Neutral-DLSS5-Forwarder.zip", "OptiScaler-F5-Setup.exe", "v0.1.43-Optiscaler-F5.zip"}), "f5", "stable");
         QVERIFY(s.ok); QCOMPARE(s.main.name, QString("v0.1.43-Optiscaler-F5.zip"));
         QStringList ids; for (const OptiPack &p : s.packs) if (p.fits(30)) ids << p.id;
-        QCOMPARE(ids, QStringList({"int8-rtx30", "weights", "fp8-rtx30"}));
+        QCOMPARE(ids, QStringList("weights")); // no kernel set: Proton cannot run them
         const QByteArray nightly = release({"Optional-Kernels-INT8-RTX30.zip", "Optional-Packs.json", "OptiScaler-DLSSNR-F5-v0.1.43-nightly-20261231-with-dlss-fg.zip"});
         OptiRelease n = parseOptiRelease(nightly, "f5", "nightly");
         QVERIFY(n.ok && n.packList.ok());
@@ -210,9 +210,9 @@ private slots:
         QCOMPARE(p.findChild<QLabel *>("optiState")->text(), QString("Without OptiScaler")); QVERIFY(!p.findChild<QPushButton *>("optiRemove")->isVisible());
         QVERIFY(p.findChild<QPushButton *>("optiInstall")->isEnabled()); QVERIFY(p.findChild<QWidget *>("optiPack_weights"));
         QVERIFY2(p.minimumSizeHint().width() <= 820 - 320 - 96, qPrintable(QString::number(p.minimumSizeHint().width()))); // the narrowest window, without its sidebar and margins
-        p.setCard(30); // the other cards' sets are not offered
+        p.setCard(50); // no kernel set is offered, whatever the card: Proton cannot run them
         auto pack = [&](const char *id) { for (auto *b : p.findChildren<QAbstractButton *>(QString("optiPack_") + id)) if (b->isVisible()) return b; return static_cast<QAbstractButton *>(nullptr); };
-        QTRY_VERIFY(!pack("nvfp4")); QVERIFY(pack("fp8-rtx30")->isEnabled());
+        QTRY_VERIFY(pack("weights")); QVERIFY(!pack("nvfp4") && !pack("fp8-rtx30"));
         QVERIFY2(p.minimumSizeHint().width() <= 820 - 320 - 96, qPrintable(QString::number(p.minimumSizeHint().width())));
         p.findChild<QAbstractButton *>("optiUnlocked")->click();
         QVERIFY(!p.findChild<QComboBox *>("optiRuntime")->isVisible()); // it brings the DLL

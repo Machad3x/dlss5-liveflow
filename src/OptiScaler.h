@@ -19,7 +19,9 @@ struct OptiPack {
     OptiFile file;    // none: what it needs is already in the main download
     QList<int> series; // RTX generations it runs on; empty: any
     bool kernels = false, base = false; // base: runs on files of wilsjo2's kernels (kOptiKernelBase)
-    bool fits(int rtx) const { return !rtx || series.isEmpty() || series.contains(rtx); }
+    // Not the kernel sets: their engine calls NvAPI_D3D12_CreateCuModule, CreateCuFunction and LaunchCuKernelChain,
+    // which Proton's dxvk-nvapi has not (0.9.3). OptiScaler then runs the DLL's own kernels.
+    bool fits(int rtx) const { return !kernels && (!rtx || series.isEmpty() || series.contains(rtx)); }
 };
 
 // "f5": janblade's OptiScaler F5 (channel "stable" or "nightly"); "unlocked": ShyVortex's DLSS Unlocked
