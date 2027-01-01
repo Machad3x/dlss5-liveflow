@@ -186,6 +186,32 @@ private slots:
         const double d = meanDiff(mid, at(5.5), QRect(30 + 110, 80, 12, 12));
         QVERIFY2(d < 25, qPrintable(QString("object box mean diff %1").arg(d)));
     }
+    void motionFromTheAssist() { // estimated once, with the network at half size: the frames come out as good as with FrameGen's own
+        QImage n(60, 30, QImage::Format_RGBA8888);
+        QRandomGenerator rng(11);
+        for (int y = 0; y < n.height(); y++) for (int x = 0; x < n.width(); x++) n.setPixelColor(x, y, QColor(rng.bounded(256), rng.bounded(256), rng.bounded(256)));
+        const QImage world = n.scaled(480, 240, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888);
+        auto at = [&](double i) { return world.copy(int(20 + 12 * i), 20, 320, 180); };
+        for (const QSize net : {QSize(160, 90), QSize(320, 180)}) {
+            FrameAssist fa; FrameGen own, given; QVERIFY(fa.init(vk) && own.init(vk) && given.init(vk));
+            QList<GpuFrame> a, b;
+            for (int i = 0; i < 6; i++) {
+                QImage to; QByteArray mv;
+                QVERIFY(fa.prepare(at(i), net, {}, i == 0, to, mv, {320, 180}));
+                QCOMPARE(mv.size(), i ? qsizetype(net.width() * net.height() * 4) : 0);
+                const PairMotion m = fa.pairMotion(false);
+                QCOMPARE(m.back != nullptr, i > 0);
+                if (i) QCOMPARE(m.back->size, QSize(320, 180));
+                const GpuFrame f = vk.frame({320, 180}); vk.upload(at(i), *f);
+                given.setMotion(m);
+                a = own.generateOnGpu(f, 1, 1 / 30.0, false); b = given.generateOnGpu(f, 1, 1 / 30.0, false);
+            }
+            QCOMPARE(a.size(), 1); QCOMPARE(b.size(), 1);
+            const QRect in(40, 20, 240, 140);
+            const double da = meanDiff(vk.download(*a[0]), at(4.5), in), db = meanDiff(vk.download(*b[0]), at(4.5), in);
+            QVERIFY2(db < 4 && db < da + 1, qPrintable(QString("own %1, given %2").arg(da).arg(db)));
+        }
+    }
     void tEndpoints() {
         const QImage a = square(50), b = square(82);
         const double d0 = meanDiff(frameAt(a, b, 0.0f), a, a.rect()), d1 = meanDiff(frameAt(a, b, 1.0f), b, b.rect());

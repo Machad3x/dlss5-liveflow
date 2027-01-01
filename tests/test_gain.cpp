@@ -3,6 +3,8 @@
 #include "SharedMemory.h"
 #include "VkCompute.h"
 #include <QPainter>
+#include <sys/mman.h>
+#include <unistd.h>
 
 class TestGain : public QObject {
     Q_OBJECT
@@ -53,6 +55,63 @@ private slots:
                 QVERIFY(qAbs(a.red() - b.red()) <= 2 && qAbs(a.green() - b.green()) <= 2 && qAbs(a.blue() - b.blue()) <= 2);
             }
         }
+    }
+    static QImage brighter(QImage i, int by) {
+        for (int y = 0; y < i.height(); y++) for (int x = 0; x < i.width(); x++) { const QColor c = i.pixelColor(x, y); i.setPixelColor(x, y, QColor(c.red() + by, c.green() + by, c.blue() + by)); }
+        return i;
+    }
+    static QImage soft(const QImage &i) { return i.scaled(i.size() / 2, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).scaled(i.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGBA8888); }
+    static QImage midGrey(QSize s) { QImage i = noise(s, 9); for (int y = 0; y < s.height(); y++) for (int x = 0; x < s.width(); x++) { const int v = 90 + qRed(i.pixel(x, y)) / 4; i.setPixelColor(x, y, QColor(v, v, v)); } return i; }
+    static double apart(const QImage &a, const QImage &b) {
+        double s = 0; for (int y = 0; y < a.height(); y++) for (int x = 0; x < a.width(); x++) s += qAbs(qRed(a.pixel(x, y)) - qRed(b.pixel(x, y)));
+        return s / (a.width() * a.height());
+    }
+    void gainOverSuperResolution() { // the gain is for what the network changed, not for what Super Resolution lost
+        FrameAssist fa; QVERIFY(fa.init(vk));
+        const QImage cap = midGrey({64, 48});
+        QImage to; QByteArray mv; QVERIFY(fa.prepare(cap, {32, 24}, {}, true, to, mv));
+        const QImage lifted = fa.gain(brighter(cap, 20), 1.8f), want = brighter(cap, 36);
+        QVERIFY2(apart(lifted, want) < 1.5, qPrintable(QString::number(apart(lifted, want))));
+        const QImage sr = soft(cap), out = fa.gain(sr, 1.8f); // no change by the network, a softer picture
+        QVERIFY(apart(sr, cap) > 5);
+        QVERIFY2(apart(out, cap) < apart(sr, cap) * 1.3, // against the capture it was 1.8 times the loss
+                  qPrintable(QString("%1 %2").arg(apart(out, cap)).arg(apart(sr, cap))));
+        QCOMPARE(vk.download(*fa.gainOnGpu(sr, 1.8f)), out);
+        const GpuFrame onCard = vk.frame(sr.size()); vk.upload(sr, *onCard);
+        QCOMPARE(vk.download(*fa.gainOnGpu(onCard, 1.8f)), out);
+        QCOMPARE(fa.gain(sr, 1.0f), sr);
+    }
+    void originalDetail() { // a small result: the capture itself, plus the change
+        FrameAssist fa; QVERIFY(fa.init(vk));
+        const QImage cap = midGrey({64, 48});
+        QImage small; QByteArray mv; QVERIFY(fa.prepare(cap, {32, 24}, {}, true, small, mv));
+        QCOMPARE(fa.gain(small, 1.8f, false, true), cap); // nothing changed: not a pixel
+        const QImage out = fa.gain(brighter(small, 20), 1.0f, false, true);
+        QCOMPARE(out.size(), cap.size());
+        QVERIFY2(apart(out, brighter(cap, 20)) < 1, qPrintable(QString::number(apart(out, brighter(cap, 20)))));
+        QCOMPARE(vk.download(*fa.gainOnGpu(brighter(small, 20), 1.0f, false, true)), out);
+        QImage next; QVERIFY(fa.prepare(brighter(cap, 40), {32, 24}, {}, false, next, mv)); // prepared ahead
+        QCOMPARE(fa.gain(small, 1.8f, true, true), cap);
+    }
+    void captureOnTheCard() { // a compositor's dma-buf gives the network the same picture as the capture through memory
+        if (!vk.dmaBufModifiers().contains(0)) QSKIP("only a linear image can be written from here, and this driver or test run has none");
+        const QImage cap = noise({64, 48}, 5), bgra = cap.convertToFormat(QImage::Format_ARGB32);
+        const int fd = memfd_create("dmabuf", 0); // a software Vulkan maps it like the real thing
+        QCOMPARE(::write(fd, bgra.constBits(), size_t(bgra.sizeInBytes())), bgra.sizeInBytes());
+        auto tex = std::make_shared<VkTexture>();
+        QVERIFY(vk.importDmaBuf(*tex, cap.size(), fd, 0, quint32(bgra.bytesPerLine()), 0));
+        ::close(fd);
+        for (const QSize net : {cap.size(), QSize(40, 30)}) {
+            FrameAssist a, b; QVERIFY(a.init(vk) && b.init(vk));
+            QImage viaMemory, onCard; QByteArray mv;
+            QVERIFY(a.prepare(cap, net, {}, true, viaMemory, mv));
+            QVERIFY(b.prepare({}, net, {}, true, onCard, mv, {}, tex));
+            QCOMPARE(onCard, viaMemory);
+            QImage again; QVERIFY(b.prepare({}, net, {}, true, again, mv)); // a still window after a pause: no buffer to read from
+            QCOMPARE(again, viaMemory);
+            QCOMPARE(vk.download(*b.gainOnGpu(onCard, 1.8f)), vk.download(*a.gainOnGpu(viaMemory, 1.8f)));
+        }
+        vk.destroyTexture(*tex);
     }
     void sharedBetweenDevices() { // DLSS FG runs on a device of its own
         VkCompute other; QString e; QVERIFY(other.init(&e));

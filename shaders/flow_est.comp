@@ -13,8 +13,8 @@
 // PASS_FILL    level 0: a texel whose motion fails the round trip (no partner: being covered or
 //              uncovered) takes the motion of the most alike consistent texel found outward in 8
 //              directions, the same surface by its colour, which keeps moving as it did
-// PASS_OUT     level 0 to the frame size, each pixel choosing among the 4 nearest motions the one that
-//              matches best there (motion edges follow image edges); keeps level 0 for the next pair
+// PASS_OUT     level 0 to the size of the frames bound (the one estimated at or another), each pixel choosing among
+//              the 4 nearest motions the one that matches best there (motion edges follow image edges)
 layout(local_size_x = 8, local_size_y = 8) in;
 
 layout(binding = 0, rgba8) uniform readonly image2D uFramePrev;
@@ -30,11 +30,12 @@ layout(binding = 9, rg16f) uniform image2D uOutBack;
 layout(binding = 10, rg16f) uniform image2D uOutFwd;
 
 layout(push_constant) uniform P {
-    ivec2 size;      // the level worked on (PASS_OUT: the frame)
+    ivec2 size;      // the level worked on (PASS_OUT: the output)
     int radius;      // PASS_SEARCH
     int step;        // PASS_REFINE: neighbour distance
     int ratio;       // frame / level 0
-    int flags;       // 1: sub-pixel nudges, 2: history valid, 4: settle, 8: wide search where nothing fits; >> 4: the level (history is level 0)
+    int flags;       // PASS_OUT: 1 writes back only. Else 1: sub-pixel nudges, 2: history valid, 4: settle, 8: wide search where nothing fits; >> 4: the level (history is level 0)
+    vec2 scale;      // PASS_OUT: output pixels per texel of level 0
 } p;
 
 const float kCap = 0.25;      // a sample's miss counts at most this much (occlusions, specular)
@@ -230,21 +231,21 @@ void main() {
     imageStore(uFlowOut, x, outv);
 
 #elif defined(PASS_OUT)
-    // x: a frame pixel. Level 0 is p.ratio times smaller; its size is imageSize(uFlowIn).
+    // x: an output pixel. Level 0 is p.scale times smaller; its size is imageSize(uFlowIn).
+    int dirs = (p.flags & 1) != 0 ? 1 : 2;
     ivec2 ls = imageSize(uFlowIn);
-    if (all(lessThan(x, ls))) imageStore(uHistory, x, imageLoad(uFlowIn, x));
-    if (p.ratio == 1) {
+    if (p.scale == vec2(1.0)) {
         vec4 f = imageLoad(uFlowIn, x);
-        imageStore(uOutBack, x, vec4(f.xy, 0.0, 0.0)); imageStore(uOutFwd, x, vec4(f.zw, 0.0, 0.0));
+        imageStore(uOutBack, x, vec4(f.xy, 0.0, 0.0)); if (dirs == 2) imageStore(uOutFwd, x, vec4(f.zw, 0.0, 0.0));
         return;
     }
-    vec2 lq = (vec2(x) + 0.5) / float(p.ratio) - 0.5;
+    vec2 lq = (vec2(x) + 0.5) / p.scale - 0.5;
     ivec2 i0 = clamp(ivec2(floor(lq)), ivec2(0), ls - 1), i1 = min(i0 + 1, ls - 1);
     ivec2 cands[4] = ivec2[4](i0, ivec2(i1.x, i0.y), ivec2(i0.x, i1.y), i1);
-    for (int dir = 0; dir < 2; dir++) {
+    for (int dir = 0; dir < dirs; dir++) {
         vec2 best = vec2(0.0); float bc = 1e9;
         for (int k = 0; k < 4; k++) {
-            vec2 v = pick(imageLoad(uFlowIn, cands[k]), dir) * float(p.ratio);
+            vec2 v = pick(imageLoad(uFlowIn, cands[k]), dir) * p.scale;
             float c = 0.0;
             for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++) {

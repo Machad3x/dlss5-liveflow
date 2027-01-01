@@ -11,8 +11,9 @@ struct FakeSource : IFrameSource {
     bool closed = false;
     void close() override { closed = true; }
     void push(QSize s, QColor c = Qt::black) {
-        auto img = QSharedPointer<QImage>::create(s, QImage::Format_RGBA8888); img->fill(c); emit frame(img, 0);
+        auto img = QSharedPointer<QImage>::create(s, QImage::Format_RGBA8888); img->fill(c); emit frame(img, pts);
     }
+    quint64 pts = 0;
 };
 struct FakeWorker : INetWorker {
     bool inFlight = false, stopped = false; QList<bool> resets; QImage last; QSize out;
@@ -71,6 +72,7 @@ private slots:
         w.respond(); lf.setResScale(100);
         src.push({1000, 500}); QCoreApplication::processEvents();
         QCOMPARE(w.out, QSize(1000, 500)); // DLAA: DLSS SR at 1:1, as anti-aliasing
+        QVERIFY(w.jitter.isNull()); // sampled between pixels, the frame would only get softer
     }
     void anrUpscalesInTheApp() { // the network's process is not asked for the full size, but gets the jittered frame
         FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
@@ -78,6 +80,40 @@ private slots:
         lf.run(&src, &w, &ov);
         src.push({1000, 500}); QCoreApplication::processEvents();
         QCOMPARE(w.last.size(), QSize(500, 250)); QVERIFY(w.out.isEmpty()); QVERIFY(!w.jitter.isNull());
+    }
+    void originalDetailInTheApp() { // neither the full size nor the jitter: the app adds the change to the capture
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.setResScale(50); lf.setUpscaler(true, "detail");
+        lf.run(&src, &w, &ov);
+        src.push({1000, 500}); QCoreApplication::processEvents();
+        QCOMPARE(w.last.size(), QSize(500, 250)); QVERIFY(w.out.isEmpty()); QVERIFY(w.jitter.isNull());
+    }
+    void pausedOutOfSight() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf; QSignalSpy said(&lf, &LiveFlow::pausedChanged);
+        lf.setPaused(true); QVERIFY(!lf.paused()); // nothing runs
+        lf.run(&src, &w, &ov);
+        src.push({100, 100}, Qt::red); w.respond();
+        QCOMPARE(w.resets, QList<bool>{true});
+        lf.setPaused(true); lf.setPaused(true); QCOMPARE(said.size(), 1);
+        src.push({100, 100}, Qt::green); src.push({100, 100}, Qt::blue);
+        QCOMPARE(w.resets.size(), 1); // the network rests
+        lf.setPaused(false);
+        QCOMPARE(w.resets, (QList<bool>{true, true})); // the newest frame, with the history started over
+        QCOMPARE(w.last.pixelColor(5, 5), QColor(Qt::blue));
+        w.respond(); lf.setPaused(true); lf.setPaused(false); // a still window sent no frame meanwhile
+        QCOMPARE(w.resets.size(), 3); QCOMPARE(w.last.pixelColor(5, 5), QColor(Qt::blue));
+        lf.setPaused(true); w.respond(); QCOMPARE(w.resets.size(), 3); // one was in the network
+        lf.stop(); QVERIFY(!lf.paused());
+    }
+    void latencyFromTheCapture() {
+        FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;
+        lf.run(&src, &w, &ov);
+        src.pts = quint64(std::chrono::steady_clock::now().time_since_epoch().count()) - 200000000; // captured 200 ms ago
+        src.push({100, 100}); w.respond();
+        QVERIFY2(lf.m_latencyMs >= 200 && lf.m_latencyMs < 1000, qPrintable(QString::number(lf.m_latencyMs)));
+        src.pts = 0; // no time given: from its arrival
+        src.push({100, 100}); w.respond();
+        QVERIFY2(lf.m_latencyMs < 150, qPrintable(QString::number(lf.m_latencyMs)));
     }
     void jitterWithUpscaler() {
         FakeSource src; FakeWorker w; FakeOverlay ov; LiveFlow lf;

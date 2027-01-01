@@ -90,6 +90,8 @@ makepkg -si
 - **单个窗口**(默认):效果跟随窗口,并会出现在 Sunshine/OBS 中。
 - **整个屏幕**:效果覆盖屏幕,但不会出现在录屏或直播中。
 
+所选窗口不在最前面时,效果会隐藏,神经网络也会暂停,把显卡让出来。
+
 ### Super Resolution
 
 | 分辨率 | 占窗口尺寸的比例 |
@@ -105,6 +107,7 @@ makepkg -si
 - **NVIDIA DLSS SR**(默认):首次使用时,应用会从 [NVIDIA 的公开 SDK](https://github.com/NVIDIA/DLSS) 下载该文件(约 60 MB)。
 - **ANR SR**(实验性):来自 [Apex Neural Rendering](https://github.com/apex-compute/ANR)。首次使用时,应用会下载其 SDK(约 56 MB),
   或使用“下载”文件夹中的 `anr-sdk-linux-x64-0.2.1.tar.gz`。其作者仅允许用于单机和离线游戏。
+- **原始细节**(实验性):保留游戏自身的图像,只叠加神经网络带来的变化,因此原图不会变模糊。无需下载。
 
 - **自动 (GPU)** 默认开启,会根据显卡的代际选择神经网络模型、分辨率和 SR 模型。手动选择其中任意一项都会将其关闭。
 - **SR 模型**(仅 DLSS SR):自动模式遵循 NVIDIA(质量与平衡用 K,性能用 M,超级性能用 L)。也可以固定为 J、K、L 或 M。

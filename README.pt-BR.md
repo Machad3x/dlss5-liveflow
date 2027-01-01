@@ -90,6 +90,8 @@ O **Menu**, no canto inferior esquerdo, tem o Sobre e **Salvar predefinição pa
 - **Janela específica** (padrão): o efeito acompanha a janela e aparece no Sunshine/OBS.
 - **Tela inteira**: o efeito cobre a tela, mas não aparece em gravações nem no streaming.
 
+Enquanto a janela escolhida não está na frente, o efeito some e a rede pausa, deixando a placa livre.
+
 ### Super Resolution
 
 | Resolução | Parte do tamanho da janela |
@@ -106,6 +108,8 @@ Com o **Upscaling** desligado, a rede roda no tamanho da janela. **Upscaler** es
   [SDK público da NVIDIA](https://github.com/NVIDIA/DLSS).
 - **ANR SR** (experimental): do [Apex Neural Rendering](https://github.com/apex-compute/ANR). Na primeira vez, o app baixa o SDK dele (~56 MB)
   ou usa o `anr-sdk-linux-x64-0.2.1.tar.gz` da sua pasta Downloads. Os autores só permitem jogos de um jogador e offline.
+- **Detalhe original** (experimental): mantém a imagem do próprio jogo e soma só o que a rede mudou, então nada do original
+  perde nitidez. Não baixa nada.
 
 - **Auto (GPU)**, ligado por padrão, escolhe o modelo da rede, a resolução e o modelo SR para a geração da sua placa.
   Escolher qualquer um deles à mão o desliga.

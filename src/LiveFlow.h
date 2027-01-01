@@ -51,8 +51,9 @@ public:
     LookParams params() const { return m_params; }
     void setPasses(int n) { m_passes = qBound(1, n, 3); } // live: goes with every frame
     void setResScale(int percent) { m_resScale = qBound(25, percent, 100); } // live; the overlay scales the result back up
-    // The result goes back to the capture's size: by DLSS SR, which the worker must have, or here by ANR SR (start() opens it).
-    void setUpscaler(bool on, const QString &engine = "dlss") { m_upscaler = on; m_anrUpscaler = on && engine == "anr"; }
+    // The result goes back to the capture's size: by DLSS SR, which the worker must have, or here: by ANR SR (start()
+    // opens it), or with "detail" as the capture itself plus the change the network made.
+    void setUpscaler(bool on, const QString &engine = "dlss") { m_upscaler = on; m_anrUpscaler = on && engine == "anr"; m_detail = on && engine == "detail"; }
     int passes() const { return m_passes; }
     // Motion, gain and FLOW MFG on this device (start() does it; tools running run() directly may too).
     // False, with why: ANR SR was chosen and cannot run here.
@@ -63,6 +64,8 @@ public:
     void setFrameGenEngine(const QString &engine) { if (engine != m_fgEngine) { m_fgEngine = engine; m_gen.reset(); } }
     void setHud(const Settings &s) { m_hudOn = s.hudOn(); m_hudFps = s.hudFps; m_hudFrame = s.hudFrameTime; m_hudNet = s.hudNet; m_hudLat = s.hudLatency; if (!m_hudOn) { m_hudImg = {}; m_hudFpsHist.clear(); } } // stats over the video
     State state() const { return m_state; }
+    void setPaused(bool on); // nothing shows (the game is not in front): the network rests, the capture goes on
+    bool paused() const { return m_paused; }
     bool nextReady() const { return m_ready != nullptr; } // a frame is prepared and waits for the network
     bool preparingAnr() const { return m_preparingAnr; } // part of Starting
     // Changing to this generator while running would hold the picture back for seconds: start again instead.
@@ -71,13 +74,14 @@ public:
 signals:
     void stateChanged(LiveFlow::State state, QString message);
     void stats(double fps, double netMs, QSize size, double shownFps); // the last second; shownFps counts the generated frames too
+    void pausedChanged(bool paused);
     void restoreTokenChanged(QByteArray token);
     void notice(QString message); // what the user should know while Live Flow keeps running; empty: nothing (any more)
     void targetClass(QString resourceClass); // window mode: the captured window's class, for per-game presets
 private:
     friend class TestLiveFlow;
     void setState(State s, const QString &msg = {});
-    void onFrame(QSharedPointer<QImage> img);
+    void onFrame(QSharedPointer<QImage> img, quint64 ptsNs, const GpuFrame &onCard);
     void onResult(const QImage &img, float gpuMs);
     void prepareNext();
     void sendReady();
@@ -95,8 +99,16 @@ private:
     QPointer<IFrameSource> m_source;
     QPointer<INetWorker> m_worker;
     IOverlay *m_overlay = nullptr;
-    QSharedPointer<QImage> m_pending;
-    QSize m_lastSize;
+    // In memory or, as a capture that stayed on the card, in tex; or (again) the one prepared last. at: when it was captured, steady_clock ns.
+    struct Captured {
+        QSharedPointer<QImage> img; GpuFrame tex; qint64 at = 0; bool again = false;
+        explicit operator bool() const { return img || tex || again; }
+        void reset() { *this = {}; }
+    };
+    Captured m_pending; // waiting to be prepared
+    QSharedPointer<QImage> m_newest; // the last one in memory, taken or not: a still window sends no other after a pause
+    bool m_paused = false;
+    QSize m_lastSize, m_captureSize; // given to the network last; of the capture that came from
     SceneCut m_sceneCut;
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
     std::unique_ptr<FrameAssist> m_assist;
@@ -123,17 +135,19 @@ private:
     void setRefresh(const QScreen *screen);
     int m_fgMult = 1, m_shownFrames = 0, m_passes = 1;
     // One frame on its way to the network. With a GPU the next one is prepared while the network works on this one.
-    struct Prepared { QImage toNet; QByteArray mvec; QSize net, out, full; QPointF jitter; bool reset = false; double ms = 0; qint64 takenAt = 0; quint64 seq = 0; };
+    struct Prepared { QImage toNet; QByteArray mvec; QSize net, out, full; QPointF jitter; bool reset = false; double ms = 0; qint64 capturedAt = 0; quint64 seq = 0; };
     std::shared_ptr<Prepared> m_ready, m_inFlight; // prepared and waiting for the network; in the network
+    quint64 m_genSeq = 0; // the last of them the generator got (GPU thread)
     quint64 m_prepSeq = 0; // frames handed to FrameAssist::prepare()
     bool m_ahead = true; // LF_SERIAL=1: one step at a time, to compare
     QTimer m_aheadTimer; // starts the next prepare() just in time, so the frame it takes is a fresh one
     qint64 m_sentAt = 0;
     double m_turnMs = 0, m_prepMs = 0; // running means: network round trip and prepare()
+    bool m_onCard = false; // the last capture was
     int m_captured = 0; double m_sumPrep = 0, m_sumPost = 0, m_sumWait = 0; // since the last log line
     qint64 m_idleSince = -1; // ns: the network is free and no captured frame waits
     int m_resScale = 100;
-    bool m_upscaler = false, m_anrUpscaler = false;
+    bool m_upscaler = false, m_anrUpscaler = false, m_detail = false;
     int m_jitterIndex = 0;
     QSize m_maxNet{2560, 1440};
     QThreadPool m_gpuPool; // one thread

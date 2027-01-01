@@ -91,6 +91,8 @@ that game is captured.
 - **Single window** (default): the effect follows the window and shows up in Sunshine/OBS.
 - **Whole screen**: the effect covers the screen but does not show up in recordings or streaming.
 
+While the chosen window is not in front, the effect is hidden and the network pauses, leaving the card free.
+
 ### Super Resolution
 
 | Resolution | Share of the window's size |
@@ -107,6 +109,8 @@ With **Upscaling** off, the network runs at the window's size. **Upscaler** choo
   the first time.
 - **ANR SR** (experimental): from [Apex Neural Rendering](https://github.com/apex-compute/ANR). The app downloads its SDK (~56 MB) the first time,
   or uses `anr-sdk-linux-x64-0.2.1.tar.gz` from your Downloads folder. Its authors allow single-player and offline games only.
+- **Original detail** (experimental): keeps the game's own image and adds only what the network changed, so nothing of the original
+  gets softer. Downloads nothing.
 
 - **Auto (GPU)**, on by default, picks the network's model, the resolution and the SR model for your card's
   generation. Choosing any of them by hand turns it off.

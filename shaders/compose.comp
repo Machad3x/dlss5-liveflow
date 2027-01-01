@@ -1,0 +1,27 @@
+#version 450
+// A change seen at a smaller size, put onto a full-size picture: out = base + (after - before) * amount.
+// Only the change is stretched (Catmull-Rom), so the base keeps every detail of its own.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(binding = 0, rgba8) uniform readonly image2D uBase;
+layout(binding = 1, rgba8) uniform readonly image2D uAfter;
+layout(binding = 2, rgba8) uniform readonly image2D uBefore; // uAfter's size
+layout(binding = 3, rgba8) uniform writeonly image2D uOut;   // uBase's size
+layout(push_constant) uniform P { float amount; } p;
+vec4 weights(float t) {
+    float a = t * t, b = a * t;
+    return vec4(-0.5 * b + a - 0.5 * t, 1.5 * b - 2.5 * a + 1.0, -1.5 * b + 2.0 * a + 0.5 * t, 0.5 * b - 0.5 * a);
+}
+void main() {
+    ivec2 x = ivec2(gl_GlobalInvocationID.xy), s = imageSize(uOut), ls = imageSize(uAfter);
+    if (any(greaterThanEqual(x, s))) return;
+    vec2 q = (vec2(x) + 0.5) * vec2(ls) / vec2(s) - 0.5, f = fract(q);
+    ivec2 i = ivec2(floor(q)) - 1;
+    vec4 wx = weights(f.x), wy = weights(f.y);
+    vec3 change = vec3(0.0);
+    for (int y = 0; y < 4; y++)
+        for (int k = 0; k < 4; k++) {
+            ivec2 n = clamp(i + ivec2(k, y), ivec2(0), ls - 1);
+            change += wx[k] * wy[y] * (imageLoad(uAfter, n).rgb - imageLoad(uBefore, n).rgb);
+        }
+    imageStore(uOut, x, vec4(clamp(imageLoad(uBase, x).rgb + change * p.amount, 0.0, 1.0), 1.0));
+}
