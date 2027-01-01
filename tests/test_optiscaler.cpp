@@ -200,6 +200,10 @@ private slots:
         QCOMPARE(p.findChild<QLabel *>("optiState")->text(), QString("Without OptiScaler")); QVERIFY(!p.findChild<QPushButton *>("optiRemove")->isVisible());
         QVERIFY(p.findChild<QPushButton *>("optiInstall")->isEnabled()); QVERIFY(p.findChild<QWidget *>("optiPack_weights"));
         QVERIFY2(p.minimumSizeHint().width() <= 820 - 320 - 96, qPrintable(QString::number(p.minimumSizeHint().width()))); // the narrowest window, without its sidebar and margins
+        p.setCard(30); // the other cards' sets are shown, but cannot be picked
+        auto pack = [&](const char *id) { for (auto *b : p.findChildren<QAbstractButton *>(QString("optiPack_") + id)) if (b->isVisible()) return b; return static_cast<QAbstractButton *>(nullptr); };
+        QTRY_VERIFY(pack("nvfp4") && !pack("nvfp4")->isEnabled()); QVERIFY(pack("fp8-rtx30")->isEnabled());
+        QVERIFY2(p.minimumSizeHint().width() <= 820 - 320 - 96, qPrintable(QString::number(p.minimumSizeHint().width())));
         p.findChild<QAbstractButton *>("optiUnlocked")->click();
         QVERIFY(!p.findChild<QComboBox *>("optiRuntime")->isVisible()); // it brings the DLL
         p.findChild<QPushButton *>("optiBack")->click();

@@ -52,6 +52,7 @@ int main(int argc, char **argv) {
         const auto games = findSteamGames();
         w.showPage(MainWindow::InGame);
         if (!games.isEmpty()) w.findChild<OptiPanel *>()->openGame(games[0]);
+        if (const int rtx = qEnvironmentVariableIntValue("LF_RTX")) QTimer::singleShot(150, &w, [&w, rtx] { w.findChild<OptiPanel *>()->setCard(rtx); });
     } else w.showPage(page.toInt());
     grab(&w);
     const int r = app.exec();

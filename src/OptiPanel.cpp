@@ -198,6 +198,11 @@ OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
     refresh();
 }
 
+void OptiPanel::setCard(int rtx) {
+    m_rtx = rtx;
+    if (m_game->isVisible()) showRelease();
+}
+
 void OptiPanel::showEvent(QShowEvent *e) {
     QWidget::showEvent(e);
     if (m_scanned) return;
@@ -205,8 +210,7 @@ void OptiPanel::showEvent(QShowEvent *e) {
     QPointer<OptiPanel> guard(this);
     detectGpuArchOnce([this, guard](unsigned arch) {
         if (!guard) return;
-        m_rtx = arch == 0x160 ? 20 : arch == 0x170 ? 30 : arch == 0x190 ? 40 : arch == 0x1B0 ? 50 : 0;
-        if (m_game->isVisible()) showRelease();
+        setCard(arch == 0x160 ? 20 : arch == 0x170 ? 30 : arch == 0x190 ? 40 : arch == 0x1B0 ? 50 : 0);
     });
     lookAtAppDll([this, guard] { if (guard && m_game->isVisible()) showRelease(); });
 }
@@ -328,18 +332,19 @@ void OptiPanel::showRelease() {
     const QJsonArray had = same ? m_installed.value("packs").toArray() : QJsonArray();
     bool base = false;
     for (const OptiPack &p : m_rel.packs) {
-        if (!p.fits(m_rtx)) continue;
+        const bool fits = p.fits(m_rtx); // another card's is shown all the same: the release has it, and its absence reads as a fault
         auto *t = new Toggle; t->setObjectName("optiPack_" + p.id); t->setAccessibleName(p.name);
-        t->setChecked(had.contains(p.id));
+        t->setChecked(fits && had.contains(p.id)); t->setEnabled(fits);
         connect(t, &QCheckBox::toggled, this, &OptiPanel::refresh);
         auto *row = new QWidget; auto *h = new QHBoxLayout(row); h->setContentsMargins(0, 4, 0, 4); h->setSpacing(16);
-        auto *name = new QLabel(p.name); name->setBuddy(t);
+        auto *name = new QLabel(p.name); name->setBuddy(t); name->setEnabled(fits);
         h->addWidget(t); h->addWidget(name);
-        if (p.file.ok()) h->addWidget(textLabel(bytes(p.file.size), "note"));
+        const QString about = !fits ? tr("Does not run on RTX %1").arg(m_rtx) : p.file.ok() ? bytes(p.file.size) : source() == "f5" ? tr("Comes with OptiScaler") : QString();
+        if (!about.isEmpty()) h->addWidget(textLabel(about, "note"));
         h->addStretch(1);
         m_packs->addWidget(row); row->show();
         m_packChecks << std::pair{p, t};
-        base |= p.base;
+        base |= fits && p.base;
     }
     m_packsTitle->setText(f5 ? tr("Optional kernels and weights") : tr("Optional parts"));
     m_packsTitle->setVisible(!m_packChecks.isEmpty());
@@ -380,7 +385,7 @@ void OptiPanel::refresh() {
     m_size->setText(size ? tr("Downloads %1. Close the game first.").arg(bytes(size)) : tr("Already downloaded. Close the game first."));
     m_size->setVisible(!busy && m_rel.ok);
     for (QWidget *w : {static_cast<QWidget *>(m_exeDir), static_cast<QWidget *>(m_f5), static_cast<QWidget *>(m_proxy), static_cast<QWidget *>(m_sourceF5), static_cast<QWidget *>(m_sourceUnlocked)}) w->setEnabled(!busy);
-    for (const auto &[pack, toggle] : m_packChecks) toggle->setEnabled(!busy);
+    for (const auto &[pack, toggle] : m_packChecks) toggle->setEnabled(!busy && pack.fits(m_rtx));
     m_done->setVisible(have && !busy);
     m_options->setText(optiLaunchOptions(m_installed.value("proxy").toString(), m_installed.value("packs").toArray().contains("repatch")));
     m_steam->setVisible(!m_current.appId.isEmpty());

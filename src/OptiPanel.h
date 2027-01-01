@@ -26,6 +26,7 @@ public:
     explicit OptiPanel(QWidget *parent = nullptr);
     void setGames(const QList<SteamGame> &games); // what the scan found
     void openGame(const SteamGame &game);
+    void setCard(int rtx); // the card's generation, 20 to 50; 0: not known
 protected:
     void showEvent(QShowEvent *) override; // the first time, looks for the games
     void resizeEvent(QResizeEvent *) override;
