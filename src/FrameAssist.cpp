@@ -30,7 +30,7 @@ bool FrameAssist::init(VkCompute &vk) {
     return m_est.init(vk);
 }
 
-bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec) {
+bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec, const GpuFrame &onCard) {
     mvec.clear();
     if (net != m_cur.size) reset = true;
     std::swap(m_prev, m_cur); // the last frame becomes prev
@@ -42,14 +42,15 @@ bool FrameAssist::prepare(const QImage &capture, QSize net, std::optional<QPoint
         m_vk->destroyTexture(t);
         return m_vk->createTexture(t, s, f);
     };
-    if (!m_vk->stageUpload(capture, m_full) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
+    if (!(onCard ? ensure(m_full, onCard->size, VK_FORMAT_R8G8B8A8_UNORM) : m_vk->stageUpload(capture, m_full)) || !ensure(m_cur, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
     if (jitter && !ensure(m_jit, net, VK_FORMAT_R8G8B8A8_UNORM)) return false;
     const bool estimate = havePrev && m_prev.size == net;
     if (estimate && (!ensure(m_mv, net, VK_FORMAT_R16G16_SFLOAT) || !m_est.resize(net))) return false;
-    const bool readImage = jitter || net != capture.size();
+    const bool readImage = jitter || onCard || net != capture.size();
     bool readMv = false, readImg = false;
     if (!m_vk->runOnce([&](VkCommandBuffer cb) {
-            m_vk->recordUpload(cb, m_full);
+            if (onCard) m_vk->recordFromDmaBuf(cb, *onCard, m_full);
+            else m_vk->recordUpload(cb, m_full);
             m_vk->downscale(cb, m_full, m_cur, jitter ? &m_jit : nullptr, jitter.value_or(QPointF()));
             if (estimate) { m_est.run(cb, m_prev, m_cur, m_mv); readMv = m_vk->recordDownload(cb, m_mv); }
             if (readImage) readImg = m_vk->recordDownload(cb, jitter ? m_jit : m_cur, &m_imageBack);

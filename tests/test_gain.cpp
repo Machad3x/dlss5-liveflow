@@ -3,6 +3,8 @@
 #include "SharedMemory.h"
 #include "VkCompute.h"
 #include <QPainter>
+#include <sys/mman.h>
+#include <unistd.h>
 
 class TestGain : public QObject {
     Q_OBJECT
@@ -53,6 +55,24 @@ private slots:
                 QVERIFY(qAbs(a.red() - b.red()) <= 2 && qAbs(a.green() - b.green()) <= 2 && qAbs(a.blue() - b.blue()) <= 2);
             }
         }
+    }
+    void captureOnTheCard() { // a compositor's dma-buf gives the network the same picture as the capture through memory
+        if (!vk.dmaBufModifiers().contains(0)) QSKIP("only a linear image can be written from here, and this driver or test run has none");
+        const QImage cap = noise({64, 48}, 5), bgra = cap.convertToFormat(QImage::Format_ARGB32);
+        const int fd = memfd_create("dmabuf", 0); // a software Vulkan maps it like the real thing
+        QCOMPARE(::write(fd, bgra.constBits(), size_t(bgra.sizeInBytes())), bgra.sizeInBytes());
+        auto tex = std::make_shared<VkTexture>();
+        QVERIFY(vk.importDmaBuf(*tex, cap.size(), fd, 0, quint32(bgra.bytesPerLine()), 0));
+        ::close(fd);
+        for (const QSize net : {cap.size(), QSize(40, 30)}) {
+            FrameAssist a, b; QVERIFY(a.init(vk) && b.init(vk));
+            QImage viaMemory, onCard; QByteArray mv;
+            QVERIFY(a.prepare(cap, net, {}, true, viaMemory, mv));
+            QVERIFY(b.prepare({}, net, {}, true, onCard, mv, tex));
+            QCOMPARE(onCard, viaMemory);
+            QCOMPARE(vk.download(*b.gainOnGpu(onCard, 1.8f)), vk.download(*a.gainOnGpu(viaMemory, 1.8f)));
+        }
+        vk.destroyTexture(*tex);
     }
     void sharedBetweenDevices() { // DLSS FG runs on a device of its own
         VkCompute other; QString e; QVERIFY(other.init(&e));

@@ -77,7 +77,7 @@ signals:
 private:
     friend class TestLiveFlow;
     void setState(State s, const QString &msg = {});
-    void onFrame(QSharedPointer<QImage> img);
+    void onFrame(QSharedPointer<QImage> img, quint64 ptsNs, const GpuFrame &onCard);
     void onResult(const QImage &img, float gpuMs);
     void prepareNext();
     void sendReady();
@@ -96,6 +96,7 @@ private:
     QPointer<INetWorker> m_worker;
     IOverlay *m_overlay = nullptr;
     QSharedPointer<QImage> m_pending;
+    GpuFrame m_pendingTex; // or this: a capture that stayed on the card
     QSize m_lastSize;
     SceneCut m_sceneCut;
     // the GPU helpers below use m_vk: ~LiveFlow releases them first
@@ -130,6 +131,7 @@ private:
     QTimer m_aheadTimer; // starts the next prepare() just in time, so the frame it takes is a fresh one
     qint64 m_sentAt = 0;
     double m_turnMs = 0, m_prepMs = 0; // running means: network round trip and prepare()
+    bool m_onCard = false; // the last capture was
     int m_captured = 0; double m_sumPrep = 0, m_sumPost = 0, m_sumWait = 0; // since the last log line
     qint64 m_idleSince = -1; // ns: the network is free and no captured frame waits
     int m_resScale = 100;

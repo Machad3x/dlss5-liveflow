@@ -23,7 +23,8 @@ public:
     // One upload and one submit per frame: the capture scaled to net (area average) is what motion is measured on;
     // toNet is that, or with a jitter the capture sampled at the moved pixel centres (DLSS SR), or the capture
     // itself at full size. mvec: RG16F current->previous motion (empty with no previous frame of this size).
-    bool prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec);
+    bool prepare(const QImage &capture, QSize net, std::optional<QPointF> jitter, bool reset, QImage &toNet, QByteArray &mvec,
+                 const GpuFrame &onCard = {}); // the capture as a dma-buf texture, instead of `capture`
     // in + (net - in) * gain against the last frame given to prepare(), or the one before it when the next was
     // prepared ahead; net as is when it cannot.
     QImage gain(const QImage &net, float gain, bool oneBefore = false);
