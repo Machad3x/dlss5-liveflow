@@ -44,7 +44,7 @@ private:
     QWidget *m_library, *m_game, *m_cards, *m_f5, *m_done, *m_job;
     Flow *m_flow;
     QHBoxLayout *m_sources;
-    QLabel *m_found, *m_banner, *m_name, *m_state, *m_folderNote, *m_release, *m_unlockedNote, *m_runtimeNote, *m_packsTitle, *m_packsNote, *m_stage, *m_percent, *m_error, *m_size, *m_options;
+    QLabel *m_found, *m_banner, *m_name, *m_state, *m_folderNote, *m_release, *m_unlockedNote, *m_runtimeNote, *m_packsTitle, *m_stage, *m_percent, *m_error, *m_size, *m_options;
     QLineEdit *m_search;
     Option *m_sourceF5, *m_sourceUnlocked;
     Choices *m_channel;

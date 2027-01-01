@@ -1576,7 +1576,7 @@
     </message>
     <message>
         <location filename="../src/OptiPanel.cpp" line="87"/>
-        <location filename="../src/OptiPanel.cpp" line="171"/>
+        <location filename="../src/OptiPanel.cpp" line="170"/>
         <source>Choose a game folder</source>
         <translation>选择游戏文件夹</translation>
     </message>
@@ -1609,11 +1609,6 @@
         <location filename="../src/OptiPanel.cpp" line="110"/>
         <source>Game&apos;s program</source>
         <translation>游戏程序</translation>
-    </message>
-    <message>
-        <location filename="../src/OptiPanel.cpp" line="116"/>
-        <source>Kernels and DLSS 5 DLL of your choice</source>
-        <translation>可自选内核和 DLSS 5 DLL</translation>
     </message>
     <message>
         <location filename="../src/OptiPanel.cpp" line="117"/>
@@ -1651,197 +1646,192 @@
         <translation>重试</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="150"/>
+        <location filename="../src/OptiPanel.cpp" line="149"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="150"/>
+        <location filename="../src/OptiPanel.cpp" line="149"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="151"/>
+        <location filename="../src/OptiPanel.cpp" line="150"/>
         <source>Takes OptiScaler out and puts the game&apos;s own files back.</source>
         <translation>移除 OptiScaler，并恢复游戏原有的文件。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="158"/>
+        <location filename="../src/OptiPanel.cpp" line="157"/>
         <source>To finish</source>
         <translation>最后几步</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="159"/>
+        <location filename="../src/OptiPanel.cpp" line="158"/>
         <source>1. Put this in the game&apos;s launch options in Steam. What is already there goes before %command%, which appears only once.</source>
         <translation>1. 将以下内容填入 Steam 中该游戏的启动选项。原有内容放在 %command% 之前，%command% 只能出现一次。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="162"/>
+        <location filename="../src/OptiPanel.cpp" line="161"/>
         <source>Copy</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="162"/>
+        <location filename="../src/OptiPanel.cpp" line="161"/>
         <source>Open the game&apos;s properties in Steam</source>
         <translation>在 Steam 中打开游戏属性</translation>
     </message>
     <message>
         <location filename="../src/OptiPanel.cpp" line="164"/>
-        <source>2. In the game, turn DLSS on, press Insert and turn on Neural Rendering. Kernels are picked on its Kernels page.</source>
-        <translation>2. 在游戏中开启 DLSS，按 Insert 键并打开 Neural Rendering。内核在其 Kernels 页面中选择。</translation>
-    </message>
-    <message>
-        <location filename="../src/OptiPanel.cpp" line="165"/>
         <source>3. Keep Live Flow&apos;s own effect off in this game, or the image goes through the network twice.</source>
         <translation>3. 在此游戏中请关闭 Live Flow 自身的效果，否则画面会经过网络两次。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="175"/>
+        <location filename="../src/OptiPanel.cpp" line="174"/>
         <source>The folder of the game&apos;s .exe</source>
         <translation>游戏 .exe 所在的文件夹</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="220"/>
+        <location filename="../src/OptiPanel.cpp" line="219"/>
         <source>Looking for your Steam games…</source>
         <translation>正在查找 Steam 游戏…</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="242"/>
+        <location filename="../src/OptiPanel.cpp" line="241"/>
         <source>No Steam game found on this computer. Choose the game&apos;s folder.</source>
         <translation>此电脑上未找到 Steam 游戏。请选择游戏文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="242"/>
+        <location filename="../src/OptiPanel.cpp" line="241"/>
         <source>No game with this name.</source>
         <translation>没有此名称的游戏。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="276"/>
+        <location filename="../src/OptiPanel.cpp" line="275"/>
         <source>This game has an anti-cheat. OptiScaler can stop it from opening or get your account banned: do not use it online.</source>
         <translation>此游戏带有反作弊。OptiScaler 可能导致游戏无法启动或账号被封禁：请勿在线使用。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="277"/>
+        <location filename="../src/OptiPanel.cpp" line="276"/>
         <source>No 64-bit Windows program found here. OptiScaler does not work in native Linux games. If this is a Windows game, choose the folder of its .exe.</source>
         <translation>此处未找到 64 位 Windows 程序。OptiScaler 不适用于 Linux 原生游戏。如果这是 Windows 游戏，请选择其 .exe 所在的文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="316"/>
+        <location filename="../src/OptiPanel.cpp" line="315"/>
         <source>%1, published on %2</source>
         <translation>%1，发布于 %2</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="317"/>
+        <location filename="../src/OptiPanel.cpp" line="316"/>
         <source>Asking GitHub for the release…</source>
         <translation>正在向 GitHub 查询版本…</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="317"/>
+        <location filename="../src/OptiPanel.cpp" line="316"/>
         <source>Could not get the release: %1</source>
         <translation>无法获取版本信息：%1</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="323"/>
+        <location filename="../src/OptiPanel.cpp" line="322"/>
         <source>untested</source>
         <translation>未测试</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="325"/>
+        <location filename="../src/OptiPanel.cpp" line="324"/>
         <source>None, I will copy it myself</source>
         <translation>不下载，我自行复制</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="353"/>
-        <source>OptiScaler has only part of the kernels. Turning a set on gets the rest. The %1 package is shared and downloaded once. The authors tested them only on RTX 50.</source>
-        <translation>OptiScaler 只自带这些内核的一部分。开启后，应用会下载其余文件。%1 的文件包由它们共用，只需下载一次。作者仅在 RTX 50 上测试过。</translation>
+        <location filename="../src/OptiPanel.cpp" line="116"/>
+        <source>DLSS 5 DLL of your choice</source>
+        <translation>可自选 DLSS 5 DLL</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="351"/>
-        <source>Optional kernels and weights</source>
-        <translation>可选内核与权重</translation>
+        <location filename="../src/OptiPanel.cpp" line="163"/>
+        <source>2. In the game, turn DLSS on, press Insert and turn on Neural Rendering.</source>
+        <translation>2. 在游戏中开启 DLSS，按 Insert 键并打开 Neural Rendering。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="351"/>
+        <location filename="../src/OptiPanel.cpp" line="345"/>
         <source>Optional parts</source>
         <translation>可选组件</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="369"/>
+        <location filename="../src/OptiPanel.cpp" line="361"/>
         <source>Delete the downloads (%1)</source>
         <translation>删除下载的文件（%1）</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="374"/>
+        <location filename="../src/OptiPanel.cpp" line="366"/>
         <source>Looking for the game&apos;s program…</source>
         <translation>正在查找游戏程序…</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="375"/>
+        <location filename="../src/OptiPanel.cpp" line="367"/>
         <source>%1 %2 installed. There is a newer one.</source>
         <translation>已安装 %1 %2。有更新的版本。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="375"/>
+        <location filename="../src/OptiPanel.cpp" line="367"/>
         <source>%1 %2 installed</source>
         <translation>已安装 %1 %2</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="376"/>
+        <location filename="../src/OptiPanel.cpp" line="368"/>
         <source>Has an OptiScaler installed by hand as %1. Installing here puts it aside.</source>
         <translation>已手动安装 OptiScaler（%1）。在此安装会将其另行保存。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="376"/>
+        <location filename="../src/OptiPanel.cpp" line="368"/>
         <source>Without OptiScaler</source>
         <translation>未安装 OptiScaler</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="377"/>
+        <location filename="../src/OptiPanel.cpp" line="369"/>
         <source>Without nvngx_dlssnr.dll in the game&apos;s folder, DLSS 5 does not turn on.</source>
         <translation>游戏文件夹中没有 nvngx_dlssnr.dll 时，DLSS 5 无法启用。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="378"/>
+        <location filename="../src/OptiPanel.cpp" line="370"/>
         <source>Only NVIDIA&apos;s own file is signed. The others were changed by the community to run on older cards.</source>
         <translation>只有 NVIDIA 原版文件带有签名。其他文件由社区修改，以便在较旧的显卡上运行。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="380"/>
+        <location filename="../src/OptiPanel.cpp" line="372"/>
         <source>Downloading</source>
         <translation>正在下载</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="380"/>
+        <location filename="../src/OptiPanel.cpp" line="372"/>
         <source>Checking and unpacking</source>
         <translation>正在校验并解压</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="380"/>
+        <location filename="../src/OptiPanel.cpp" line="372"/>
         <source>Copying to the game</source>
         <translation>正在复制到游戏</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="383"/>
+        <location filename="../src/OptiPanel.cpp" line="375"/>
         <source>Install</source>
         <translation>安装</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="383"/>
+        <location filename="../src/OptiPanel.cpp" line="375"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="383"/>
+        <location filename="../src/OptiPanel.cpp" line="375"/>
         <source>Apply</source>
         <translation>应用</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="387"/>
+        <location filename="../src/OptiPanel.cpp" line="379"/>
         <source>Downloads %1. Close the game first.</source>
         <translation>将下载 %1。请先关闭游戏。</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="387"/>
+        <location filename="../src/OptiPanel.cpp" line="379"/>
         <source>Already downloaded. Close the game first.</source>
         <translation>已下载。请先关闭游戏。</translation>
     </message>

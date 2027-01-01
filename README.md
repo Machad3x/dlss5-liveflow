@@ -133,9 +133,11 @@ The measurements behind this are in [How it works](docs/how-it-works.md).
 The **OptiScaler** page installs [OptiScaler](https://github.com/optiscaler/OptiScaler) into a game, so that DLSS 5 runs inside it,
 without capturing the screen. It lists your Steam games with their banners; **Choose a game folder** is for the others.
 
-- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**: Stable or Nightly, with the kernel sets and model
-  weights you pick. It does not bring `nvngx_dlssnr.dll`, so the app downloads the one you choose, or uses its own copy.
+- **[OptiScaler F5](https://github.com/janblade/OptiScaler-F5-DLSSNR-Multipass)**: Stable or Nightly, with other model weights if you
+  want them. It does not bring `nvngx_dlssnr.dll`, so the app downloads the one you choose, or uses its own copy.
 - **[DLSS Unlocked](https://github.com/ShyVortex/dlss-unlocked)**: the latest release, which comes with the DLL.
+
+Its INT8, FP8 and NVFP4 kernel sets are left out: they need NvAPI calls that Proton does not have yet.
 
 The page then shows what to put in the game's launch options. **Remove** takes everything out and puts the game's own files back.
 Do not use it in games with an anti-cheat: it can get your account banned.

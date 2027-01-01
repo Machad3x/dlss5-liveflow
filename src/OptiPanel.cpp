@@ -113,7 +113,7 @@ OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
     m_folderNote = textLabel({}, "error", true); m_folderNote->setObjectName("optiFolderNote"); m_folderNote->hide(); g->addWidget(m_folderNote);
 
     g->addWidget(rule());
-    m_sourceF5 = new Option("OptiScaler F5", tr("Kernels and DLSS 5 DLL of your choice")); m_sourceF5->setObjectName("optiF5"); m_sourceF5->setToolTip("github.com/janblade/OptiScaler-F5-DLSSNR-Multipass");
+    m_sourceF5 = new Option("OptiScaler F5", tr("DLSS 5 DLL of your choice")); m_sourceF5->setObjectName("optiF5"); m_sourceF5->setToolTip("github.com/janblade/OptiScaler-F5-DLSSNR-Multipass");
     m_sourceUnlocked = new Option("DLSS Unlocked", tr("Comes with the DLSS 5 DLL")); m_sourceUnlocked->setObjectName("optiUnlocked"); m_sourceUnlocked->setToolTip("github.com/ShyVortex/dlss-unlocked");
     m_sources = new QHBoxLayout; m_sources->setSpacing(18); m_sources->addWidget(m_sourceF5); m_sources->addWidget(m_sourceUnlocked); g->addLayout(m_sources);
     auto *group = new QButtonGroup(this);
@@ -138,7 +138,6 @@ OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
 
     auto *packs = new QWidget; m_packs = column(packs, 4);
     m_packsTitle = textLabel({}, "strong"); g->addWidget(m_packsTitle);
-    m_packsNote = textLabel({}, "note", true); m_packsNote->setObjectName("optiPacksNote"); g->addWidget(m_packsNote);
     g->addWidget(packs);
 
     g->addWidget(rule());
@@ -161,7 +160,7 @@ OptiPanel::OptiPanel(QWidget *parent) : QWidget(parent) {
     d->addWidget(m_options);
     auto *copy = pushButton(tr("Copy"), "", "optiCopy"); m_steam = pushButton(tr("Open the game's properties in Steam"), "", "optiSteam");
     auto *copyRow = new Flow(12); copyRow->addWidget(copy); copyRow->addWidget(m_steam); d->addLayout(copyRow);
-    d->addWidget(textLabel(tr("2. In the game, turn DLSS on, press Insert and turn on Neural Rendering. Kernels are picked on its Kernels page."), "", true));
+    d->addWidget(textLabel(tr("2. In the game, turn DLSS on, press Insert and turn on Neural Rendering."), "", true));
     d->addWidget(textLabel(tr("3. Keep Live Flow's own effect off in this game, or the image goes through the network twice."), "", true));
     g->addWidget(m_done);
 
@@ -330,7 +329,6 @@ void OptiPanel::showRelease() {
     while (QLayoutItem *i = m_packs->takeAt(0)) { i->widget()->hide(); i->widget()->deleteLater(); delete i; }
     m_packChecks.clear();
     const QJsonArray had = same ? m_installed.value("packs").toArray() : QJsonArray();
-    bool base = false;
     for (const OptiPack &p : m_rel.packs) {
         if (!p.fits(m_rtx)) continue;
         auto *t = new Toggle; t->setObjectName("optiPack_" + p.id); t->setAccessibleName(p.name);
@@ -339,19 +337,13 @@ void OptiPanel::showRelease() {
         auto *row = new QWidget; auto *h = new QHBoxLayout(row); h->setContentsMargins(0, 4, 0, 4); h->setSpacing(16);
         auto *name = new QLabel(p.name); name->setBuddy(t);
         h->addWidget(t); h->addWidget(name);
-        QStringList sizes; // what picking it downloads: FP8 has no zip of its own, only the shared one
-        if (p.file.ok()) sizes << bytes(p.file.size);
-        if (p.base) sizes << bytes(optiKernelBase().size);
-        if (!sizes.isEmpty()) h->addWidget(textLabel(sizes.join(" + "), "note"));
+        if (p.file.ok()) h->addWidget(textLabel(bytes(p.file.size), "note"));
         h->addStretch(1);
         m_packs->addWidget(row); row->show();
         m_packChecks << std::pair{p, t};
-        base |= p.base;
     }
-    m_packsTitle->setText(f5 ? tr("Optional kernels and weights") : tr("Optional parts"));
+    m_packsTitle->setText(tr("Optional parts"));
     m_packsTitle->setVisible(!m_packChecks.isEmpty());
-    m_packsNote->setText(tr("OptiScaler has only part of the kernels. Turning a set on gets the rest. The %1 package is shared and downloaded once. The authors tested them only on RTX 50.").arg(bytes(optiKernelBase().size)));
-    m_packsNote->setVisible(f5 && base);
     refresh();
 }
 

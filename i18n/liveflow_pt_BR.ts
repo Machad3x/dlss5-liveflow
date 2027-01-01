@@ -1576,7 +1576,7 @@
     </message>
     <message>
         <location filename="../src/OptiPanel.cpp" line="87"/>
-        <location filename="../src/OptiPanel.cpp" line="171"/>
+        <location filename="../src/OptiPanel.cpp" line="170"/>
         <source>Choose a game folder</source>
         <translation>Escolher a pasta de um jogo</translation>
     </message>
@@ -1609,11 +1609,6 @@
         <location filename="../src/OptiPanel.cpp" line="110"/>
         <source>Game&apos;s program</source>
         <translation>Programa do jogo</translation>
-    </message>
-    <message>
-        <location filename="../src/OptiPanel.cpp" line="116"/>
-        <source>Kernels and DLSS 5 DLL of your choice</source>
-        <translation>Você escolhe os kernels e a DLL do DLSS 5</translation>
     </message>
     <message>
         <location filename="../src/OptiPanel.cpp" line="117"/>
@@ -1651,197 +1646,192 @@
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="150"/>
+        <location filename="../src/OptiPanel.cpp" line="149"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="150"/>
+        <location filename="../src/OptiPanel.cpp" line="149"/>
         <source>Remove</source>
         <translation>Remover</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="151"/>
+        <location filename="../src/OptiPanel.cpp" line="150"/>
         <source>Takes OptiScaler out and puts the game&apos;s own files back.</source>
         <translation>Tira o OptiScaler e devolve os arquivos originais do jogo.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="158"/>
+        <location filename="../src/OptiPanel.cpp" line="157"/>
         <source>To finish</source>
         <translation>Para terminar</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="159"/>
+        <location filename="../src/OptiPanel.cpp" line="158"/>
         <source>1. Put this in the game&apos;s launch options in Steam. What is already there goes before %command%, which appears only once.</source>
         <translation>1. Coloque isto nas opções de inicialização do jogo na Steam. O que já estiver lá fica antes do %command%, que só aparece uma vez.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="162"/>
+        <location filename="../src/OptiPanel.cpp" line="161"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="162"/>
+        <location filename="../src/OptiPanel.cpp" line="161"/>
         <source>Open the game&apos;s properties in Steam</source>
         <translation>Abrir as propriedades do jogo na Steam</translation>
     </message>
     <message>
         <location filename="../src/OptiPanel.cpp" line="164"/>
-        <source>2. In the game, turn DLSS on, press Insert and turn on Neural Rendering. Kernels are picked on its Kernels page.</source>
-        <translation>2. No jogo, ligue o DLSS, aperte Insert e ligue o Neural Rendering. Os kernels são escolhidos na página Kernels dele.</translation>
-    </message>
-    <message>
-        <location filename="../src/OptiPanel.cpp" line="165"/>
         <source>3. Keep Live Flow&apos;s own effect off in this game, or the image goes through the network twice.</source>
         <translation>3. Deixe o efeito do Live Flow desligado neste jogo, senão a imagem passa duas vezes pela rede.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="175"/>
+        <location filename="../src/OptiPanel.cpp" line="174"/>
         <source>The folder of the game&apos;s .exe</source>
         <translation>A pasta do .exe do jogo</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="220"/>
+        <location filename="../src/OptiPanel.cpp" line="219"/>
         <source>Looking for your Steam games…</source>
         <translation>Procurando seus jogos da Steam…</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="242"/>
+        <location filename="../src/OptiPanel.cpp" line="241"/>
         <source>No Steam game found on this computer. Choose the game&apos;s folder.</source>
         <translation>Nenhum jogo da Steam encontrado neste computador. Escolha a pasta do jogo.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="242"/>
+        <location filename="../src/OptiPanel.cpp" line="241"/>
         <source>No game with this name.</source>
         <translation>Nenhum jogo com esse nome.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="276"/>
+        <location filename="../src/OptiPanel.cpp" line="275"/>
         <source>This game has an anti-cheat. OptiScaler can stop it from opening or get your account banned: do not use it online.</source>
         <translation>Este jogo tem anti-cheat. O OptiScaler pode impedir que ele abra ou causar o banimento da sua conta: não use online.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="277"/>
+        <location filename="../src/OptiPanel.cpp" line="276"/>
         <source>No 64-bit Windows program found here. OptiScaler does not work in native Linux games. If this is a Windows game, choose the folder of its .exe.</source>
         <translation>Nenhum programa de Windows de 64 bits encontrado aqui. O OptiScaler não funciona em jogos nativos de Linux. Se este for um jogo de Windows, escolha a pasta do .exe dele.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="316"/>
+        <location filename="../src/OptiPanel.cpp" line="315"/>
         <source>%1, published on %2</source>
         <translation>%1, publicado em %2</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="317"/>
+        <location filename="../src/OptiPanel.cpp" line="316"/>
         <source>Asking GitHub for the release…</source>
         <translation>Consultando a versão no GitHub…</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="317"/>
+        <location filename="../src/OptiPanel.cpp" line="316"/>
         <source>Could not get the release: %1</source>
         <translation>Não foi possível consultar a versão: %1</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="323"/>
+        <location filename="../src/OptiPanel.cpp" line="322"/>
         <source>untested</source>
         <translation>não testada</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="325"/>
+        <location filename="../src/OptiPanel.cpp" line="324"/>
         <source>None, I will copy it myself</source>
         <translation>Nenhuma, eu mesmo copio</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="353"/>
-        <source>OptiScaler has only part of the kernels. Turning a set on gets the rest. The %1 package is shared and downloaded once. The authors tested them only on RTX 50.</source>
-        <translation>O OptiScaler traz só uma parte dos kernels. Ao ligar um conjunto, o app baixa o resto. O pacote de %1 é comum a todos e baixado uma vez só. Os autores só os testaram em RTX 50.</translation>
+        <location filename="../src/OptiPanel.cpp" line="116"/>
+        <source>DLSS 5 DLL of your choice</source>
+        <translation>Você escolhe a DLL do DLSS 5</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="351"/>
-        <source>Optional kernels and weights</source>
-        <translation>Kernels e pesos opcionais</translation>
+        <location filename="../src/OptiPanel.cpp" line="163"/>
+        <source>2. In the game, turn DLSS on, press Insert and turn on Neural Rendering.</source>
+        <translation>2. No jogo, ligue o DLSS, aperte Insert e ligue o Neural Rendering.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="351"/>
+        <location filename="../src/OptiPanel.cpp" line="345"/>
         <source>Optional parts</source>
         <translation>Partes opcionais</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="369"/>
+        <location filename="../src/OptiPanel.cpp" line="361"/>
         <source>Delete the downloads (%1)</source>
         <translation>Apagar os downloads (%1)</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="374"/>
+        <location filename="../src/OptiPanel.cpp" line="366"/>
         <source>Looking for the game&apos;s program…</source>
         <translation>Procurando o programa do jogo…</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="375"/>
+        <location filename="../src/OptiPanel.cpp" line="367"/>
         <source>%1 %2 installed. There is a newer one.</source>
         <translation>%1 %2 instalado. Há uma versão mais nova.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="375"/>
+        <location filename="../src/OptiPanel.cpp" line="367"/>
         <source>%1 %2 installed</source>
         <translation>%1 %2 instalado</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="376"/>
+        <location filename="../src/OptiPanel.cpp" line="368"/>
         <source>Has an OptiScaler installed by hand as %1. Installing here puts it aside.</source>
         <translation>Tem um OptiScaler instalado à mão como %1. Instalar por aqui guarda esse de lado.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="376"/>
+        <location filename="../src/OptiPanel.cpp" line="368"/>
         <source>Without OptiScaler</source>
         <translation>Sem o OptiScaler</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="377"/>
+        <location filename="../src/OptiPanel.cpp" line="369"/>
         <source>Without nvngx_dlssnr.dll in the game&apos;s folder, DLSS 5 does not turn on.</source>
         <translation>Sem a nvngx_dlssnr.dll na pasta do jogo, o DLSS 5 não liga.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="378"/>
+        <location filename="../src/OptiPanel.cpp" line="370"/>
         <source>Only NVIDIA&apos;s own file is signed. The others were changed by the community to run on older cards.</source>
         <translation>Só o arquivo da própria NVIDIA é assinado. Os outros foram modificados pela comunidade para rodar em placas mais antigas.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="380"/>
+        <location filename="../src/OptiPanel.cpp" line="372"/>
         <source>Downloading</source>
         <translation>Baixando</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="380"/>
+        <location filename="../src/OptiPanel.cpp" line="372"/>
         <source>Checking and unpacking</source>
         <translation>Conferindo e descompactando</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="380"/>
+        <location filename="../src/OptiPanel.cpp" line="372"/>
         <source>Copying to the game</source>
         <translation>Copiando para o jogo</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="383"/>
+        <location filename="../src/OptiPanel.cpp" line="375"/>
         <source>Install</source>
         <translation>Instalar</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="383"/>
+        <location filename="../src/OptiPanel.cpp" line="375"/>
         <source>Update</source>
         <translation>Atualizar</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="383"/>
+        <location filename="../src/OptiPanel.cpp" line="375"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="387"/>
+        <location filename="../src/OptiPanel.cpp" line="379"/>
         <source>Downloads %1. Close the game first.</source>
         <translation>Baixa %1. Feche o jogo antes.</translation>
     </message>
     <message>
-        <location filename="../src/OptiPanel.cpp" line="387"/>
+        <location filename="../src/OptiPanel.cpp" line="379"/>
         <source>Already downloaded. Close the game first.</source>
         <translation>Já baixado. Feche o jogo antes.</translation>
     </message>
