@@ -115,7 +115,7 @@ O NVK tem suporte experimental a DLSS desde o Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`
    para erros internos. O NVK recusava esses programas, e as bordas saíam com um padrão de grade.
 
 O pacote do driver da NVIDIA (`nvidia-utils`, no Arch) continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
-também precisa do `ptxas` da NVIDIA (do pacote `cuda`, ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para
+também precisa do `ptxas` da NVIDIA (do pacote `cuda`, no Arch, ou do CUDA Toolkit da NVIDIA, nas outras; ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para
 RTX 40, e o NVK não compila o restante. A primeira abertura gera esse código e o guarda no cache do app.
 
 O app faz isso sozinho: em uma placa RTX que usa o NVK sem o patch, ou com uma versão antiga dele, um aviso leva à página
@@ -124,7 +124,7 @@ O app faz isso sozinho: em uma placa RTX que usa o NVK sem o patch, ou com uma v
 `~/.local/share/dlss5-liveflow/nvk/` e só o app o usa; o Mesa do sistema não muda. Um driver escolhido com `VK_DRIVER_FILES`
 tem prioridade.
 
-Se faltar algo para compilar, o app mostra o comando que instala, nas famílias Arch, Fedora e Debian; só o Arch foi testado,
+Se faltar algo para compilar, o app mostra o comando que instala, nas famílias Arch, Fedora e Debian; a compilação só foi testada no Arch,
 e o `apt` também precisa dos repositórios de código-fonte (`deb-src`) ativados. O teste cobre a rede, não o Super Resolution nem o FG.
 
 A mesma compilação à mão:

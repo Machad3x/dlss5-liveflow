@@ -37,7 +37,7 @@
 
 ## 要求
 
-- **系统:** KDE Plasma 6(Wayland)。以下步骤适用于 Arch Linux 及其衍生版(例如 CachyOS)以及 Fedora。
+- **系统:** KDE Plasma 6(Wayland)。以下步骤适用于 Arch Linux 及其衍生版(例如 CachyOS)以及 Fedora(已在 Fedora 45 上测试)。
 - **显卡:** NVIDIA RTX 20、30、40 或 50,并使用专有驱动。Mesa 的 NVK 也可以实验性地使用，[应用会为自己编译所需的补丁版本](docs/how-it-works.zh-CN.md#mesa-的-nvk-驱动实验性)。
 - **Wine 或 Steam Proton:** 神经网络在其中运行。此时 DLSS Super Resolution 需要 Proton,例如 Proton-CachyOS。实验性模式[两者都不需要](docs/how-it-works.zh-CN.md#不使用-wine-或-proton实验性)。
 

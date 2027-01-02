@@ -110,14 +110,14 @@ NVK 从 Mesa 26.2 起提供实验性的 DLSS 支持（`NVK_EXPERIMENTAL=dlss`，
    导致边缘出现网格状瑕疵。
 
 仍需安装 NVIDIA 驱动包（Arch 上为 `nvidia-utils`），因为要用到其中的 NGX 文件；不使用 NVIDIA 的内核模块。DLSS FG 还需要 NVIDIA 的 `ptxas`
-（在 `cuda` 包中，或用 `LF_PTXAS` 指定路径）：FG 的一部分只带有 RTX 40 的代码，而 NVK 无法编译其余部分。首次启动时会生成
+（Arch 上在 `cuda` 包中，其他发行版在 NVIDIA 的 CUDA Toolkit 中，或用 `LF_PTXAS` 指定路径）：FG 的一部分只带有 RTX 40 的代码，而 NVK 无法编译其余部分。首次启动时会生成
 这些代码并保存在应用的缓存中。
 
 应用会自动完成：当 RTX 显卡使用没有补丁（或补丁过时）的 NVK 时，会出现提示并引导至 **NVK 驱动** 页面（首次设置也会多出一步）。
 它会检查编译工具、下载 Mesa 源代码（以 SHA512 校验）、只编译 NVK，并在编译结果上运行网络，同时显示进度和日志。驱动安装在
 `~/.local/share/dlss5-liveflow/nvk/`，仅供本应用使用；系统的 Mesa 不会改变。用 `VK_DRIVER_FILES` 指定的驱动优先。
 
-如果缺少编译所需的程序，应用会给出 Arch、Fedora 和 Debian 系的安装命令；只在 Arch 上测试过，`apt` 还需要启用源代码仓库（`deb-src`）。测试只覆盖网络，不包括超分辨率和 FG。
+如果缺少编译所需的程序，应用会给出 Arch、Fedora 和 Debian 系的安装命令；编译本身只在 Arch 上测试过，`apt` 还需要启用源代码仓库（`deb-src`）。测试只覆盖网络，不包括超分辨率和 FG。
 
 手动进行同样的编译：
 
