@@ -48,6 +48,15 @@ private slots:
         QVERIFY(!refreshNgxRuntime(d.filePath("prefix"), d.filePath("gone"), &err)); // no driver files: what is there stays
         QCOMPARE(get(sys + "nvngx.dll"), QByteArray("driver 2"));
     }
+    void nvidiaFilesPerDistribution() {
+        QTemporaryDir d;
+        const QString lib = d.filePath("lib/nvidia/wine"), lib64 = d.filePath("lib64/nvidia/wine");
+        QCOMPARE(nvidiaWineDir({lib, lib64}), lib); // none installed (NVK): the first, which prepareWinePrefix() skips
+        exe(lib64 + "/_nvngx.dll");
+        QCOMPARE(nvidiaWineDir({lib, lib64}), lib64); // Fedora
+        exe(lib + "/_nvngx.dll");
+        QCOMPARE(nvidiaWineDir({lib, lib64}), lib);
+    }
     void sameNameInTwoPlaces() {
         QTemporaryDir d;
         exe(d.filePath("a/Proton 10/files/bin/wine")); exe(d.filePath("b/Proton 10/files/bin/wine"));

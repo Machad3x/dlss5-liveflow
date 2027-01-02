@@ -96,7 +96,7 @@ prefix, not GPU time.
 
 - If the network or Super Resolution does not start this way, the app uses the Proton or Wine you last chose, or the first it finds.
 - DLSS Super Resolution runs in the same process, through the Linux library of NVIDIA's public SDK (a separate ~60 MB download).
-  It needs the driver's `libnvidia-ngx.so.1` (in `nvidia-utils`).
+  It needs the driver's `libnvidia-ngx.so.1` (in `nvidia-utils` on Arch).
 - A new version of the DLL may call Windows functions the loader lacks; `~/.cache/dlss5-liveflow/worker.log` names them.
 
 ## Mesa's NVK driver (experimental)
@@ -113,7 +113,7 @@ NVK has had experimental DLSS support since Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, 
 4. **External functions:** 11 kernels of Super Resolution's Linux library (model K) name a function that only exists in CUDA, for
    failed assertions. NVK rejected them, which left a grid pattern along the edges.
 
-NVIDIA's user-space package (`nvidia-utils`) stays installed for its NGX files; its kernel module is not used. DLSS FG also
+NVIDIA's user-space package (`nvidia-utils` on Arch) stays installed for its NGX files; its kernel module is not used. DLSS FG also
 needs NVIDIA's `ptxas` (in the `cuda` package, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
 cannot compile the rest. The first start builds that code and keeps it in the app's cache.
 

@@ -375,7 +375,7 @@ void SetupWizard::prepareWine() {
     });
     watch->setFuture(QtConcurrent::run([wine = wine()] {
         QString err;
-        const bool ok = wine.native() || prepareWinePrefix(wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &err);
+        const bool ok = wine.native() || prepareWinePrefix(wine, defaultPrefixPath(), nvidiaWineDir(), &err);
         return Prefix{ok, err};
     }));
 }

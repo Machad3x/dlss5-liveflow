@@ -276,7 +276,7 @@ void NvkBuilder::startTest() {
         p.patch = detectNvkPatch();
         if (p.patch != NvkPatch::Current || test.dll.isEmpty()) return p;
         if (test.wine.wineBin.isEmpty()) { p.err = QCoreApplication::translate("LiveFlow", "No Wine/Proton found."); return p; }
-        if (test.wine.native() || prepareWinePrefix(test.wine, defaultPrefixPath(), "/usr/lib/nvidia/wine", &p.err)) p.arch = detectGpuArch(&p.err);
+        if (test.wine.native() || prepareWinePrefix(test.wine, defaultPrefixPath(), nvidiaWineDir(), &p.err)) p.arch = detectGpuArch(&p.err);
         return p;
     }));
 }

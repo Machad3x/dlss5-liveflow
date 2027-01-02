@@ -85,6 +85,12 @@ static bool copyIfChanged(const QString &src, const QString &dst) {
     return false;
 }
 
+QString nvidiaWineDir(const QStringList &dirs) {
+    for (const QString &d : dirs)
+        if (QFileInfo::exists(d + "/_nvngx.dll")) return d;
+    return dirs.value(0);
+}
+
 bool refreshNgxRuntime(const QString &prefixDir, const QString &nvidiaWineDir, QString *err) {
     for (const char *name : {"_nvngx.dll", "nvngx.dll"}) {
         const QString src = nvidiaWineDir + "/" + name;
@@ -227,7 +233,7 @@ QProcessEnvironment workerEnvironment(const QString &prefixDir, unsigned arch) {
     e.insert("WINEPREFIX", prefixDir);
     e.insert("WINEDEBUG", "-all");
     e.insert("LF_GPU_ARCH", "0x" + QString::number(arch, 16));
-    e.insert("NVIDIA_WINE_DLL_DIR", "/usr/lib/nvidia/wine");
+    e.insert("NVIDIA_WINE_DLL_DIR", nvidiaWineDir());
     // Mesa's NVK hides VK_NVX_binary_import, which the network runs on, behind this; other drivers ignore it
     QStringList nvk = e.value("NVK_EXPERIMENTAL").split(',', Qt::SkipEmptyParts);
     if (!nvk.contains("dlss")) nvk << "dlss";

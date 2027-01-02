@@ -97,7 +97,7 @@ instalação do Wine e o prefixo, não tempo de GPU.
 
 - Se a rede ou o Super Resolution não iniciar assim, o app usa o último Proton ou Wine escolhido, ou o primeiro que encontrar.
 - O DLSS Super Resolution roda no mesmo processo, pela biblioteca para Linux do SDK público da NVIDIA (outro download, de ~60 MB).
-  Ele precisa da `libnvidia-ngx.so.1` do driver (do pacote `nvidia-utils`).
+  Ele precisa da `libnvidia-ngx.so.1` do driver (do pacote `nvidia-utils`, no Arch).
 - Uma versão nova da DLL pode chamar funções do Windows que o carregador não tem; `~/.cache/dlss5-liveflow/worker.log` diz quais.
 
 ## Driver NVK do Mesa (experimental)
@@ -114,7 +114,7 @@ O NVK tem suporte experimental a DLSS desde o Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`
 4. **Funções externas:** 11 programas da biblioteca do Super Resolution para Linux (modelo K) citam uma função que só existe no CUDA,
    para erros internos. O NVK recusava esses programas, e as bordas saíam com um padrão de grade.
 
-O pacote `nvidia-utils` continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
+O pacote do driver da NVIDIA (`nvidia-utils`, no Arch) continua instalado, por causa dos arquivos do NGX; o módulo de kernel da NVIDIA não é usado. O DLSS FG
 também precisa do `ptxas` da NVIDIA (do pacote `cuda`, ou indique o caminho em `LF_PTXAS`): parte do FG só traz código para
 RTX 40, e o NVK não compila o restante. A primeira abertura gera esse código e o guarda no cache do app.
 

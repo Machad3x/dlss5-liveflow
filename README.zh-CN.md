@@ -37,11 +37,13 @@
 
 ## 要求
 
-- **系统:** KDE Plasma 6(Wayland)。以下步骤适用于 Arch Linux 及其衍生版,例如 CachyOS。
+- **系统:** KDE Plasma 6(Wayland)。以下步骤适用于 Arch Linux 及其衍生版(例如 CachyOS)以及 Fedora。
 - **显卡:** NVIDIA RTX 20、30、40 或 50,并使用专有驱动。Mesa 的 NVK 也可以实验性地使用，[应用会为自己编译所需的补丁版本](docs/how-it-works.zh-CN.md#mesa-的-nvk-驱动实验性)。
 - **Wine 或 Steam Proton:** 神经网络在其中运行。此时 DLSS Super Resolution 需要 Proton,例如 Proton-CachyOS。实验性模式[两者都不需要](docs/how-it-works.zh-CN.md#不使用-wine-或-proton实验性)。
 
 ## 安装
+
+### Arch Linux 及其衍生版
 
 ```sh
 sudo pacman -S --needed git base-devel
@@ -53,6 +55,19 @@ makepkg -si
 `makepkg` 会安装依赖、构建并安装应用。然后从菜单打开 **DLSS 5 Live Flow**。
 
 更新时,在同一文件夹中再次运行 `git pull` 和 `makepkg -si`。
+
+### Fedora
+
+```sh
+sudo dnf install git
+git clone https://github.com/Machad3x/dlss5-liveflow.git
+dlss5-liveflow/packaging/fedora-install.sh
+```
+
+脚本会安装依赖、构建应用的软件包并安装。然后从菜单打开 **DLSS 5 Live Flow**。更新时,在该文件夹中运行 `git pull`,再运行一次脚本。
+
+Fedora 自己的仓库不含 NVIDIA 驱动。如果还没有安装,请启用 [RPM Fusion](https://rpmfusion.org/Configuration),并安装 `akmod-nvidia` 和
+`xorg-x11-drv-nvidia-cuda`(后者带来 `nvidia-smi`)。如果你的驱动来自其他仓库,例如 negativo17,请继续使用它:两者会冲突。
 
 ## 首次启动
 
@@ -162,13 +177,22 @@ makepkg -si
 
 ```sh
 sudo pacman -S --needed qt6-base qt6-svg layer-shell-qt pipewire wireplumber wayland vulkan-icd-loader \
-    nvidia-utils xdg-desktop-portal-kde wine
+    nvidia-utils xdg-desktop-portal-kde wine   # Arch
+```
+
+```sh
+sudo dnf install qt6-qtbase qt6-qtsvg layer-shell-qt pipewire wireplumber vulkan-loader xdg-desktop-portal-kde unzip wine
 ```
 
 构建所需:
 
 ```sh
-sudo pacman -S --needed git base-devel cmake vulkan-headers mingw-w64-gcc shaderc qt6-tools
+sudo pacman -S --needed git base-devel cmake vulkan-headers mingw-w64-gcc shaderc qt6-tools   # Arch
+```
+
+```sh
+sudo dnf install git cmake gcc gcc-c++ libstdc++-static qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel layer-shell-qt-devel \
+    pipewire-devel wayland-devel vulkan-headers vulkan-loader-devel glslc mingw64-gcc mingw64-winpthreads-static
 ```
 
 然后在仓库文件夹中:
@@ -181,8 +205,8 @@ build/dlss5-liveflow            # 从构建目录运行
 ```
 
 - 如果你有 Steam Proton,可以不装 `wine`。
-- `nvidia-utils` 带来 Vulkan 驱动、`nvidia-smi` 和供 Wine 使用的 NGX 运行时。
-- `mingw-w64-gcc` 构建在 Wine 内运行神经网络的那个进程。
+- `nvidia-utils` 带来 Vulkan 驱动、`nvidia-smi` 和供 Wine 使用的 NGX 运行时。在 Fedora 上,它们随[驱动](#fedora)提供。
+- `mingw-w64-gcc`(Fedora 上为 `mingw64-gcc`)构建在 Wine 内运行神经网络的那个进程。
 - 首次配置需要联网:CMake 会为 DLSS FG 下载 NVIDIA 的 NGX SDK。`-DLF_DLSS_FG=OFF` 可在不含它的情况下构建。
 
 ## 许可证

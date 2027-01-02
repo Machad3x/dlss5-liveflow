@@ -92,7 +92,7 @@ Vulkan 调用交给驱动。GPU 上的工作量不变，因此省去的是安装
 
 - 如果神经网络或 Super Resolution 无法以这种方式启动，应用会改用你上次选择的 Proton 或 Wine，没有则使用找到的第一个。
 - DLSS Super Resolution 在同一进程中运行，使用 NVIDIA 公开 SDK 中的 Linux 库（需另外下载，约 60 MB）。
-  它需要驱动的 `libnvidia-ngx.so.1`（在 `nvidia-utils` 包中）。
+  它需要驱动的 `libnvidia-ngx.so.1`（Arch 上在 `nvidia-utils` 包中）。
 - 新版 DLL 可能调用加载器尚未实现的 Windows 函数；`~/.cache/dlss5-liveflow/worker.log` 会列出它们。
 
 ## Mesa 的 NVK 驱动（实验性）
@@ -109,7 +109,7 @@ NVK 从 Mesa 26.2 起提供实验性的 DLSS 支持（`NVK_EXPERIMENTAL=dlss`，
 4. **外部函数：** 超分辨率 Linux 库中的 11 个程序（K 模型）引用了一个只存在于 CUDA 中、用于断言失败的函数。NVK 会拒绝这些程序，
    导致边缘出现网格状瑕疵。
 
-仍需安装 `nvidia-utils`，因为要用到其中的 NGX 文件；不使用 NVIDIA 的内核模块。DLSS FG 还需要 NVIDIA 的 `ptxas`
+仍需安装 NVIDIA 驱动包（Arch 上为 `nvidia-utils`），因为要用到其中的 NGX 文件；不使用 NVIDIA 的内核模块。DLSS FG 还需要 NVIDIA 的 `ptxas`
 （在 `cuda` 包中，或用 `LF_PTXAS` 指定路径）：FG 的一部分只带有 RTX 40 的代码，而 NVK 无法编译其余部分。首次启动时会生成
 这些代码并保存在应用的缓存中。
 

@@ -70,7 +70,7 @@ static QByteArray nvmlUuid(const NvkDevice &dev) { return "GPU-" + QUuid::fromRf
 static QString ptxas() {
     const QString own = qEnvironmentVariable("LF_PTXAS");
     for (const QString &p : {own, QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/ptxas",
-                             QStandardPaths::findExecutable("ptxas"), QString("/opt/cuda/bin/ptxas")})
+                             QStandardPaths::findExecutable("ptxas"), QString("/opt/cuda/bin/ptxas"), QString("/usr/local/cuda/bin/ptxas")})
         if (!p.isEmpty() && QFileInfo(p).isExecutable()) return QFileInfo(p).absoluteFilePath();
     return {};
 }

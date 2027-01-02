@@ -501,9 +501,9 @@ void LiveFlow::start(const Settings &s) {
         Prep r;
         if (wine.native()) { r.arch = detectGpuArch(&r.err); return r; }
         if (!QFileInfo::exists(prefix + "/drive_c/windows/system32/nvngx.dll") &&
-            !prepareWinePrefix(wine, prefix, "/usr/lib/nvidia/wine", &r.err)) return r;
+            !prepareWinePrefix(wine, prefix, nvidiaWineDir(), &r.err)) return r;
         QString ignored;
-        refreshNgxRuntime(prefix, "/usr/lib/nvidia/wine", &ignored); // after a driver update; the copy there still serves if this fails
+        refreshNgxRuntime(prefix, nvidiaWineDir(), &ignored); // after a driver update; the copy there still serves if this fails
         ensureCrashDialogOff(wine, prefix, &ignored); // older prefixes; the stall watchdog covers a failure here
         r.arch = detectGpuArch(&r.err);
         return r;
