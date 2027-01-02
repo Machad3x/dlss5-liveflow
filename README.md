@@ -37,11 +37,13 @@ and after. Captured on an RTX 3080 Ti with the Natural look and 2 passes.
 
 ## Requirements
 
-- **System:** KDE Plasma 6 on Wayland. The steps below are for Arch Linux and its derivatives, such as CachyOS.
+- **System:** KDE Plasma 6 on Wayland. The steps below are for Arch Linux and its derivatives, such as CachyOS, and for Fedora (tested on Fedora 45).
 - **Graphics card:** NVIDIA RTX 20, 30, 40 or 50 with the proprietary driver. Mesa's NVK also works, as an experiment, [with a patch the app compiles for itself](docs/how-it-works.md#mesas-nvk-driver-experimental).
 - **Wine or a Steam Proton:** the network runs inside it. There, DLSS Super Resolution needs a Proton, for example Proton-CachyOS. An experimental mode [needs neither](docs/how-it-works.md#without-wine-or-proton-experimental).
 
 ## Install
+
+### Arch Linux and derivatives
 
 ```sh
 sudo pacman -S --needed git base-devel
@@ -53,6 +55,21 @@ makepkg -si
 `makepkg` installs the dependencies, builds the app and installs it. Then open **DLSS 5 Live Flow** from the menu.
 
 To update, run `git pull` and `makepkg -si` again in the same folder.
+
+### Fedora
+
+```sh
+sudo dnf install git
+git clone https://github.com/Machad3x/dlss5-liveflow.git
+dlss5-liveflow/packaging/fedora-install.sh
+```
+
+The script installs the dependencies, builds the app's package and installs it. Then open **DLSS 5 Live Flow** from the menu.
+To update, run `git pull` in the folder and the script again.
+
+The NVIDIA driver is not in Fedora's own repositories. If you do not have it yet, enable [RPM Fusion](https://rpmfusion.org/Configuration)
+and install `akmod-nvidia` and `xorg-x11-drv-nvidia-cuda`, which brings `nvidia-smi`. If your driver came from another repository, such as
+negativo17, keep that one: the two conflict.
 
 ## First start
 
@@ -169,13 +186,22 @@ To run the app without installing it. What it needs to run:
 
 ```sh
 sudo pacman -S --needed qt6-base qt6-svg layer-shell-qt pipewire wireplumber wayland vulkan-icd-loader \
-    nvidia-utils xdg-desktop-portal-kde wine
+    nvidia-utils xdg-desktop-portal-kde wine   # Arch
+```
+
+```sh
+sudo dnf install qt6-qtbase qt6-qtsvg layer-shell-qt pipewire wireplumber vulkan-loader xdg-desktop-portal-kde unzip wine
 ```
 
 What it needs to build:
 
 ```sh
-sudo pacman -S --needed git base-devel cmake vulkan-headers mingw-w64-gcc shaderc qt6-tools
+sudo pacman -S --needed git base-devel cmake vulkan-headers mingw-w64-gcc shaderc qt6-tools   # Arch
+```
+
+```sh
+sudo dnf install git cmake gcc gcc-c++ libstdc++-static qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel layer-shell-qt-devel \
+    pipewire-devel wayland-devel vulkan-headers vulkan-loader-devel glslc mingw64-gcc mingw64-winpthreads-static
 ```
 
 Then, in the repository's folder:
@@ -188,8 +214,8 @@ build/dlss5-liveflow            # run from the build
 ```
 
 - `wine` can be left out if you have a Steam Proton.
-- `nvidia-utils` brings the Vulkan driver, `nvidia-smi` and the NGX runtime for Wine.
-- `mingw-w64-gcc` builds the process that runs the network inside Wine.
+- `nvidia-utils` brings the Vulkan driver, `nvidia-smi` and the NGX runtime for Wine. On Fedora they come with [the driver](#fedora).
+- `mingw-w64-gcc` (`mingw64-gcc` on Fedora) builds the process that runs the network inside Wine.
 - The first configuration needs internet access: CMake fetches NVIDIA's NGX SDK for DLSS FG. `-DLF_DLSS_FG=OFF` builds
   without it.
 

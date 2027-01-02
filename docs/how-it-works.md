@@ -96,7 +96,7 @@ prefix, not GPU time.
 
 - If the network or Super Resolution does not start this way, the app uses the Proton or Wine you last chose, or the first it finds.
 - DLSS Super Resolution runs in the same process, through the Linux library of NVIDIA's public SDK (a separate ~60 MB download).
-  It needs the driver's `libnvidia-ngx.so.1` (in `nvidia-utils`).
+  It needs the driver's `libnvidia-ngx.so.1` (in `nvidia-utils` on Arch).
 - A new version of the DLL may call Windows functions the loader lacks; `~/.cache/dlss5-liveflow/worker.log` names them.
 
 ## Mesa's NVK driver (experimental)
@@ -113,8 +113,8 @@ NVK has had experimental DLSS support since Mesa 26.2 (`NVK_EXPERIMENTAL=dlss`, 
 4. **External functions:** 11 kernels of Super Resolution's Linux library (model K) name a function that only exists in CUDA, for
    failed assertions. NVK rejected them, which left a grid pattern along the edges.
 
-NVIDIA's user-space package (`nvidia-utils`) stays installed for its NGX files; its kernel module is not used. DLSS FG also
-needs NVIDIA's `ptxas` (in the `cuda` package, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
+NVIDIA's user-space package (`nvidia-utils` on Arch) stays installed for its NGX files; its kernel module is not used. DLSS FG also
+needs NVIDIA's `ptxas` (in the `cuda` package on Arch or NVIDIA's CUDA Toolkit elsewhere, or point `LF_PTXAS` to it): part of FG only carries code for RTX 40, and NVK
 cannot compile the rest. The first start builds that code and keeps it in the app's cache.
 
 The app does this by itself: on an RTX card that runs on NVK without the patch, or with an old version of it, a notice leads to
@@ -123,8 +123,8 @@ the **NVK driver** page (the first-run setup gets a step of its own). It checks 
 `~/.local/share/dlss5-liveflow/nvk/` and only the app uses it; the system's Mesa does not change. A driver chosen with
 `VK_DRIVER_FILES` comes first.
 
-What is missing to compile is named with the command that installs it, for Arch, Fedora and Debian families; only Arch was
-tested, and `apt` also needs the source repositories (`deb-src`) enabled. The test covers the network, not Super Resolution or FG.
+What is missing to compile is named with the command that installs it, for Arch, Fedora and Debian families; the build
+itself was only tested on Arch, and `apt` also needs the source repositories (`deb-src`) enabled. The test covers the network, not Super Resolution or FG.
 
 The same build by hand:
 

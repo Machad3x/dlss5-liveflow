@@ -14,31 +14,70 @@ url=https://archive.mesa3d.org/mesa-$version.tar.xz
 [ "${1:-}" = --check ] || patch=$(realpath "$1") work=$(realpath -m "$2") dest=$(realpath -m "$3")
 
 echo "::step check"
-missing=() packages=()
-need() { missing+=("$1"); packages+=("$2"); } # what, Arch's package
-tool() { command -v "$1" >/dev/null || need "$1" "$2"; }
-tool curl curl; tool patch patch; tool tar tar; tool xz xz
-tool cc gcc; tool c++ gcc; tool clang clang; tool llvm-config llvm; tool pkg-config pkgconf
-tool meson meson; tool ninja ninja; tool flex flex; tool bison bison; tool python3 python
-tool rustc rust; tool bindgen rust-bindgen; tool cbindgen cbindgen; tool glslangValidator glslang; tool wayland-scanner wayland
-for m in mako:python-mako yaml:python-yaml packaging:python-packaging; do
-    python3 -c "import ${m%%:*}" 2>/dev/null || need "python3 ${m%%:*}" "${m#*:}"
-done
+missing=() arch=() fedora=()
+need() { missing+=("$1"); arch+=("$2"); fedora+=("$3"); } # what, Arch's package, Fedora's
+while read -r cmd a f; do
+    command -v "$cmd" >/dev/null || need "$cmd" "$a" "$f"
+done <<'TOOLS'
+curl curl curl
+patch patch patch
+tar tar tar
+xz xz xz
+cc gcc gcc
+c++ gcc gcc-c++
+clang clang clang
+llvm-config llvm llvm-devel
+pkg-config pkgconf pkgconf-pkg-config
+meson meson meson
+ninja ninja ninja-build
+flex flex flex
+bison bison bison
+python3 python python3
+rustc rust rust
+bindgen rust-bindgen bindgen-cli
+cbindgen cbindgen cbindgen
+glslangValidator glslang glslang
+wayland-scanner wayland wayland-devel
+TOOLS
+while read -r m a f; do
+    python3 -c "import $m" 2>/dev/null || need "python3 $m" "$a" "$f"
+done <<'MODULES'
+mako python-mako python3-mako
+yaml python-yaml python3-pyyaml
+packaging python-packaging python3-packaging
+MODULES
 if command -v pkg-config >/dev/null; then
-    for m in libdrm:libdrm libzstd:zstd libelf:libelf expat:expat zlib:zlib SPIRV-Tools:spirv-tools \
-             LLVMSPIRVLib:spirv-llvm-translator wayland-client:wayland wayland-protocols:wayland-protocols x11:libx11 \
-             x11-xcb:libx11 xcb:libxcb xrandr:libxrandr xshmfence:libxshmfence xcb-keysyms:xcb-util-keysyms; do
-        pkg-config --exists "${m%%:*}" || need "${m%%:*}" "${m#*:}"
-    done
-    pkg-config --exists mesa-libclc || pkg-config --exists libclc || need libclc libclc
+    while read -r m a f; do
+        pkg-config --exists "$m" || need "$m" "$a" "$f"
+    done <<'LIBRARIES'
+libdrm libdrm libdrm-devel
+libzstd zstd libzstd-devel
+libelf libelf elfutils-libelf-devel
+expat expat expat-devel
+zlib zlib zlib-ng-compat-devel
+SPIRV-Tools spirv-tools spirv-tools-devel
+LLVMSPIRVLib spirv-llvm-translator spirv-llvm-translator-devel
+wayland-client wayland wayland-devel
+wayland-protocols wayland-protocols wayland-protocols-devel
+x11 libx11 libX11-devel
+x11-xcb libx11 libX11-devel
+xcb libxcb libxcb-devel
+xrandr libxrandr libXrandr-devel
+xshmfence libxshmfence libxshmfence-devel
+xcb-keysyms xcb-util-keysyms xcb-util-keysyms-devel
+LIBRARIES
+    pkg-config --exists mesa-libclc || pkg-config --exists libclc || need libclc libclc '"pkgconfig(libclc)"' # Fedora names the package after an LLVM version
+    # Arch has clang's headers in clang itself
+    [ -e "$(llvm-config --includedir 2>/dev/null)/clang/Basic/Version.h" ] || need "clang headers" clang clang-devel
 fi
+list() { printf '%s\n' "$@" | sort -u | paste -sd' '; }
 if [ ${#missing[@]} -gt 0 ]; then
     echo "Missing to build Mesa:"; printf '  %s\n' "${missing[@]}"
     echo "::needs $(printf '%s, ' "${missing[@]}" | sed 's/, $//')"
     ids=$(. /etc/os-release 2>/dev/null; echo " ${ID:-} ${ID_LIKE:-} ")
     case "$ids" in
-        *" arch "*) echo "::missing sudo pacman -S --needed $(printf '%s\n' "${packages[@]}" | sort -u | paste -sd' ')" ;;
-        *" fedora "*) echo "::missing sudo dnf builddep mesa" ;;
+        *" arch "*) echo "::missing sudo pacman -S --needed $(list "${arch[@]}")" ;;
+        *" fedora "*) echo "::missing sudo dnf install $(list "${fedora[@]}")" ;;
         *" debian "* | *" ubuntu "*) echo "::missing sudo apt build-dep mesa" ;;
         *) echo "::missing" ;;
     esac

@@ -18,6 +18,9 @@ QList<WineInfo> findRunners(const QList<WineInfo> &wines, bool haveNative);
 WineInfo chooseRunner(const QList<WineInfo> &runners, const QString &winePath, bool needWine);
 // The Wine brings DXVK-NVAPI (a Proton does), which DLSS Super Resolution needs.
 bool hasDxvkNvapi(const WineInfo &wine);
+// Where the driver's packages put NVIDIA's NGX runtime for Wine: /usr/lib on Arch, /usr/lib64 on Fedora, the multiarch
+// folder on Debian. The first one that has it, else the first.
+QString nvidiaWineDir(const QStringList &dirs = {"/usr/lib/nvidia/wine", "/usr/lib64/nvidia/wine", "/usr/lib/x86_64-linux-gnu/nvidia/wine"});
 // Creates the prefix if needed, copies NVIDIA's Wine NGX runtime (when installed) into system32 and sets the
 // NGXCore registry key the network looks for. Safe to run again.
 bool prepareWinePrefix(const WineInfo &wine, const QString &prefixDir, const QString &nvidiaWineDir, QString *err);
